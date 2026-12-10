@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +22,8 @@ class _FakeBandLink implements BandBookLink {
   final List<Map<String, dynamic>> sent = [];
   final StreamController<Map<String, dynamic>> _incoming =
       StreamController<Map<String, dynamic>>.broadcast();
-  final StreamController<BandLinkEvent> _link = StreamController<BandLinkEvent>.broadcast();
+  final StreamController<BandLinkEvent> _link =
+      StreamController<BandLinkEvent>.broadcast();
 
   int totalChapters = 0;
   bool cancelled = false;
@@ -121,9 +123,10 @@ class _FakeBandLink implements BandBookLink {
         totalChapters = (message['total'] as num).toInt();
         _reply({'tag': 'file', 'type': 'ready', 'usage': 0, 'count': 0});
       case 'd':
-        final data = jsonDecode(message['data'] as String) as Map<String, dynamic>;
-        final last =
-            (data['chunkNum'] as num).toInt() == (data['totalChunks'] as num).toInt() - 1;
+        final data =
+            jsonDecode(message['data'] as String) as Map<String, dynamic>;
+        final last = (data['chunkNum'] as num).toInt() ==
+            (data['totalChunks'] as num).toInt() - 1;
         _reply({
           'tag': 'file',
           'type': last ? 'chapter_chunk_complete' : 'next_chunk',
@@ -134,7 +137,12 @@ class _FakeBandLink implements BandBookLink {
         final limit = failAfterChapters;
         if (limit != null && !_failedOnce && savedChapters.length >= limit) {
           _failedOnce = true;
-          _reply({'tag': 'file', 'type': 'error', 'message': '手环端写入失败', 'count': index});
+          _reply({
+            'tag': 'file',
+            'type': 'error',
+            'message': '手环端写入失败',
+            'count': index
+          });
           return;
         }
         _reply({
@@ -147,6 +155,12 @@ class _FakeBandLink implements BandBookLink {
         });
       case 'transfer_complete':
         _reply({'tag': 'file', 'type': 'transfer_finished'});
+      case 'start_cover_transfer':
+        _reply({'tag': 'file', 'type': 'cover_ready'});
+      case 'cover_chunk':
+        _reply({'tag': 'file', 'type': 'cover_chunk_received'});
+      case 'cover_transfer_complete':
+        _reply({'tag': 'file', 'type': 'cover_saved'});
       case 'cancel':
         _reply({'tag': 'file', 'type': 'cancel'});
     }
@@ -154,15 +168,15 @@ class _FakeBandLink implements BandBookLink {
 
   /// 只保留文件协议消息，过滤握手包。
   List<String> get fileStats => [
-    for (final message in sent)
-      if (message['tag'] == 'file') message['stat'] as String,
-  ];
+        for (final message in sent)
+          if (message['tag'] == 'file') message['stat'] as String,
+      ];
 
   /// 所有 startTransfer 的入参，用于验证续传点。
   List<Map<String, dynamic>> get starts => [
-    for (final message in sent)
-      if (message['stat'] == 'startTransfer') message,
-  ];
+        for (final message in sent)
+          if (message['stat'] == 'startTransfer') message,
+      ];
 }
 
 void main() {
@@ -235,7 +249,9 @@ void main() {
     });
   });
 
-  test('sendBook walks startTransfer → chunks → chapter_complete → transfer_complete', () async {
+  test(
+      'sendBook walks startTransfer → chunks → chapter_complete → transfer_complete',
+      () async {
     final link = _FakeBandLink();
     final transfer = BandBookTransfer(link: link);
     addTearDown(transfer.dispose);
@@ -273,7 +289,66 @@ void main() {
     expect(data['totalChunks'], 1);
   });
 
-  test('long chapters are split into 10k-character chunks with flow control', () async {
+  test('sendBook writes book metadata and streams cover before chapters',
+      () async {
+    final link = _FakeBandLink();
+    final transfer = BandBookTransfer(link: link);
+    addTearDown(transfer.dispose);
+
+    final cover = Uint8List.fromList(List<int>.generate(100, (i) => i % 256));
+    final ok = await transfer.sendBook(
+      title: '带元数据书',
+      chapterTitles: const ['第一章'],
+      loadChapter: (_) async => '正文',
+      author: '作者甲',
+      summary: '这是一段简介',
+      category: '都市',
+      wordCount: 12345,
+      coverBytes: cover,
+    );
+
+    expect(ok, isTrue);
+    final start = link.starts.single;
+    expect(start['author'], '作者甲');
+    expect(start['summary'], '这是一段简介');
+    expect(start['category'], '都市');
+    expect(start['wordCount'], 12345);
+    expect(start['hasCover'], isTrue);
+    expect(link.fileStats.take(4), [
+      'startTransfer',
+      'start_cover_transfer',
+      'cover_chunk',
+      'cover_transfer_complete',
+    ]);
+    final chunk = link.sent.firstWhere((m) => m['stat'] == 'cover_chunk');
+    expect(base64Decode(chunk['data'] as String), cover);
+  });
+
+  test('metadataOnly refreshes book info without sending chapters', () async {
+    final link = _FakeBandLink()..syncedChapters = {0};
+    final transfer = BandBookTransfer(link: link);
+    addTearDown(transfer.dispose);
+
+    final ok = await transfer.sendBook(
+      title: '已传完的书',
+      chapterTitles: const ['第一章'],
+      loadChapter: (_) async => '正文',
+      chapters: const <int>[],
+      author: '作者乙',
+      summary: '补齐简介',
+      wordCount: 999,
+      metadataOnly: true,
+    );
+
+    expect(ok, isTrue);
+    expect(link.starts.single['author'], '作者乙');
+    expect(link.starts.single['summary'], '补齐简介');
+    expect(link.starts.single['startFrom'], 0);
+    expect(link.fileStats, ['startTransfer', 'transfer_complete']);
+  });
+
+  test('long chapters are split into 10k-character chunks with flow control',
+      () async {
     final link = _FakeBandLink();
     final transfer = BandBookTransfer(link: link);
     addTearDown(transfer.dispose);
@@ -289,9 +364,11 @@ void main() {
     expect(chunks.length, 3);
     final lengths = [
       for (final message in chunks)
-        ((jsonDecode(message['data'] as String) as Map)['content'] as String).length,
+        ((jsonDecode(message['data'] as String) as Map)['content'] as String)
+            .length,
     ];
-    expect(lengths, [BandBookTransfer.chunkSize, BandBookTransfer.chunkSize, 100]);
+    expect(
+        lengths, [BandBookTransfer.chunkSize, BandBookTransfer.chunkSize, 100]);
   });
 
   test('band error message surfaces as a failed state', () async {
@@ -301,7 +378,8 @@ void main() {
     await transfer.connect();
 
     // 手环端存储不足等错误：会话应立即失败，而不是干等超时。
-    link.push({'tag': 'file', 'type': 'error', 'message': '存储空间不足', 'count': 0});
+    link.push(
+        {'tag': 'file', 'type': 'error', 'message': '存储空间不足', 'count': 0});
     await Future<void>.delayed(Duration.zero);
 
     expect(transfer.state.phase, BandTransferPhase.failed);
@@ -344,13 +422,15 @@ void main() {
 
     final indices = [
       for (final message in link.sent)
-        if (message['stat'] == 'chapter_complete') (message['count'] as num).toInt(),
+        if (message['stat'] == 'chapter_complete')
+          (message['count'] as num).toInt(),
     ];
     expect(indices, [2, 4]);
     expect(transfer.state.sentChapters, 2);
   });
 
-  test('missing-only queue is a no-op when the band already has every chapter', () async {
+  test('missing-only queue is a no-op when the band already has every chapter',
+      () async {
     final link = _FakeBandLink()..syncedChapters = {0, 1};
     final transfer = BandBookTransfer(link: link);
     addTearDown(transfer.dispose);
@@ -367,7 +447,8 @@ void main() {
     expect(link.fileStats, isEmpty);
   });
 
-  test('a dropped session reconnects and resumes from the last chapter', () async {
+  test('a dropped session reconnects and resumes from the last chapter',
+      () async {
     final link = _FakeBandLink()..failAfterChapters = 2;
     final transfer = BandBookTransfer(link: link, retryDelay: Duration.zero);
     addTearDown(transfer.dispose);
@@ -413,7 +494,9 @@ void main() {
     expect(started.toSet(), {0, 1, 2});
   });
 
-  test('slow chapter loading keeps the link alive instead of tripping the watchdog', () {
+  test(
+      'slow chapter loading keeps the link alive instead of tripping the watchdog',
+      () {
     fakeAsync((async) {
       final link = _FakeBandLink();
       final transfer = BandBookTransfer(link: link);

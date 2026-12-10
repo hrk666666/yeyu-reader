@@ -7,7 +7,15 @@ import 'package:flutter/foundation.dart';
 import 'band_book_link.dart';
 
 /// 传书会话所处阶段。
-enum BandTransferPhase { idle, connecting, handshaking, ready, sending, finished, failed }
+enum BandTransferPhase {
+  idle,
+  connecting,
+  handshaking,
+  ready,
+  sending,
+  finished,
+  failed
+}
 
 /// 手环上某本书的既有状态（增量同步的依据）。
 @immutable
@@ -163,6 +171,9 @@ class BandBookTransfer extends ChangeNotifier {
   /// 手环端按「字符数」切片的同一上限：改大会让单片消息超过通道预算。
   static const int chunkSize = 10 * 1024;
 
+  /// 封面分片按原始字节切，base64 后约增加 1/3，仍低于单条消息预算。
+  static const int coverChunkSize = 12 * 1024;
+
   /// 手机端版本号：手环端口径（V26.4.3 = 126430），低于它会在手环上弹
   /// 「版本不兼容」。我们用 V26.6.0 的编号，兼容当前全部手环端。
   static const int phoneVersion = 260600;
@@ -188,6 +199,9 @@ class BandBookTransfer extends ChangeNotifier {
   static const Duration _chunkTimeout = Duration(seconds: 25);
   static const Duration _finishTimeout = Duration(seconds: 30);
   static const Duration _statusTimeout = Duration(seconds: 8);
+  static const Duration _coverReadyTimeout = Duration(seconds: 15);
+  static const Duration _coverChunkTimeout = Duration(seconds: 15);
+  static const Duration _coverFinishTimeout = Duration(seconds: 15);
 
   /// 手环端握手看门狗是 15s：静默超过这个时长两端都会判掉线。
   /// 边下边传时手机可能几十秒没有业务消息，靠轻量的 `get_storage_info`
@@ -230,6 +244,9 @@ class BandBookTransfer extends ChangeNotifier {
   Completer<bool>? _chapterWait;
   Completer<void>? _finishWait;
   Completer<BandBookStatus>? _statusWait;
+  Completer<void>? _coverReadyWait;
+  Completer<void>? _coverChunkWait;
+  Completer<void>? _coverSavedWait;
 
   /// 当前会话的待传队列（绝对章节索引，升序）与游标。
   List<int> _queue = const <int>[];
@@ -252,6 +269,9 @@ class BandBookTransfer extends ChangeNotifier {
   final Map<int, String> _bodies = <int, String>{};
   final Map<int, Future<String>> _inflight = <int, Future<String>>{};
   Future<String> Function(int index)? _loader;
+
+  /// 本次 sendBook 里封面是否已经落地；断线续传不重复发封面。
+  bool _coverSent = false;
 
   // 速度统计：只算正文，不含握手与元数据。
   int _bytesSent = 0;
@@ -283,6 +303,9 @@ class BandBookTransfer extends ChangeNotifier {
     done(_chapterWait);
     done(_finishWait);
     done(_statusWait);
+    done(_coverReadyWait);
+    done(_coverChunkWait);
+    done(_coverSavedWait);
     for (final pending in List<_PendingCommand>.from(_pending)) {
       pending.finish(error: exception);
     }
@@ -292,6 +315,9 @@ class BandBookTransfer extends ChangeNotifier {
     _chapterWait = null;
     _finishWait = null;
     _statusWait = null;
+    _coverReadyWait = null;
+    _coverChunkWait = null;
+    _coverSavedWait = null;
   }
 
   // ---------------------------------------------------------------- 链路状态
@@ -366,19 +392,18 @@ class BandBookTransfer extends ChangeNotifier {
 
     unawaited(
       _transmit({
-            'tag': _handshakeTag,
-            'count': 0,
-            'version': phoneVersion,
-            'versionName': phoneVersionName,
-          })
-          .catchError((Object error) {
-            if (identical(_handshake, completer)) _handshake = null;
-            if (!completer.isCompleted) {
-              completer.completeError(
-                error is BandBookException ? error : BandBookException('$error'),
-              );
-            }
-          }),
+        'tag': _handshakeTag,
+        'count': 0,
+        'version': phoneVersion,
+        'versionName': phoneVersionName,
+      }).catchError((Object error) {
+        if (identical(_handshake, completer)) _handshake = null;
+        if (!completer.isCompleted) {
+          completer.completeError(
+            error is BandBookException ? error : BandBookException('$error'),
+          );
+        }
+      }),
     );
     return completer.future;
   }
@@ -400,10 +425,9 @@ class BandBookTransfer extends ChangeNotifier {
   Future<void> _transmit(Map<String, dynamic> message) {
     _idleTicks = 0;
     return _link.send(message).timeout(
-      const Duration(seconds: 10),
-      onTimeout: () =>
-          throw const BandBookException('消息发送超时：手环可能已失联'),
-    );
+          const Duration(seconds: 10),
+          onTimeout: () => throw const BandBookException('消息发送超时：手环可能已失联'),
+        );
   }
 
   /// 所有业务出站消息的统一入口：先保证握手，再把平台异常翻译成链路失效。
@@ -431,7 +455,8 @@ class BandBookTransfer extends ChangeNotifier {
       // 有在途业务命令时跳过保活，避免保活回包与业务回包在 FIFO 队列中错配。
       if (_pending.isNotEmpty) return;
       unawaited(
-        _transmit({'tag': _fileTag, 'stat': 'get_storage_info'}).catchError((Object _) {}),
+        _transmit({'tag': _fileTag, 'stat': 'get_storage_info'})
+            .catchError((Object _) {}),
       );
     });
   }
@@ -526,6 +551,15 @@ class BandBookTransfer extends ChangeNotifier {
           ),
         );
         _statusWait = null;
+      case 'cover_ready':
+        _coverReadyWait?.complete();
+        _coverReadyWait = null;
+      case 'cover_chunk_received':
+        _coverChunkWait?.complete();
+        _coverChunkWait = null;
+      case 'cover_saved':
+        _coverSavedWait?.complete();
+        _coverSavedWait = null;
       case 'cancel':
         _completeAll(error: '手环端已取消');
       case 'progress':
@@ -691,7 +725,8 @@ class BandBookTransfer extends ChangeNotifier {
       try {
         await _ensureConnected();
         final wait = _statusWait = Completer<BandBookStatus>();
-        await _send({'tag': _fileTag, 'stat': 'get_book_status', 'filename': title});
+        await _send(
+            {'tag': _fileTag, 'stat': 'get_book_status', 'filename': title});
         return await wait.future.timeout(_statusTimeout);
       } on TimeoutException {
         return BandBookStatus.empty;
@@ -762,21 +797,26 @@ class BandBookTransfer extends ChangeNotifier {
     String summary = '',
     String category = '小说',
     int wordCount = 0,
+    Uint8List? coverBytes,
+    bool metadataOnly = false,
     bool autoRetry = true,
     int maxRetries = 3,
   }) async {
     if (_sending) return false;
     final all = chapterTitles.length;
-    if (all == 0) {
+    if (all == 0 && !metadataOnly) {
       _fail('这本书没有可传的章节');
       return false;
     }
 
-    final queue = <int>{
-      for (final index in chapters ?? List<int>.generate(all, (i) => i))
-        if (index >= 0 && index < all) index,
-    }.toList()..sort();
-    if (queue.isEmpty) {
+    final queue = metadataOnly
+        ? <int>[]
+        : <int>{
+            for (final index in chapters ?? List<int>.generate(all, (i) => i))
+              if (index >= 0 && index < all) index,
+          }.toList()
+          ..sort();
+    if (queue.isEmpty && !metadataOnly) {
       _fail('没有需要同步的章节');
       return false;
     }
@@ -787,6 +827,7 @@ class BandBookTransfer extends ChangeNotifier {
     _sentSince = DateTime.now();
     _queue = queue;
     _cursor = 0;
+    _coverSent = false;
     _loader = loadChapter;
     _bodies.clear();
     _inflight.clear();
@@ -798,7 +839,7 @@ class BandBookTransfer extends ChangeNotifier {
         device: _state.device,
         bandVersion: _state.bandVersion,
         totalChapters: queue.length,
-        label: '准备传输',
+        label: metadataOnly ? '更新书籍信息' : '准备传输',
       ),
     );
 
@@ -814,11 +855,13 @@ class BandBookTransfer extends ChangeNotifier {
             summary: summary,
             category: category,
             wordCount: wordCount,
+            coverBytes: coverBytes,
           );
           break;
         } catch (error) {
           if (_cancelled) return false;
-          final canRetry = autoRetry && attempt < maxRetries && _cursor < _queue.length;
+          final canRetry =
+              autoRetry && attempt < maxRetries && _cursor < _queue.length;
           if (!canRetry) rethrow;
           attempt += 1;
           _set(
@@ -878,8 +921,10 @@ class BandBookTransfer extends ChangeNotifier {
     required String summary,
     required String category,
     required int wordCount,
+    Uint8List? coverBytes,
   }) async {
     // 先挂等待再发消息：手环的 ready 有可能比 MethodChannel 回执还早到。
+    final hasCover = coverBytes != null && coverBytes.isNotEmpty;
     final ready = _readyWait = Completer<void>();
     await _send({
       'tag': _fileTag,
@@ -887,14 +932,19 @@ class BandBookTransfer extends ChangeNotifier {
       'filename': title,
       'total': bookChapters,
       'wordCount': wordCount,
-      'startFrom': _queue[_cursor],
+      'startFrom': _queue.isEmpty ? 0 : _queue[_cursor],
       'chapterIndices': _queue,
-      'hasCover': false,
+      'hasCover': hasCover,
       'author': author,
       'summary': summary,
       'category': category,
     });
     await ready.future.timeout(_readyTimeout);
+
+    if (hasCover && !_coverSent) {
+      await _sendCover(title: title, bytes: coverBytes);
+      _coverSent = true;
+    }
 
     while (_cursor < _queue.length) {
       if (_cancelled) throw const BandBookException('已取消传输');
@@ -936,6 +986,39 @@ class BandBookTransfer extends ChangeNotifier {
     await finish.future.timeout(_finishTimeout);
   }
 
+  /// 手环端封面协议：start_cover_transfer → cover_chunk* → cover_transfer_complete。
+  /// 与 `utils/interconnfile.js` 同名 stat 逐条对齐，封面文件由手环端生成。
+  Future<void> _sendCover(
+      {required String title, required Uint8List bytes}) async {
+    final ready = _coverReadyWait = Completer<void>();
+    await _send({
+      'tag': _fileTag,
+      'stat': 'start_cover_transfer',
+      'filename': title,
+    });
+    await ready.future.timeout(_coverReadyTimeout);
+
+    final chunks = <Uint8List>[];
+    for (var start = 0; start < bytes.length; start += coverChunkSize) {
+      final end = math.min(start + coverChunkSize, bytes.length);
+      chunks.add(Uint8List.sublistView(bytes, start, end));
+    }
+    for (var index = 0; index < chunks.length; index++) {
+      final received = _coverChunkWait = Completer<void>();
+      await _send({
+        'tag': _fileTag,
+        'stat': 'cover_chunk',
+        'chunkIndex': index,
+        'data': base64Encode(chunks[index]),
+      });
+      await received.future.timeout(_coverChunkTimeout);
+    }
+
+    final saved = _coverSavedWait = Completer<void>();
+    await _send({'tag': _fileTag, 'stat': 'cover_transfer_complete'});
+    await saved.future.timeout(_coverFinishTimeout);
+  }
+
   Future<String> _bodyOf(int index) async {
     final cached = _bodies[index];
     if (cached != null) return cached;
@@ -966,21 +1049,20 @@ class BandBookTransfer extends ChangeNotifier {
     unawaited(
       _inflight
           .putIfAbsent(
-            index,
-            () => loader(index).then((value) {
-              _bodies[index] = value;
-              _inflight.remove(index);
-              return value;
-            }),
-          )
+        index,
+        () => loader(index).then((value) {
+          _bodies[index] = value;
+          _inflight.remove(index);
+          return value;
+        }),
+      )
           .then((_) {
-            if (_state.downloading != _inflight.isNotEmpty) {
-              _set(_state.copyWith(downloading: _inflight.isNotEmpty));
-            }
-          })
-          .catchError((Object _) {
-            // 预取失败不影响流程：真正轮到这一章时会再取一次并如实报错。
-          }),
+        if (_state.downloading != _inflight.isNotEmpty) {
+          _set(_state.copyWith(downloading: _inflight.isNotEmpty));
+        }
+      }).catchError((Object _) {
+        // 预取失败不影响流程：真正轮到这一章时会再取一次并如实报错。
+      }),
     );
   }
 
@@ -1007,7 +1089,8 @@ class BandBookTransfer extends ChangeNotifier {
         }),
       });
       _bytesSent += utf8.encode(chunks[chunk]).length;
-      final fraction = (_cursor + (chunk + 1) / chunks.length) / math.max(_queue.length, 1);
+      final fraction =
+          (_cursor + (chunk + 1) / chunks.length) / math.max(_queue.length, 1);
       _set(
         _state.copyWith(
           fraction: fraction.clamp(0, 1),

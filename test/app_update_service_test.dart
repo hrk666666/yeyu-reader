@@ -171,4 +171,106 @@ void main() {
       await dir.delete(recursive: true);
     }
   });
+
+  // ── 公告正文 markdown / md 来源 ────────────────────────────────────
+
+  String _bodyWithAnn(Map<String, dynamic> ann) => jsonEncode({
+        'schema': 1,
+        'latest': {
+          'versionName': '9.9.9',
+          'versionCode': 999,
+          'minVersionCode': 0,
+          'url': 'https://example.com/dl',
+          'notes': '## 新版\n- 条目 [链接](https://example.com/a)',
+        },
+        'announcement': ann,
+      });
+
+  test('update.json 解析 bodyUrl 字段', () async {
+    final service = AppUpdateService(fetcher: (_) async => _bodyWithAnn({
+          'id': 20,
+          'enabled': true,
+          'title': 't',
+          'body': '',
+          'bodyUrl': 'announcements/20.md',
+          'url': 'https://example.com/detail',
+          'versionCode': 999,
+        }));
+    final ann = (await service.check()).manifest!.announcement!;
+    expect(ann.bodyUrl, 'announcements/20.md');
+    expect(ann.url, 'https://example.com/detail');
+    expect(ann.versionCode, 999);
+  });
+
+  test('bodyUrl 相对路径按镜像拉取并回填正文', () async {
+    final fetched = <String>[];
+    final service = AppUpdateService(fetcher: (url) async {
+      fetched.add(url);
+      if (url.endsWith('update.json')) {
+        return _bodyWithAnn({
+          'id': 21,
+          'enabled': true,
+          'title': 't',
+          'body': '兜底文本',
+          'bodyUrl': 'announcements/21.md',
+        });
+      }
+      if (url.endsWith('announcements/21.md')) {
+        return '# 标题\n\n正文 **加粗** 与 [链接](https://example.com/x)';
+      }
+      return null;
+    });
+    final ann = (await service.check()).manifest!.announcement!;
+    expect(ann.body, contains('# 标题'));
+    expect(ann.body, contains('[链接](https://example.com/x)'));
+    expect(fetched.any((u) => u.endsWith('announcements/21.md')), isTrue);
+  });
+
+  test('bodyUrl 绝对 URL 直接拉取', () async {
+    final fetched = <String>[];
+    final service = AppUpdateService(fetcher: (url) async {
+      fetched.add(url);
+      if (url.endsWith('update.json')) {
+        return _bodyWithAnn({
+          'id': 22,
+          'enabled': true,
+          'title': 't',
+          'body': '',
+          'bodyUrl': 'https://cdn.example.com/ann/22.md',
+        });
+      }
+      if (url == 'https://cdn.example.com/ann/22.md') return '来自绝对地址的正文';
+      return null;
+    });
+    final ann = (await service.check()).manifest!.announcement!;
+    expect(ann.body, '来自绝对地址的正文');
+    // 绝对地址应原样请求，不被镜像拼接。
+    expect(fetched, contains('https://cdn.example.com/ann/22.md'));
+  });
+
+  test('bodyUrl 拉取失败时保留内嵌 body 兜底', () async {
+    final service = AppUpdateService(fetcher: (url) async {
+      if (url.endsWith('update.json')) {
+        return _bodyWithAnn({
+          'id': 23,
+          'enabled': true,
+          'title': 't',
+          'body': '内嵌兜底正文',
+          'bodyUrl': 'announcements/missing.md',
+        });
+      }
+      return null; // md 拉取失败
+    });
+    final ann = (await service.check()).manifest!.announcement!;
+    expect(ann.body, '内嵌兜底正文');
+  });
+
+  test('Announcement.copyWith 只覆盖指定字段', () async {
+    const ann = Announcement(id: 5, enabled: true, title: 't', body: 'old', url: 'u');
+    final updated = ann.copyWith(body: 'new');
+    expect(updated.body, 'new');
+    expect(updated.id, 5);
+    expect(updated.url, 'u');
+    expect(updated.bodyUrl, isNull);
+  });
 }

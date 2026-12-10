@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_update_service.dart';
@@ -72,6 +73,21 @@ Future<void> showUpdateFlow(
   await _showUpdateDialog(context, result);
 }
 
+/// 打开 markdown 正文里的链接：http(s) 直接外部打开，其余协议忽略。
+void _openMarkdownLink(String? href) {
+  if (href == null) return;
+  final uri = Uri.tryParse(href);
+  if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return;
+  launchUrl(uri, mode: LaunchMode.externalApplication);
+}
+
+/// 正文 markdown 渲染：长文可滚动，正文内链接可点。
+Widget _markdownBody(String data, MarkdownStyleSheet style) => MarkdownBody(
+      data: data,
+      styleSheet: style,
+      onTapLink: (_, href, _) => _openMarkdownLink(href),
+    );
+
 Future<void> _showUpdateDialog(BuildContext context, UpdateCheckResult result) async {
   final info = result.manifest!.latest;
   final mustUpdate = result.mustUpdate;
@@ -80,17 +96,20 @@ Future<void> _showUpdateDialog(BuildContext context, UpdateCheckResult result) a
     barrierDismissible: !mustUpdate,
     builder: (context) => AlertDialog(
       title: Text('发现新版本 ${info.versionName}'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (info.notes.isNotEmpty) Text(info.notes),
-          const SizedBox(height: 12),
-          Text(
-            '点击「前往下载」前往更新页面。',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (info.notes.isNotEmpty)
+              _markdownBody(info.notes, MarkdownStyleSheet.fromTheme(Theme.of(context))),
+            const SizedBox(height: 12),
+            Text(
+              '点击「前往下载」前往更新页面。',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
       ),
       actions: [
         if (!mustUpdate)
@@ -118,16 +137,19 @@ Future<void> _showAnnouncement(BuildContext context, Announcement ann) async {
     builder: (context) => AlertDialog(
       icon: const Icon(Icons.campaign_outlined),
       title: const Text('公告'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (ann.title.isNotEmpty) ...[
-            Text(ann.title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (ann.title.isNotEmpty) ...[
+              Text(ann.title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+            ],
+            if (ann.body.isNotEmpty)
+              _markdownBody(ann.body, MarkdownStyleSheet.fromTheme(Theme.of(context))),
           ],
-          Text(ann.body),
-        ],
+        ),
       ),
       actions: [
         if (ann.url != null && ann.url!.isNotEmpty)

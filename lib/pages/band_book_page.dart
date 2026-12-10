@@ -154,9 +154,7 @@ class _BandBookPageState extends State<BandBookPage> {
     BandStorageInfo storage = BandStorageInfo.empty;
     try {
       // 外层 15s 硬超时 + catch-all：任何异常都不允许把「读取中」永久挂住。
-      storage = await _remote
-          .storage()
-          .timeout(const Duration(seconds: 15));
+      storage = await _remote.storage().timeout(const Duration(seconds: 15));
     } catch (_) {
       storage = BandStorageInfo.empty;
     }
@@ -227,16 +225,14 @@ class _BandBookPageState extends State<BandBookPage> {
           // 目录刷新后重取条目：loadChapter 闭包绑定的是旧目录下标。
           await _load();
           if (!mounted) return;
-          entry =
-              _books.where((b) => b.id == entry.id).firstOrNull ?? entry;
+          entry = _books.where((b) => b.id == entry.id).firstOrNull ?? entry;
         }
       }
     } catch (_) {
       // 保持原条目继续传书。
     }
 
-    final status =
-        _bandStatus[entry.id] ?? await _remote.status(entry.title);
+    final status = _bandStatus[entry.id] ?? await _remote.status(entry.title);
     if (!mounted) return;
     _bandStatus[entry.id] = status;
     final missing = status.missingFrom(entry.chapters.length);
@@ -244,7 +240,32 @@ class _BandBookPageState extends State<BandBookPage> {
 
     if (status.syncedChapters.isNotEmpty) {
       if (missing.isEmpty) {
-        md3ShowSnackBar(context, '手环上已是最新，无需重传');
+        // 章节齐了但旧包可能没有字数/简介/封面，仍走一次元数据会话。
+        md3ShowSnackBar(context, '章节已是最新，正在更新书籍信息');
+        setState(() => _pushing = entry.id);
+        try {
+          final coverBytes = await entry.loadCover?.call();
+          final ok = await _transfer.sendBook(
+            title: entry.title,
+            chapterTitles: entry.chapterTitles,
+            loadChapter: entry.loadChapter,
+            chapters: const <int>[],
+            totalChapters: entry.chapters.length,
+            author: entry.author,
+            summary: entry.summary,
+            category: entry.category,
+            wordCount: entry.wordCount,
+            coverBytes: coverBytes,
+            metadataOnly: true,
+          );
+          if (!mounted) return;
+          md3ShowSnackBar(
+            context,
+            ok ? '${entry.title}：书籍信息已更新' : (_transfer.state.error ?? '更新失败'),
+          );
+        } finally {
+          if (mounted) setState(() => _pushing = null);
+        }
         return;
       }
       final choice = await _askIncrement(
@@ -259,6 +280,7 @@ class _BandBookPageState extends State<BandBookPage> {
 
     setState(() => _pushing = entry.id);
     try {
+      final coverBytes = await entry.loadCover?.call();
       final ok = await _transfer.sendBook(
         title: entry.title,
         chapterTitles: entry.chapterTitles,
@@ -266,12 +288,17 @@ class _BandBookPageState extends State<BandBookPage> {
         chapters: chapters,
         totalChapters: entry.chapters.length,
         author: entry.author,
+        summary: entry.summary,
+        category: entry.category,
+        wordCount: entry.wordCount,
+        coverBytes: coverBytes,
       );
       if (!mounted) return;
       if (ok) {
         await _probe(entry, silent: true);
         if (!mounted) return;
-        md3ShowSnackBar(context, '${entry.title}：${chapters == null ? '整本' : '缺失章节'}已送达');
+        md3ShowSnackBar(
+            context, '${entry.title}：${chapters == null ? '整本' : '缺失章节'}已送达');
       } else {
         md3ShowSnackBar(context, _transfer.state.error ?? '传输失败');
       }
@@ -301,7 +328,8 @@ class _BandBookPageState extends State<BandBookPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: Md3Shape.extraLargeRadius),
+        shape: const RoundedRectangleBorder(
+            borderRadius: Md3Shape.extraLargeRadius),
         title: const Text('删除手环副本'),
         content: Text('将从手环删除《${entry.title}》的全部章节、封面和阅读进度，手机端不受影响。'),
         actions: [
@@ -341,6 +369,7 @@ class _BandBookPageState extends State<BandBookPage> {
       title: entry.title,
       bookId: entry.id,
       chapterCount: entry.chapters.length,
+      chapterIds: entry.chapterIds,
       item: entry.toMediaItem(),
     );
     if (!mounted) return;
@@ -361,6 +390,8 @@ class _BandBookPageState extends State<BandBookPage> {
           title: entry.title,
           bookId: entry.id,
           chapterCount: entry.chapters.length,
+          chapterIds: entry.chapterIds,
+          chapterLeadOffsets: entry.chapterLeadOffsets,
           item: entry.toMediaItem(),
         ),
     ];
@@ -487,15 +518,16 @@ class _BandBookPageState extends State<BandBookPage> {
                   else
                     for (final entry in _books)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: Md3Dimens.gutter * 2),
+                        padding:
+                            const EdgeInsets.only(bottom: Md3Dimens.gutter * 2),
                         child: _BookCard(
                           entry: entry,
                           status: _bandStatus[entry.id],
                           reading: _bandReading[entry.id],
                           connected: _connected,
-                          probing:
-                              _probing == entry.id ||
-                              (_probingAll && !_bandStatus.containsKey(entry.id)),
+                          probing: _probing == entry.id ||
+                              (_probingAll &&
+                                  !_bandStatus.containsKey(entry.id)),
                           pushing: _pushing == entry.id,
                           busy: state.busy,
                           onPush: () => _push(entry),
@@ -674,7 +706,9 @@ class _DeviceCard extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.watch,
-                    color: connected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    color: connected
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(width: Md3Dimens.compactMargin),
@@ -693,16 +727,16 @@ class _DeviceCard extends StatelessWidget {
                         connected
                             ? '已连接${state.bandVersion != null ? ' · 固件 ${state.bandVersion}' : ''}'
                             : (connecting
-                                  ? (state.label.isNotEmpty
-                                        ? state.label
-                                        : '正在连接…')
-                                  : (state.error ?? '未连接')),
+                                ? (state.label.isNotEmpty
+                                    ? state.label
+                                    : '正在连接…')
+                                : (state.error ?? '未连接')),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: connected
                               ? scheme.primary
                               : (state.error != null && !connecting
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant),
+                                  ? scheme.error
+                                  : scheme.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -776,7 +810,8 @@ class _StorageBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.sd_storage_outlined, size: 18, color: scheme.onSurfaceVariant),
+            Icon(Icons.sd_storage_outlined,
+                size: 18, color: scheme.onSurfaceVariant),
             const SizedBox(width: 6),
             Text('手环存储', style: theme.textTheme.labelLarge),
             const Spacer(),
@@ -794,9 +829,7 @@ class _StorageBar extends StatelessWidget {
         ClipRRect(
           borderRadius: const BorderRadius.all(Radius.circular(Md3Shape.full)),
           child: LinearProgressIndicator(
-            value: hasData
-                ? storage.usedFraction
-                : (loading ? null : 0),
+            value: hasData ? storage.usedFraction : (loading ? null : 0),
             minHeight: 6,
             backgroundColor: scheme.surfaceContainerHighest,
           ),
@@ -844,23 +877,23 @@ class _SyncCard extends StatelessWidget {
 
     return Card.outlined(
       margin: EdgeInsets.zero,
-        child: Column(
-          children: [
-            SwitchListTile(
-              value: autoConnect,
-              onChanged: onAutoConnectChanged,
-              secondary: const Icon(Icons.watch_outlined),
-              title: const Text('启动时自动连接手环'),
-              subtitle: const Text('打开 App 后悄悄尝试连接，失败不打扰'),
-            ),
-            const Divider(height: 1),
-            SwitchListTile(
-              value: autoSync,
-              onChanged: onAutoSyncChanged,
-              secondary: const Icon(Icons.sync),
-              title: const Text('连接后自动同步阅读数据'),
-              subtitle: const Text('全部书目：进度取较新一端，时长按天合并'),
-            ),
+      child: Column(
+        children: [
+          SwitchListTile(
+            value: autoConnect,
+            onChanged: onAutoConnectChanged,
+            secondary: const Icon(Icons.watch_outlined),
+            title: const Text('启动时自动连接手环'),
+            subtitle: const Text('打开 App 后悄悄尝试连接，失败不打扰'),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            value: autoSync,
+            onChanged: onAutoSyncChanged,
+            secondary: const Icon(Icons.sync),
+            title: const Text('连接后自动同步阅读数据'),
+            subtitle: const Text('全部书目：进度取较新一端，时长按天合并'),
+          ),
           const Divider(height: 1),
           ListTile(
             enabled: connected && !syncing,
@@ -914,7 +947,9 @@ class _TransferCard extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  state.downloading ? Icons.cloud_download_outlined : Icons.upload,
+                  state.downloading
+                      ? Icons.cloud_download_outlined
+                      : Icons.upload,
                   color: scheme.onSecondaryContainer,
                 ),
                 const SizedBox(width: 8),
@@ -934,7 +969,8 @@ class _TransferCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius: const BorderRadius.all(Radius.circular(Md3Shape.full)),
+              borderRadius:
+                  const BorderRadius.all(Radius.circular(Md3Shape.full)),
               child: LinearProgressIndicator(
                 value: state.fraction.clamp(0, 1),
                 minHeight: 8,
@@ -1068,17 +1104,20 @@ class _BookCard extends StatelessWidget {
               const SizedBox(height: Md3Dimens.gutter),
               Row(
                 children: [
-                  Icon(Icons.menu_book_outlined, size: 16, color: scheme.onSurfaceVariant),
+                  Icon(Icons.menu_book_outlined,
+                      size: 16, color: scheme.onSurfaceVariant),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       synced == null
                           ? '正在读取手环状态…'
                           : synced == 0
-                          ? '手环上还没有这本书'
-                          : '手环已有 $synced/$total 章',
+                              ? '手环上还没有这本书'
+                              : '手环已有 $synced/$total 章',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: synced == null ? scheme.onSurfaceVariant : scheme.onSurface,
+                        color: synced == null
+                            ? scheme.onSurfaceVariant
+                            : scheme.onSurface,
                       ),
                     ),
                   ),
@@ -1093,7 +1132,8 @@ class _BookCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               ClipRRect(
-                borderRadius: const BorderRadius.all(Radius.circular(Md3Shape.full)),
+                borderRadius:
+                    const BorderRadius.all(Radius.circular(Md3Shape.full)),
                 child: LinearProgressIndicator(
                   value: synced == null ? null : progress,
                   minHeight: 4,
@@ -1104,7 +1144,8 @@ class _BookCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Icon(Icons.schedule, size: 16, color: scheme.onSurfaceVariant),
+                    Icon(Icons.schedule,
+                        size: 16, color: scheme.onSurfaceVariant),
                     const SizedBox(width: 6),
                     Text(
                       '手环累计阅读 ${minutes >= 60 ? '${minutes ~/ 60} 小时 ${minutes % 60} 分' : '$minutes 分钟'}',

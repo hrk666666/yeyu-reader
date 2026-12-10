@@ -101,31 +101,67 @@ class AppUpdateService {
   // ── 检查 ────────────────────────────────────────────────────────────
 
   /// 拉取 update.json 并判定是否需要更新/展示公告。
+  ///
+  /// 公告正文有两种来源：`body` 内嵌文本，或 `bodyUrl` 指向更新仓库内的 md
+  /// 文件。后者在解析出公告后立即按同一镜像拉取并回填 [Announcement.body]，
+  /// 拉不到时保留内嵌 body 作兜底（两者都没有则正文为空，不影响版本检查）。
   Future<UpdateCheckResult> check() async {
     final mode = await mirrorMode();
     final String? body;
     final String mirrorLabel;
+    final UpdateMirror? chosen;
     if (mode == 'auto') {
-      final probed = await _raceAll();
+      final probed = await _raceFor(filePath);
       body = probed?.$1;
-      mirrorLabel = probed?.$2.label ?? 'auto';
+      chosen = probed?.$2;
+      mirrorLabel = chosen?.label ?? 'auto';
     } else {
       final mirror =
           mirrors.where((m) => m.id == mode).firstOrNull ?? mirrors.first;
       body = await _fetcher(mirror.build);
+      chosen = mirror;
       mirrorLabel = mirror.label;
     }
-    if (body == null) return UpdateCheckResult(error: '全部镜像均不可达', mirror: mirrorLabel);
+    if (body == null) {
+      return UpdateCheckResult(error: '全部镜像均不可达', mirror: mirrorLabel);
+    }
 
     final manifest = UpdateManifest.tryParse(body);
     if (manifest == null) {
       return UpdateCheckResult(error: 'update.json 解析失败', mirror: mirrorLabel);
     }
+
+    // 公告正文若指定独立 md 文件，按同一镜像拉取后回填。
+    var resolved = manifest;
+    final ann = manifest.announcement;
+    if (ann != null && ann.bodyUrl != null && ann.bodyUrl!.isNotEmpty) {
+      final md = await _fetchAnnouncementBody(ann.bodyUrl!, mode, chosen);
+      if (md != null && md.trim().isNotEmpty) {
+        resolved = manifest.copyWith(
+          announcement: ann.copyWith(body: md),
+        );
+      }
+    }
+
     return UpdateCheckResult(
-      manifest: manifest,
-      hasUpdate: manifest.latest.versionCode > kVersionCode,
+      manifest: resolved,
+      hasUpdate: resolved.latest.versionCode > kVersionCode,
       mirror: mirrorLabel,
     );
+  }
+
+  /// 拉取公告正文：绝对 URL 直接取；相对路径按镜像拼到仓库地址上。
+  Future<String?> _fetchAnnouncementBody(
+    String bodyUrl,
+    String mode,
+    UpdateMirror? chosen,
+  ) async {
+    if (bodyUrl.contains('://')) return _fetcher(bodyUrl);
+    if (mode != 'auto' && chosen != null) {
+      return _fetcher(chosen.urlFor(bodyUrl));
+    }
+    final probed = await _raceFor(bodyUrl);
+    return probed?.$1;
   }
 
   /// 公告是否需要展示。
@@ -155,13 +191,14 @@ class AppUpdateService {
 
   // ── 镜像探测 ────────────────────────────────────────────────────────
 
-  /// 并发请求全部镜像，**先回先赢**（即测速优选最快镜像）。
+  /// 并发请求全部镜像的某个路径，**先回先赢**（即测速优选最快镜像）。
+  /// [path] 默认取 update.json，也可传公告 md 的相对路径。
   /// 全部失败返回 null。先完成的请求结果即用，其余静默结束。
-  Future<(String, UpdateMirror)?> _raceAll() {
+  Future<(String, UpdateMirror)?> _raceFor(String path) {
     final completer = Completer<(String, UpdateMirror)?>();
     var pending = mirrors.length;
     for (final m in mirrors) {
-      _fetcher(m.build).then((body) {
+      _fetcher(m.urlFor(path)).then((body) {
         if (body != null && !completer.isCompleted) {
           completer.complete((body, m));
         }
@@ -197,7 +234,13 @@ class UpdateMirror {
 
   final String id;
   final String label;
+
+  /// update.json 的完整 URL（保留兼容，等于 urlFor(filePath)）。
   final String build;
+
+  /// 把镜像的 update.json 地址换成同仓库内另一个文件（如公告 md）。
+  String urlFor(String path) =>
+      build.replaceFirst(AppUpdateService.filePath, path);
 }
 
 /// update.json 里的最新版本条目。
@@ -227,7 +270,8 @@ class Announcement {
     required this.id,
     required this.enabled,
     required this.title,
-    required this.body,
+    this.body = '',
+    this.bodyUrl,
     this.url,
     this.versionCode,
   });
@@ -235,12 +279,36 @@ class Announcement {
   final int id;
   final bool enabled;
   final String title;
+
+  /// 公告正文，支持 markdown。可内嵌填写，也可由 [bodyUrl] 拉取填充。
   final String body;
+
+  /// 独立正文来源：更新仓库内的相对路径（如 `announcements/12.md`）或绝对
+  /// http(s) URL。设置后在 [AppUpdateService.check] 阶段拉取并回填 [body]。
+  final String? bodyUrl;
+
+  /// 底部「查看详情」按钮链接（可选）。
   final String? url;
 
   /// 公告讲述的版本号（可选）。填了且不高于本机版本时不再提示——公告讲的是
   /// 用户已经装上的版本，再弹一次就是「上个版本的更新通知」。
   final int? versionCode;
+
+  Announcement copyWith({
+    String? body,
+    String? bodyUrl,
+    String? url,
+    int? versionCode,
+  }) =>
+      Announcement(
+        id: id,
+        enabled: enabled,
+        title: title,
+        body: body ?? this.body,
+        bodyUrl: bodyUrl ?? this.bodyUrl,
+        url: url ?? this.url,
+        versionCode: versionCode ?? this.versionCode,
+      );
 }
 
 class UpdateManifest {
@@ -248,6 +316,12 @@ class UpdateManifest {
 
   final UpdateInfo latest;
   final Announcement? announcement;
+
+  UpdateManifest copyWith({UpdateInfo? latest, Announcement? announcement}) =>
+      UpdateManifest(
+        latest: latest ?? this.latest,
+        announcement: announcement ?? this.announcement,
+      );
 
   static UpdateManifest? tryParse(String body) {
     try {
@@ -271,6 +345,7 @@ class UpdateManifest {
                 enabled: ann['enabled'] as bool? ?? true,
                 title: ann['title'] as String? ?? '',
                 body: ann['body'] as String? ?? '',
+                bodyUrl: ann['bodyUrl'] as String?,
                 url: ann['url'] as String?,
                 versionCode: (ann['versionCode'] as num?)?.toInt(),
               ),

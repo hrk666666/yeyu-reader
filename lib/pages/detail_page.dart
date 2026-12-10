@@ -1377,11 +1377,16 @@ class _DetailPageState extends State<DetailPage> {
   /// —— 正文取不到缓存时走网络，正好构成「边下边传」。
   void _sendToBand() {
     if (_allChapters.isEmpty) return;
+    final cover = _bookDetail?.cover ?? widget.item.cover;
     final entry = BandBookCatalog().entryFor(
       id: _contentId,
       title: _bookDetail?.title ?? widget.item.title,
       author: _bookDetail?.author.name ?? '',
       chapters: _allChapters,
+      summary: _bookDetail?.abstract ?? '',
+      category: _bookDetail?.category ?? '小说',
+      wordNumber: _bookDetail?.wordNumber ?? 0,
+      cover: cover,
     );
     Navigator.push(
       context,

@@ -233,6 +233,7 @@ class BandTransferSession extends ChangeNotifier {
 
     phaseLabel = '传输';
     notifyListeners();
+    final coverBytes = await current.loadCover?.call();
     final ok = await transfer.sendBook(
       title: current.title,
       chapterTitles: current.chapterTitles,
@@ -240,7 +241,10 @@ class BandTransferSession extends ChangeNotifier {
       chapters: chapters,
       totalChapters: current.chapters.length,
       author: current.author,
+      summary: current.summary,
+      category: current.category,
       wordCount: current.wordCount,
+      coverBytes: coverBytes,
       autoRetry: options.autoRetry,
     );
     if (ok) {

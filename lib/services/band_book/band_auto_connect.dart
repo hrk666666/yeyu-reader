@@ -99,6 +99,8 @@ class BandAutoConnect {
           title: entry.title,
           bookId: entry.id,
           chapterCount: entry.chapters.length,
+          chapterIds: entry.chapterIds,
+          chapterLeadOffsets: entry.chapterLeadOffsets,
           item: entry.toMediaItem(),
         ),
     ];
