@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 官方「更多」面板的三行快捷入口。
 ///
@@ -73,7 +74,7 @@ class AudioQuickRows extends StatelessWidget {
     required String value,
     required VoidCallback onTap,
   }) {
-    return ListTile(
+    return AdaptiveListTile(
       key: key,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       leading: Icon(icon, size: 20, color: palette.ink),

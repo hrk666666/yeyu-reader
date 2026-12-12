@@ -25,6 +25,11 @@ import '../widgets/series_detail/series_detail_theme.dart';
 import '../widgets/series_detail/series_detail_top_bar.dart';
 import 'detail_page.dart' show openBookDetail;
 import 'player_page.dart' show PlayerPage;
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/theme/md3.dart';
+import '../services/ui_style.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 
 /// 短剧详情：版式照 PR #200（`feat/series-detail-redesign`，提交 `2c3a3e3`）
 /// 定稿的设计稿右机——设计稿本身不在仓库里，版式规则以下面这段为准。
@@ -331,9 +336,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     if (_episodes.isEmpty) return;
     final target = index.clamp(0, _episodes.length - 1);
     if (_episodes[target].disabled) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('该剧集暂不可播放')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('该剧集暂不可播放')));
       return;
     }
     if (widget.onPlaySelection != null) {
@@ -420,7 +423,8 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return Scaffold(
+    if (isGlassUi) return _glassPage(context);
+    return AdaptiveScaffold(
       key: const ValueKey('series-detail-page'),
       backgroundColor: palette.canvas,
       body: Stack(
@@ -475,7 +479,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
             left: 0,
             right: 0,
             height: height,
-            child: DecoratedBox(
+            child: AdaptiveDecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -538,15 +542,507 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     onShowAll: _openAllComments,
   );
 
+  // ---------------------------------------------------------------------------
+  // 玻璃版
+  // ---------------------------------------------------------------------------
+
+  /// iOS 结构重写：大标题 + 白卡信息块，而不是「色带 + 悬浮播放条 + 格子墙」。
+  ///
+  /// MD3 版的 hero 把封面、标题、状态、分类、播放条、收藏压成一个很高的
+  /// 头图，再靠一条灰色渐变条做「播放按钮」；玻璃版把它们拆成结构化白卡：
+  /// 封面 + 状态 + 分类 + 两颗按钮，选集与剧评都收进分组卡。这样页面上只
+  /// 有「灰底 / 白卡 / 玻璃按钮」三层，与原生分组列表同构。
+  Widget _glassPage(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final book = _detail.originalBook;
+    return ApplePage(
+      title: _titleText.isEmpty ? '短剧' : _titleText,
+      subtitle: _statusLine().isEmpty ? null : _statusLine(),
+      showBack: true,
+      actions: [
+        AppleGlassIconButton(
+          icon: ShelfStore.instance.contains('video', widget.seriesId)
+              ? Icons.bookmark_rounded
+              : Icons.bookmark_border_rounded,
+          onPressed: widget.seriesId.isEmpty ? null : _toggleShelf,
+          tooltip: '收藏',
+          color: ShelfStore.instance.contains('video', widget.seriesId)
+              ? scheme.primary
+              : null,
+        ),
+      ],
+      // 卡片之间统一留 12：白卡本身没有外边距，直接排会在圆角处相切成
+      // 「连体卡」，iOS 的分组卡永远是被灰底隔开的。
+      slivers: [
+        _glassHeroCard(scheme),
+        const SizedBox(height: 12),
+        _glassEpisodeCard(scheme),
+        const SizedBox(height: 12),
+        _glassIntroCard(scheme),
+        const SizedBox(height: 20),
+        _glassReviewCard(scheme),
+        if (book != null) const SizedBox(height: 6),
+        if (book != null)
+          AppleGroup(
+            children: [
+              AppleRow(
+                title: book.title,
+                subtitle: '原著小说',
+                leading: AppleIconBadge(
+                  icon: Icons.menu_book_rounded,
+                  color: glassIconColor('阅读'),
+                ),
+                showChevron: true,
+                onTap: () => _openOriginalBook(book),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _glassHeroCard(ColorScheme scheme) {
+    return ValueListenableBuilder<int>(
+      valueListenable: ShelfStore.instance.listenable,
+      builder: (context, _, _) {
+        final saved = ShelfStore.instance.contains('video', widget.seriesId);
+        return AppleCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 84,
+                  height: 112,
+                  child: ColoredBox(
+                    color: scheme.surfaceContainerHighest,
+                    child: _coverText.isEmpty
+                        ? Icon(
+                            Icons.movie_outlined,
+                            size: 24,
+                            color: scheme.onSurfaceVariant,
+                          )
+                        : Image.network(
+                            ApiClient.instance.absoluteUrl(_coverText),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Icon(
+                              Icons.movie_outlined,
+                              size: 24,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 状态行已经作为大标题的副标题显示，卡内不再重复一次。
+                    if (_detail.categories.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final c in _detail.categories.take(4))
+                            _glassTag(scheme, c),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _playable ? () => _play(_currentIndex) : null,
+                            child: Container(
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _playable
+                                    ? scheme.primary
+                                    : scheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 20,
+                                    color: _playable
+                                        ? scheme.onPrimary
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _playLabel,
+                                    style: GlassType.callout.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: _playable
+                                          ? scheme.onPrimary
+                                          : scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: widget.seriesId.isEmpty || _shelfBusy
+                              ? null
+                              : _toggleShelf,
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              saved
+                                  ? Icons.bookmark_rounded
+                                  : Icons.bookmark_border_rounded,
+                              size: 19,
+                              color: saved
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _glassTag(ColorScheme scheme, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: GlassType.caption.copyWith(
+          fontSize: 11.5,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  Widget _glassEpisodeCard(ColorScheme scheme) {
+    final episodes = _episodes;
+    final status = _episodes.isEmpty ? null : _episodeStatusText;
+    return AppleCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '选集',
+                style: GlassType.headline.copyWith(color: scheme.onSurface),
+              ),
+              const SizedBox(width: 8),
+              if (status != null)
+                Expanded(
+                  child: Text(
+                    status,
+                    style: GlassType.footnote.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
+                const Spacer(),
+              if (_detail.hasRelatedSeries)
+                GestureDetector(
+                  onTap: _openRelatedSeries,
+                  child: Text(
+                    '相关剧集',
+                    style: GlassType.footnote.copyWith(color: scheme.primary),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (!_episodesDone)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (episodes.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _episodesFailed ? '剧集加载失败' : '暂无剧集',
+                      style: GlassType.subhead.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (_episodesFailed)
+                    AppleButton(
+                      label: '重试',
+                      small: true,
+                      filled: false,
+                      onPressed: () => unawaited(_loadEpisodes()),
+                    ),
+                ],
+              ),
+            )
+          else
+            // 按可用宽度算列数再均分：写死 46 宽时 9 个格子会超出卡内
+            // 宽度几像素，最后一个被圆角裁掉半截。
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const gap = 8.0;
+                final cols = ((constraints.maxWidth + gap) / (46 + gap))
+                    .floor()
+                    .clamp(4, 8);
+                final cellWidth =
+                    (constraints.maxWidth - gap * (cols - 1)) / cols;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (var i = 0; i < episodes.length; i++)
+                      SizedBox(
+                        width: cellWidth,
+                        child: _glassEpisodeCell(scheme, i, episodes[i]),
+                      ),
+                  ],
+                );
+              },
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _glassEpisodeCell(ColorScheme scheme, int index, Chapter episode) {
+    final selected = index == _currentIndex;
+    final watched = _watched.contains(index);
+    final disabled = episode.disabled;
+    final fg = selected
+        ? scheme.onPrimary
+        : disabled
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.4)
+        : scheme.onSurface;
+    return GestureDetector(
+      onTap: () => _play(index),
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primary
+              : (watched ? scheme.surfaceContainerHighest : scheme.surface),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? Colors.transparent : scheme.outlineVariant,
+            width: 0.5,
+          ),
+        ),
+        child: Text(
+          '${index + 1}',
+          style: GlassType.subhead.copyWith(
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: fg,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _glassIntroCard(ColorScheme scheme) {
+    if (!_detailDone) {
+      return const AppleCard(
+        child: SizedBox(
+          height: 64,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+    final intro = _detail.intro.trim();
+    return AppleCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '简介',
+            style: GlassType.headline.copyWith(color: scheme.onSurface),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            intro.isEmpty ? (_detailFailed ? '简介加载失败' : '暂无简介') : intro,
+            style: GlassType.subhead.copyWith(
+              color: intro.isEmpty
+                  ? scheme.onSurfaceVariant
+                  : scheme.onSurface,
+              height: 1.55,
+            ),
+          ),
+          if (_detail.cast.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 76,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _detail.cast.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
+                itemBuilder: (context, i) {
+                  final member = _detail.cast[i];
+                  return SizedBox(
+                    width: 56,
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 22,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                          child: Text(
+                            member.initial,
+                            style: GlassType.subhead.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          member.actor,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GlassType.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _glassReviewCard(ColorScheme scheme) {
+    final comments = _comments?.comments ?? const <PlayletComment>[];
+    final total = _comments?.totalCount ?? _detail.commentCount;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppleSectionHeader(
+          '剧评',
+          trailing: GestureDetector(
+            onTap: _openAllComments,
+            child: Text(
+              total > 0 ? '全部 $total' : '全部',
+              style: GlassType.footnote.copyWith(color: scheme.primary),
+            ),
+          ),
+        ),
+        if (_commentsLoading)
+          const AppleCard(
+            child: SizedBox(
+              height: 56,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          )
+        else if (comments.isEmpty)
+          AppleCard(
+            child: Text(
+              _commentsFailed ? '剧评加载失败' : '还没有剧评',
+              style: GlassType.subhead.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          AppleGroup(
+            dividerIndent: GlassMetrics.pagePadding,
+            children: [
+              for (final c in comments.take(3))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        child: Text(
+                          c.userName.isEmpty
+                              ? '读'
+                              : c.userName.substring(0, 1),
+                          style: GlassType.caption.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c.userName.isEmpty ? '匿名观众' : c.userName,
+                              style: GlassType.footnote.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              c.text,
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: GlassType.subhead.copyWith(
+                                color: scheme.onSurface,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   // ---- 收藏 ----
 
   Future<void> _toggleShelf() async {
     if (_shelfBusy) return;
     final shelf = ShelfStore.instance;
     if (!shelf.isReady) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('本地收藏暂不可用，请稍后重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('本地收藏暂不可用，请稍后重试')));
       return;
     }
     setState(() => _shelfBusy = true);
@@ -564,14 +1060,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
         ),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(added ? '已收藏到本机书架' : '已取消收藏')));
+      adaptiveShowSnackBar(context, SnackBar(content: Text(added ? '已收藏到本机书架' : '已取消收藏')));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('收藏失败，请重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('收藏失败，请重试')));
     } finally {
       if (mounted) setState(() => _shelfBusy = false);
     }

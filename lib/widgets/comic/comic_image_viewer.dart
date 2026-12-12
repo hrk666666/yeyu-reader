@@ -8,6 +8,7 @@ import '../../services/audio_floating_routes.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'comic_image_tile.dart';
+import '../adaptive/adaptive.dart';
 
 /// 漫画大图查看器（点单页进入，可双指缩放）。
 ///
@@ -33,7 +34,7 @@ class ComicImageViewer extends StatelessWidget {
     final palette = HomePalette.of(context);
     return Scaffold(
       backgroundColor: palette.canvas,
-      appBar: AppBar(
+      appBar: AdaptiveAppBar(
         backgroundColor: palette.canvas,
         foregroundColor: palette.ink,
         elevation: Md3Elevation.level0,

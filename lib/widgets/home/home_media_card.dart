@@ -9,6 +9,7 @@ import '../cover_tag_chip.dart';
 import '../media_card.dart' show mediaLengthLabel;
 import 'home_archive.dart';
 import 'home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 String homeKindLabel(String kind) => switch (kind) {
   'video' => '短剧',
@@ -84,7 +85,7 @@ class StoryCover extends StatelessWidget {
         children: [
           art,
           IgnorePointer(
-            child: DecoratedBox(
+            child: AdaptiveDecoratedBox(
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.black, width: 1),
               ),

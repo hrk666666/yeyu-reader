@@ -19,6 +19,7 @@
 //   selected-day ring and the readout below the grid are the upstream ones.
 // - Range is fqapp's 16-week window (`readingHeatmapDates`), which is the
 //   only history span fqapp stores; no upstream range picker is synthesised.
+import '../../services/ui_style.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import 'package:flutter/material.dart';
 import '../../models/reading_stats.dart';
 import '../../theme/md3.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 阅读日历：上游的周行点阵。每段最多 14 周，分段从左到右排列并在窄屏上
 /// 换行；点一格在图下方显示那天的时长，默认显示今天。
@@ -64,8 +66,11 @@ class _MineHeatmapState extends State<MineHeatmap> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const ArchiveSection(title: '阅读日历', code: '02 / CONSISTENCY'),
-        const SizedBox(height: 20),
+        // 玻璃版把标题交给页面骨架（AppleSectionHeader），卡内不再重复。
+        if (!isGlassUi) ...[
+          const ArchiveSection(title: '阅读日历', code: '02 / CONSISTENCY'),
+          const SizedBox(height: 20),
+        ],
         LayoutBuilder(
           builder: (context, constraints) {
             final layout = _CalendarLayout(dates.length, constraints.maxWidth);
@@ -145,7 +150,7 @@ class _MineHeatmapState extends State<MineHeatmap> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            DecoratedBox(
+            AdaptiveDecoratedBox(
               decoration: BoxDecoration(
                 color: recorded
                     ? scheme.primary.withValues(alpha: fill)

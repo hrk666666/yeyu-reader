@@ -11,6 +11,7 @@ import '../models/shelf_identity.dart';
 import '../models/shelf_view_state.dart';
 import '../models/shuqi_book.dart';
 import '../services/app_log.dart';
+import '../services/ui_style.dart';
 import '../services/book_open_preferences.dart';
 import '../services/book_updates.dart';
 import '../services/chapter_cache_store.dart';
@@ -26,6 +27,8 @@ import '../services/shelf_view_store.dart';
 import '../services/update_check_gate.dart';
 import '../theme/md3.dart';
 import 'band_book_page.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/shelf/book_collection_tiles.dart';
 import '../widgets/shelf/shelf_collection_view.dart';
 import '../widgets/shelf/shelf_design.dart';
@@ -51,6 +54,7 @@ import 'cached_books_page.dart';
 import 'detail_page.dart';
 import 'reader_page.dart';
 import 'search_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 part 'library_page_actions.dart';
 part 'library_shelf_chrome.dart';
@@ -431,7 +435,47 @@ class _LibraryPageState extends State<LibraryPage>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _editing) _exitEdit();
       },
-      child: WenkuPage(
+      child: isGlassUi
+          ? ApplePage(
+              title: '书架',
+              showBack: false,
+              actions: [
+                AppleGlassIconButton(
+                  icon: Icons.search,
+                  onPressed: _openSearch,
+                  tooltip: '搜索',
+                ),
+                Builder(
+                  builder: (anchor) => AppleGlassIconButton(
+                    icon: Icons.more_horiz,
+                    onPressed: () => _openMoreMenu(anchor),
+                    tooltip: '更多',
+                  ),
+                ),
+              ],
+              pinnedHeader: _editing
+                  ? null
+                  : AppleSegmented(
+                      labels: _tabTitles,
+                      selectedIndex: _tab,
+                      onSelected: _selectTab,
+                    ),
+              body: ShelfPerformanceScope(
+                shelf3d: ShelfViewStore.instance.state.shelf3d,
+                child: TabSwipeArea(
+                  index: _tab,
+                  count: _tabTitles.length,
+                  onSelect: _selectTab,
+                  enabled: !_editing,
+                  child: RefreshIndicator(
+                    onRefresh: () => _refreshUpdates(force: true),
+                    child: _content(context),
+                  ),
+                ),
+              ),
+              bottomBar: _editing ? _editBottomBar(context) : null,
+            )
+          : WenkuPage(
         header: _header(context),
         bottomNavigationBar: _editing ? _editBottomBar(context) : null,
         child: ShelfPerformanceScope(

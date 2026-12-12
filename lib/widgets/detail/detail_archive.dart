@@ -30,9 +30,13 @@ import '../../models/book_detail.dart';
 import '../../models/media_item.dart';
 import '../../theme/md3.dart';
 import '../home/home_media_card.dart';
+import '../../services/ui_style.dart';
+import '../apple/apple_ui.dart';
+import '../adaptive/adaptive_progressive_blur.dart';
 import '../wenku/wenku_ui.dart';
 import 'detail_cover_tile.dart' show showDetailCover;
 import 'detail_style.dart' show detailNumericFeatures;
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// `WK-00123` — upstream `ArchiveDesign.fileCode`, kept string-safe because
 /// fqapp book ids are longer than a 32-bit int.
@@ -215,8 +219,12 @@ class DetailArchiveIdentity extends StatelessWidget {
           const SizedBox(height: 8),
           _RankLabel(label: rank),
         ],
-        const SizedBox(height: 12),
-        ArchiveCode(detailArchiveFileCode(item.id), inverse: true),
+        // 内部文件编号（WK·xxx）是 MD3「档案纸」外观的装饰，iOS 详情页
+        // 只给分类 / 字数 / 来源这类用户能理解的信息，故玻璃版不渲染。
+        if (!isGlassUi) ...[
+          const SizedBox(height: 12),
+          ArchiveCode(detailArchiveFileCode(item.id), inverse: true),
+        ],
       ],
     );
   }
@@ -312,7 +320,7 @@ class DetailArchiveTags extends StatelessWidget {
       runSpacing: 7,
       children: [
         for (final tag in tags)
-          DecoratedBox(
+          AdaptiveDecoratedBox(
             decoration: BoxDecoration(
               border: Border.all(color: scheme.outlineVariant),
               borderRadius: Md3Shape.extraSmallRadius,
@@ -395,7 +403,7 @@ class _DetailArchiveSynopsisState extends State<DetailArchiveSynopsis> {
             if (expandable)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: TextButton(
+                child: AdaptiveButton.text(
                   key: const Key('detail_description_toggle'),
                   onPressed: () => setState(() => _expanded = !_expanded),
                   style: TextButton.styleFrom(
@@ -557,13 +565,13 @@ class DetailArchiveContentsHeading extends StatelessWidget {
               ),
             ),
             if (onOpenSheet != null)
-              TextButton(
+              AdaptiveButton.text(
                 key: const Key('detail_directory_button'),
                 onPressed: onOpenSheet,
                 child: const AppText('全部'),
               ),
             const SizedBox(width: 4),
-            TextButton(
+            AdaptiveButton.text(
               key: const Key('detail-catalogue-order'),
               onPressed: orderSaving ? null : onToggleOrder,
               style: TextButton.styleFrom(
@@ -603,13 +611,62 @@ class DetailArchiveVolumeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (isGlassUi) {
+      // iOS 目录的「卷」是分组标题，不是一张卡：13pt 次级灰 + 计数，
+      // 下面直接跟章节行。原来的「卷是白卡、章是裸行」把主次搞反了。
+      return Semantics(
+        expanded: expanded,
+        button: true,
+        child: JellyTapSurface(
+          key: ValueKey('detail-volume-${volume.key}'),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 18, bottom: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    volume.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassType.footnote.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                      letterSpacing: 0.2,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '$chapterCount 章${cacheLabel == null ? '' : ' · $cacheLabel'}',
+                  style: GlassType.caption.copyWith(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AnimatedRotation(
+                  turns: expanded ? .25 : 0,
+                  duration: reduceMotion ? Duration.zero : WenkuMotion.enter,
+                  curve: WenkuMotion.ease,
+                  child: Icon(
+                    CupertinoIcons.chevron_right,
+                    size: 13,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       expanded: expanded,
       button: true,
       child: JellyTapSurface(
         key: ValueKey('detail-volume-${volume.key}'),
         onTap: onTap,
-        child: Container(
+        child: AdaptiveContainer(
           padding: const EdgeInsets.symmetric(vertical: 18),
           decoration: BoxDecoration(
             border: Border(
@@ -691,9 +748,70 @@ class DetailArchiveChapterRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    if (isGlassUi) {
+      // iOS 目录行：无序号（原生目录不编号）、17pt 标题、右侧 chevron，
+      // 行距 44，分隔线缩进到文字左缘。
+      return JellyTapSurface(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassType.body.copyWith(color: scheme.onSurface),
+                    ),
+                    if (current) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '上次阅读',
+                        style: GlassType.footnote.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (cached) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  CupertinoIcons.check_mark,
+                  key: ValueKey('detail-chapter-cached-$index'),
+                  size: 15,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+              const SizedBox(width: 6),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: 15,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.55),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return JellyTapSurface(
       onTap: onTap,
-      child: Container(
+      child: AdaptiveContainer(
         padding: const EdgeInsets.symmetric(vertical: 16),
         decoration: BoxDecoration(
           border: Border(
@@ -809,7 +927,7 @@ class DetailArchiveProgress extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        Container(
+        AdaptiveContainer(
           key: const Key('detail_progress_bar'),
           height: eink ? 5 : 4,
           decoration: BoxDecoration(
@@ -867,6 +985,9 @@ class DetailArchiveDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final secondaryLabel = this.secondaryLabel;
+    // 玻璃版：iOS 的底部动作条是「深色实心主按钮 + 一颗圆形图标按钮」，
+    // 主次关系靠面积对比，而不是 MD3 的 filled + tonal 两种色调。
+    if (isGlassUi) return _glass(context);
     final geometry = glassActionDockGeometry(
       context,
       primary: primaryLabel,
@@ -874,7 +995,7 @@ class DetailArchiveDock extends StatelessWidget {
     );
     final buttonHeight = DockLayout.heightOf(context);
     final labelStyle = TextStyle(fontSize: DockLayout.labelFontSize);
-    final primary = FilledButton.icon(
+    final primary = AdaptiveButton.icon(
       key: const Key('detail_read_button'),
       onPressed: primaryLoading ? null : onPrimary,
       style: FilledButton.styleFrom(
@@ -944,6 +1065,77 @@ class DetailArchiveDock extends StatelessWidget {
   }
 }
 
+extension _GlassDock on DetailArchiveDock {
+  Widget _glass(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final height = DockLayout.heightOf(context);
+    final primary = GestureDetector(
+      key: const Key('detail_read_button'),
+      behavior: HitTestBehavior.opaque,
+      onTap: primaryLoading ? null : onPrimary,
+      child: Container(
+        height: height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: onPrimary == null
+              ? scheme.surfaceContainerHighest
+              : scheme.primary,
+          borderRadius: BorderRadius.circular(height / 2),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (primaryLoading)
+              SizedBox.square(
+                dimension: 17,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: scheme.onPrimary,
+                ),
+              )
+            else
+              Icon(
+                primaryIcon,
+                size: DockLayout.iconSize,
+                color: onPrimary == null
+                    ? scheme.onSurfaceVariant
+                    : scheme.onPrimary,
+              ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                primaryLabel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GlassType.callout.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: onPrimary == null
+                      ? scheme.onSurfaceVariant
+                      : scheme.onPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        if (secondaryLabel != null) ...[
+          AppleGlassIconButton(
+            key: const Key('detail_shelf_button'),
+            icon: secondaryIcon ?? CupertinoIcons.bookmark,
+            onPressed: onSecondary,
+            tooltip: secondaryLabel,
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(child: primary),
+      ],
+    );
+  }
+}
+
 /// Official tonal surface behind the [DetailArchiveDock]: a plain
 /// `surfaceContainer` layer (M3 tonal elevation) instead of scroll-edge blur
 /// and a hard-coded black falloff gradient.
@@ -954,10 +1146,30 @@ class DetailArchiveDockUnderlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 玻璃版不要实色底板：底部是「内容滚到动作条下面 → 渐进模糊收口」，
+    // 与顶部工具条对称。实色 surfaceContainer 会把卡片切成两截。
+    if (isGlassUi) {
+      return SizedBox(
+        height: height,
+        child: IgnorePointer(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              height: height * 0.92,
+              child: const AdaptiveProgressiveBlur(
+                strongEdge: GlassBlurEdge.bottom,
+                maxSigma: 18,
+                falloff: 2.2,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       height: height,
       child: IgnorePointer(
-        child: DecoratedBox(
+        child: AdaptiveDecoratedBox(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainer,
           ),
@@ -978,7 +1190,7 @@ class _RankLabel extends StatelessWidget {
     final eink = WenkuTheme.isEinkOf(context);
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
+      child: AdaptiveContainer(
         key: const Key('detail_rank_pill'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
         decoration: BoxDecoration(

@@ -28,13 +28,16 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';
 import 'wenku_glass.dart';
 import 'wenku_icons.dart';
 import 'wenku_loading.dart';
 import 'wenku_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// A single quiet line shared by the shelf, history and collection tabs.
 ///
@@ -69,6 +72,7 @@ class ShelfToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isGlassUi) return _glass(context);
     final textScaler = MediaQuery.textScalerOf(context);
     final countLabel = loading
         ? const InlineSkeleton(width: 38, height: 18)
@@ -176,6 +180,121 @@ class ShelfToolbar extends StatelessWidget {
   }
 }
 
+extension _GlassShelfToolbar on ShelfToolbar {
+  /// iOS 版工具行：分类是白胶囊，计数是次级灰，筛选/视图是裸图标。
+  ///
+  /// MD3 版这行是「玻璃文字按钮 + tonal 计数 + 两个 46dp 玻璃图标」，
+  /// 在 iOS 里等于把四个控件都做成了按钮——原生只把「分类」做成可点的
+  /// 胶囊，其余是纯文字与图标。
+  Widget _glass(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 8)],
+        if (showCategory)
+          Flexible(
+            child: GestureDetector(
+              key: categoryKey,
+              behavior: HitTestBehavior.opaque,
+              onTap: onCategory,
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.only(left: 11, right: 8),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GlassType.subhead.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(
+                      CupertinoIcons.chevron_down,
+                      size: 11,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else
+          const Spacer(),
+        const SizedBox(width: 10),
+        if (loading)
+          const InlineSkeleton(width: 38, height: 16)
+        else
+          Text(
+            '${activeFilters == 0 ? '' : '筛选 · '}$count 本',
+            style: GlassType.caption.copyWith(
+              fontSize: 12.5,
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        const Spacer(),
+        if (showFilter)
+          _glassIcon(
+            key: filterKey,
+            icon: CupertinoIcons.line_horizontal_3_decrease,
+            onPressed: onFilter,
+            active: activeFilters > 0,
+            semantic: activeFilters == 0 ? '未筛选' : '$activeFilters 项筛选',
+            scheme: scheme,
+          ),
+        if (showView)
+          _glassIcon(
+            key: viewKey,
+            icon: CupertinoIcons.rectangle_grid_1x2,
+            onPressed: onView,
+            active: false,
+            semantic: '切换视图',
+            scheme: scheme,
+          ),
+      ],
+    );
+  }
+
+  Widget _glassIcon({
+    Key? key,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required bool active,
+    required String semantic,
+    required ColorScheme scheme,
+  }) {
+    return Semantics(
+      button: true,
+      label: semantic,
+      value: semantic,
+      child: GestureDetector(
+        key: key,
+        behavior: HitTestBehavior.opaque,
+        onTap: onPressed,
+        child: SizedBox(
+          width: 40,
+          height: 32,
+          child: Icon(
+            icon,
+            size: 18,
+            color: active ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A region's controls stay beside the books they affect, using the same
 /// category, filter and view hit areas as the shelf toolbar.
 class ShelfRegionToolbar extends StatelessWidget {
@@ -255,7 +374,7 @@ class ShelfTodayReadingPill extends StatelessWidget {
     final scheme = theme.colorScheme;
     final eink = WenkuTheme.isEinkOf(context);
     // 官方 MD3：surfaceContainerHigh tonal 胶囊 + 官方 shape / typescale。
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,

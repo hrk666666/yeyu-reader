@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 榜单页的整页空 / 错态。
 ///
@@ -52,7 +53,7 @@ class RankStateView extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 24),
-            FilledButton.icon(
+            AdaptiveButton.icon(
               onPressed: onAction,
               icon: const Icon(LucideIcons.refresh_cw, size: 18),
               label: Text(actionLabel),

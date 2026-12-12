@@ -6,6 +6,8 @@ import '../../pages/cached_books_page.dart';
 import '../../pages/cached_dramas_page.dart';
 import '../../pages/library_backup_page.dart';
 import '../../pages/settings_page.dart';
+import '../../services/ui_style.dart';
+import '../apple/apple_ui.dart';
 import '../home/home_sheet.dart';
 import '../wenku/wenku_ui.dart';
 
@@ -15,6 +17,54 @@ class MineEntries extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isGlassUi) {
+      // 玻璃版：四个入口收进一张 iOS 分组卡（原来是一张卡一项、中间留 14
+      // 间距的堆叠），信息密度与原生「设置」一致。
+      return AppleGroup(
+        children: [
+          AppleRow(
+            title: '设置',
+            subtitle: '阅读、外观、播放与本地数据',
+            leading: const AppleIconBadge(
+              icon: CupertinoIcons.settings,
+              color: Color(0xFF8E8E93),
+            ),
+            showChevron: true,
+            onTap: () => _push(context, const SettingsPage()),
+          ),
+          AppleRow(
+            title: '离线缓存',
+            subtitle: '管理小说与短剧的离线内容',
+            leading: const AppleIconBadge(
+              icon: CupertinoIcons.tray_arrow_down,
+              color: Color(0xFFFFCC00),
+            ),
+            showChevron: true,
+            onTap: () => _showCacheChoices(context),
+          ),
+          AppleRow(
+            title: '备份与导入',
+            subtitle: '本机备份、恢复与外部书架导入',
+            leading: const AppleIconBadge(
+              icon: CupertinoIcons.archivebox,
+              color: Color(0xFF34C759),
+            ),
+            showChevron: true,
+            onTap: () => _push(context, const LibraryBackupPage()),
+          ),
+          AppleRow(
+            title: '关于',
+            subtitle: '版本与应用信息',
+            leading: const AppleIconBadge(
+              icon: CupertinoIcons.info_circle,
+              color: Color(0xFF8E8E93),
+            ),
+            showChevron: true,
+            onTap: () => _push(context, const AboutPage()),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

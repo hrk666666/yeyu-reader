@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../home/home_design.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 短剧详情里统一的区块头：上游 `ArchiveSection` 的档案标题（编号 + 分隔线 +
 /// 标题）右侧接一个动作。
@@ -98,7 +99,7 @@ class SeriesRetryInline extends StatelessWidget {
       spacing: 8,
       children: [
         Text(message, style: TextStyle(fontSize: 13, color: palette.muted)),
-        TextButton(
+        AdaptiveButton.text(
           key: actionKey,
           onPressed: onRetry,
           style: TextButton.styleFrom(

@@ -4,6 +4,7 @@ import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../home/home_feed_states.dart';
 import '../settings/settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 离线缓存页（小说 / 短剧）共用的统计卡：图标砖 + 汇总行 + 说明行。
 ///
@@ -31,7 +32,7 @@ class CacheSummaryCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
+              AdaptiveContainer(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(

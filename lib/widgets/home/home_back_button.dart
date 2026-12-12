@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 页面统一返回键：Lucide chevron_left + tooltip「返回」。
 ///
@@ -28,7 +29,7 @@ class HomeBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return IconButton(
+    return AdaptiveIconButton(
       tooltip: tooltip,
       onPressed: onPressed ?? () => Navigator.maybePop(context),
       style: IconButton.styleFrom(

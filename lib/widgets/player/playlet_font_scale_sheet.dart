@@ -6,6 +6,7 @@ import '../../services/short_series_font_scale.dart';
 import '../home/home_design.dart';
 import 'player_side_panel.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 横屏字号面板：与选集抽屉同宽同高的右侧面板，三档列表 + 样张。
 ///
@@ -54,7 +55,7 @@ class _PlayletFontScaleSidePanelState extends State<PlayletFontScaleSidePanel> {
               children: [
                 for (final (index, label)
                     in ShortSeriesFontScale.labels.indexed)
-                  ListTile(
+                  AdaptiveListTile(
                     key: ValueKey('player-font-scale-$index'),
                     dense: true,
                     selected: index == _current,
@@ -124,7 +125,7 @@ class _PlayletFontScaleSidePanelState extends State<PlayletFontScaleSidePanel> {
 Future<void> showPlayletFontScaleSheet(
   BuildContext context, {
   VoidCallback? onSelected,
-}) => showModalBottomSheet<void>(
+}) => md3ShowModalSheet<void>(
   context: context,
   useSafeArea: true,
   showDragHandle: true,
@@ -162,7 +163,7 @@ Future<void> showPlayletFontScaleSheet(
                 children: [
                   for (final (index, label)
                       in ShortSeriesFontScale.labels.indexed)
-                    FilterChip(
+                    AdaptiveFilterChip(
                       key: ValueKey('player-font-scale-$index'),
                       label: Text(label),
                       selected: index == current,

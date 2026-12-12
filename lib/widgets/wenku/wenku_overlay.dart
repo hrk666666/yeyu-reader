@@ -44,6 +44,7 @@ import 'wenku_archive.dart';
 import 'wenku_glass.dart';
 import 'wenku_icons.dart';
 import 'wenku_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 Future<T?> showJellySheet<T>({
   required BuildContext context,
@@ -401,7 +402,7 @@ class _GlassMenuItemState extends State<GlassMenuItem> {
           child: ArchivePart(
             start: .06 + widget.order.clamp(0, 8) * .025,
             end: .62 + widget.order.clamp(0, 8) * .025,
-            child: Container(
+            child: AdaptiveContainer(
               constraints: const BoxConstraints(minHeight: 52),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
@@ -896,7 +897,7 @@ class _GlassSheetState extends State<_GlassSheet>
               widget.previewing ?? const AlwaysStoppedAnimation(false),
           builder: (context, previewing, child) =>
               Opacity(opacity: previewing ? 0 : 1, child: child),
-          child: Container(
+          child: AdaptiveContainer(
             width: Md3Dimens.dragHandleSize.width,
             height: Md3Dimens.dragHandleSize.height,
             decoration: BoxDecoration(

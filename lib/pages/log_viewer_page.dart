@@ -34,6 +34,7 @@ import '../widgets/logs/log_filter_sheet.dart';
 import '../widgets/logs/log_viewer_chrome.dart';
 import '../widgets/settings/settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 enum _LogAction { copy, exportVisible, exportAll, exportBoth, share, clear }
 
@@ -440,7 +441,7 @@ class _LogViewerPageState extends State<LogViewerPage>
               : '${visible.length} 条 · 系统分享',
           enabled: visible.isNotEmpty,
         ),
-        Divider(height: 17, color: Theme.of(context).colorScheme.outlineVariant),
+        AdaptiveDivider(height: 17, color: Theme.of(context).colorScheme.outlineVariant),
         _actionRow(
           _LogAction.clear,
           LucideIcons.trash,
@@ -491,7 +492,7 @@ class _LogViewerPageState extends State<LogViewerPage>
   );
 
   Future<void> _confirmClear() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await adaptiveShowDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         shape: Md3Shape.dialogShape,
@@ -500,11 +501,11 @@ class _LogViewerPageState extends State<LogViewerPage>
         title: const Text('清空当前视图'),
         content: const Text('清空当前可查看的应用日志，保留已保存的日志文件。重启后可能再次显示历史记录。'),
         actions: [
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.pop(context, true),
             child: const Text('清空'),
           ),

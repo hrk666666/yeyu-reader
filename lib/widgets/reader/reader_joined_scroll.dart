@@ -10,6 +10,7 @@ import '../../services/text_replacement_engine.dart';
 import 'reader_chapter_layout.dart';
 import 'reader_scroll_anchor.dart';
 import 'reader_joined_chapter_end.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class JoinedReaderChapter {
   const JoinedReaderChapter(
@@ -342,7 +343,7 @@ class ReaderJoinedScrollState extends State<ReaderJoinedScroll> {
       );
     }
     return Center(
-      child: TextButton(
+      child: AdaptiveButton.text(
         onPressed: () {
           _errors.remove(index);
           unawaited(_load(index));

@@ -72,6 +72,7 @@ import '../widgets/reader/settings/reader_settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'audio_page.dart';
 import 'text_replacement_page.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 part 'reader/reader_page_fields.dart';
 part 'reader/reader_page_listening.dart';
@@ -494,8 +495,8 @@ class _ReaderPageState extends State<ReaderPage>
   @override
   Widget build(BuildContext context) {
     if (widget.chapters.isEmpty) {
-      return Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(title: Text(widget.title)),
         body: _errorView(),
       );
     }

@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../home/home_design.dart';
 import 'comic_chrome_button.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 漫画阅读器底栏：上一章 / 章节与页码 / 下一章。
 ///
@@ -36,7 +37,7 @@ class ComicChapterBar extends StatelessWidget {
     return Material(
       key: const Key('comic_chapter_bar'),
       color: palette.canvas,
-      child: Container(
+      child: AdaptiveContainer(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: palette.line, width: 1)),
         ),

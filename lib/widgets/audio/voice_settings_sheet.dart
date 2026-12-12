@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../home/home_sheet.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// One selectable entry in the 声音设置 sheet.
 class VoiceOption {
@@ -139,7 +140,7 @@ class _NarratorRow extends StatelessWidget {
       semanticLabel: voice.title,
       onTap: onTap,
       borderRadius: Md3Shape.smallRadius,
-      child: Container(
+      child: AdaptiveContainer(
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
@@ -233,7 +234,7 @@ class _VoiceCard extends StatelessWidget {
       semanticLabel: voice.title,
       onTap: () => onSelect(voice),
       borderRadius: Md3Shape.smallRadius,
-      child: Container(
+      child: AdaptiveContainer(
         height: 64,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
@@ -309,7 +310,7 @@ class _VoiceCard extends StatelessWidget {
               Positioned(
                 top: 0,
                 right: 0,
-                child: Container(
+                child: AdaptiveContainer(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 1,

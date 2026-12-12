@@ -22,7 +22,10 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
 import '../wenku/wenku_ui.dart';
+import '../adaptive/adaptive.dart';
+import '../apple/apple_ui.dart';
 
 /// Upstream `ContentPanel` with the settings-section dividers between rows.
 class SettingsPanel extends StatelessWidget {
@@ -35,17 +38,23 @@ class SettingsPanel extends StatelessWidget {
   final double dividerHeight;
 
   @override
-  Widget build(BuildContext context) => ContentPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var index = 0; index < children.length; index++) ...[
-          if (index > 0) Divider(height: dividerHeight),
-          children[index],
+  Widget build(BuildContext context) {
+    if (isGlassUi) {
+      // 玻璃版：一张 iOS 分组卡，行间自动 0.5pt 发丝线（缩进到文字左缘）。
+      return AppleGroup(children: children);
+    }
+    return ContentPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < children.length; index++) ...[
+            if (index > 0) AdaptiveDivider(height: dividerHeight),
+            children[index],
+          ],
         ],
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
 
 /// Upstream `SettingsPage._toggleSetting`: icon, title, description and a
@@ -76,6 +85,22 @@ class SettingsToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final change = onChanged;
+    if (isGlassUi) {
+      // 玻璃版：标题 17pt / 说明 13pt，开关在右，整行可点。
+      return AppleRow(
+        title: title,
+        subtitle: description,
+        leading: AppleIconBadge(icon: icon, color: glassIconColor(title)),
+        trailing: Semantics(
+          label: title,
+          child: AdaptiveSwitch(
+            value: value,
+            onChanged: change == null ? null : (next) => change(next),
+          ),
+        ),
+        onTap: change == null ? null : () => change(!value),
+      );
+    }
     return JellyTapSurface(
       onTap: change == null ? null : () => change(!value),
       child: Column(
@@ -89,7 +114,7 @@ class SettingsToggleRow extends StatelessWidget {
               const SizedBox(width: 12),
               Semantics(
                 label: title,
-                child: Switch(
+                child: AdaptiveSwitch(
                   value: value,
                   onChanged: change == null ? null : (next) => change(next),
                 ),
@@ -132,6 +157,20 @@ class SettingsOptionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final change = onChanged;
+    if (isGlassUi) {
+      return AppleRow(
+        title: title,
+        subtitle: description,
+        trailing: Semantics(
+          label: title,
+          child: AdaptiveSwitch(
+            value: value,
+            onChanged: onChanged == null ? null : (next) => onChanged!(next),
+          ),
+        ),
+        onTap: change == null ? null : () => change(!value),
+      );
+    }
     return JellyTapSurface(
       onTap: change == null ? null : () => change(!value),
       child: ArchivePart(
@@ -158,7 +197,7 @@ class SettingsOptionRow extends StatelessWidget {
             const SizedBox(width: 12),
             Semantics(
               label: title,
-              child: Switch(
+              child: AdaptiveSwitch(
                 value: value,
                 onChanged: onChanged == null
                     ? null
@@ -193,6 +232,16 @@ class SettingsLinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (isGlassUi) {
+      return AppleRow(
+        title: title,
+        subtitle: subtitle,
+        leading: AppleIconBadge(icon: icon, color: glassIconColor(title)),
+        trailing: trailing,
+        showChevron: trailing == null,
+        onTap: onTap,
+      );
+    }
     return JellyTapSurface(
       onTap: onTap,
       child: Padding(

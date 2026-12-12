@@ -18,6 +18,7 @@
 import 'package:flutter/material.dart';
 
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// [ArchiveFeaturePage] with a back affordance only when there is something
 /// to pop.
@@ -41,7 +42,7 @@ class SettingsArchivePage extends StatelessWidget {
     return WenkuPage(
       header: ArchiveHeaderBar(
         leading: canPop
-            ? IconButton(
+            ? AdaptiveIconButton(
                 icon: const Icon(Icons.arrow_back),
                 tooltip: '返回',
                 onPressed: () => Navigator.maybePop(context),

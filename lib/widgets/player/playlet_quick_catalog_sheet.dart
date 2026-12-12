@@ -13,6 +13,7 @@ import '../../services/library_store.dart';
 import '../../services/user_facing_error.dart';
 import 'related_series_sheet.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 快速选集半屏抽屉：在 Feed 流中无需跳页，快速预览剧集目录并就地选择集数或全屏观看。
 class PlayletQuickCatalogSheet extends StatefulWidget {
@@ -49,7 +50,7 @@ class PlayletQuickCatalogSheet extends StatefulWidget {
     Future<SeriesDetail> Function(String)? seriesLoader,
     ValueChanged<RelatedSeries>? onRelatedSeriesSelected,
   }) {
-    return showModalBottomSheet<void>(
+    return md3ShowModalSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -174,7 +175,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
     final mediaQuery = MediaQuery.of(context);
     final maxHeight = mediaQuery.size.height * 0.65;
 
-    return Container(
+    return AdaptiveContainer(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.inverseSurface,
@@ -211,7 +212,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
                             ),
                             if (_episodes.isNotEmpty) ...[
                               const SizedBox(width: 8),
-                              Container(
+                              AdaptiveContainer(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                   vertical: 2,
@@ -255,7 +256,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
                       widget.onFullscreen();
                     },
                     behavior: HitTestBehavior.opaque,
-                    child: Container(
+                    child: AdaptiveContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,
@@ -295,7 +296,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
                   GestureDetector(
                     onTap: () => Navigator.of(context).pop(),
                     behavior: HitTestBehavior.opaque,
-                    child: Container(
+                    child: AdaptiveContainer(
                       width: 28,
                       height: 28,
                       alignment: Alignment.center,
@@ -329,7 +330,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
                   },
                 ),
               ),
-            const Divider(color: Color(0x1FFFFFFF), height: 1),
+            const AdaptiveDivider(color: Color(0x1FFFFFFF), height: 1),
 
             // Content body
             Flexible(child: _buildBody(context)),
@@ -386,7 +387,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
               const SizedBox(height: 14),
               GestureDetector(
                 onTap: _loadDirectory,
-                child: Container(
+                child: AdaptiveContainer(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 6,
@@ -438,7 +439,7 @@ class _PlayletQuickCatalogSheetState extends State<PlayletQuickCatalogSheet> {
             widget.onEpisodeSelected(index, _episodes);
           },
           behavior: HitTestBehavior.opaque,
-          child: Container(
+          child: AdaptiveContainer(
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isCurrent

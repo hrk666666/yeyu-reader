@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../models/media_item.dart';
 import '../../services/audio_download_store.dart';
 import '../../services/audio_downloader.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/theme/md3.dart';
 
 /// 听书页「下载」弹层里的**离线音频**区块。
 ///
@@ -141,17 +143,17 @@ class _AudioOfflineSectionState extends State<AudioOfflineSection> {
   Future<void> _removeAll() async {
     final count = _downloaded.length;
     if (count == 0) return;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await adaptiveShowDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('删除离线音频'),
         content: Text('将删除本书当前音色已下载的 $count 章音频，章节正文缓存不受影响。'),
         actions: [
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.of(context).pop(false),
             child: const Text('取消'),
           ),
-          FilledButton(
+          AdaptiveButton.filled(
             key: const Key('audio_offline_remove_confirm'),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('删除'),
@@ -199,7 +201,7 @@ class _AudioOfflineSectionState extends State<AudioOfflineSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Divider(height: 32),
+        const AdaptiveDivider(height: 32),
         Text('离线音频', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(
@@ -230,7 +232,7 @@ class _AudioOfflineSectionState extends State<AudioOfflineSection> {
                 label: const Text('暂停下载'),
               )
             else ...[
-              FilledButton(
+              AdaptiveButton.filled(
                 key: const Key('audio_offline_start'),
                 onPressed: _busy || pending.isEmpty
                     ? null
@@ -246,14 +248,14 @@ class _AudioOfflineSectionState extends State<AudioOfflineSection> {
                     task.status == AudioDownloadStatus.paused ||
                     task.status == AudioDownloadStatus.failed,
               ))
-                OutlinedButton(
+                AdaptiveButton.outlined(
                   key: const Key('audio_offline_resume'),
                   onPressed: _downloader.resumeAll,
                   child: const Text('继续下载'),
                 ),
             ],
             if (downloaded > 0)
-              TextButton(
+              AdaptiveButton.text(
                 key: const Key('audio_offline_remove'),
                 onPressed: running ? null : () => unawaited(_removeAll()),
                 child: const Text('删除离线音频'),

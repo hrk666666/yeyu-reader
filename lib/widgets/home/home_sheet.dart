@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/md3.dart';
 import 'home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 底部弹层的统一基座：官方 drag handle + 标题 + 关闭 + 可滚动内容。
 ///
@@ -106,7 +107,7 @@ class HomeSheetFrame extends StatelessWidget {
             ),
           ),
         ),
-        IconButton(
+        AdaptiveIconButton(
           key: closeKey,
           tooltip: closeTooltip,
           onPressed: onClose ?? () => Navigator.maybePop(context),
@@ -134,7 +135,7 @@ Future<T?> showHomeSheet<T>({
   Key? scrollKey,
 }) {
   final theme = Theme.of(context);
-  return showModalBottomSheet<T>(
+  return md3ShowModalSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,

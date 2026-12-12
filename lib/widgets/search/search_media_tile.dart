@@ -9,6 +9,7 @@ import '../../theme/md3.dart';
 import '../home/home_media_card.dart';
 import '../media_card.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 String _fileCode(MediaItem item) {
   final prefix = isShuqiItem(item) ? 'SQ' : 'FQ';
@@ -45,7 +46,7 @@ class SearchNovelRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: item.title,
-      child: ListTile(
+      child: AdaptiveListTile(
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(vertical: 8),
         // One-line ListTile clamps the leading to 56px tall; keep the cover's

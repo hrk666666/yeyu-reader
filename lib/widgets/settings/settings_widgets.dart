@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../services/app_theme.dart';
+import '../../services/ui_style.dart';
+import '../../theme/glass_theme.dart';
 import '../../theme/md3.dart';
+import '../adaptive/adaptive.dart';
+import '../apple/apple_page.dart';
+import '../apple/apple_ui.dart';
 import '../home/home_back_button.dart';
 import '../home/home_design.dart';
 import '../home/home_shelf.dart';
@@ -18,14 +23,14 @@ import '../home/home_shelf.dart';
 ///
 /// 背景取 [HomePalette.canvas]，与 SettingsScaffold 的 body 同色；只设 body
 /// 色的旧页面在 AppBar 与 body 之间不会再出现两色拼接。
-AppBar settingsAppBar(
+PreferredSizeWidget settingsAppBar(
   BuildContext context, {
   required String title,
   List<Widget>? actions,
   PreferredSizeWidget? bottom,
 }) {
   final theme = Theme.of(context);
-  return AppBar(
+  return AdaptiveAppBar(
     centerTitle: true,
     leadingWidth: 56,
     leading: const Padding(
@@ -57,7 +62,22 @@ class SettingsScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    if (isGlassUi) {
+      // 玻璃版不用 Material AppBar：改成 iOS 的「大标题 + 玻璃工具条」。
+      // body 由既有页面给出（自身可滚动），这里只换外壳与标题层级。
+      return ApplePage(
+        title: title,
+        body: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: GlassMetrics.pagePadding,
+          ),
+          child: body,
+        ),
+        actions: actions ?? const [],
+        resizeToAvoidBottomInset: resizeToAvoidBottomInset ?? true,
+      );
+    }
+    return AdaptiveScaffold(
       appBar: settingsAppBar(
         context,
         title: title,
@@ -93,7 +113,16 @@ class SettingsGroupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card.filled(
+    if (isGlassUi) {
+      // 玻璃版：iOS 分组卡——纯白 26 圆角，行间 0.5pt 发丝线，无描边无阴影。
+      // 「灰底 + 白卡」本身就是层次，不需要 MD3 的 1dp line 去勾边。
+      return AppleGroup(
+        children: showDividers
+            ? children
+            : [_NoDividerGroup(children: children)],
+      );
+    }
+    return AdaptiveCard(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -101,7 +130,7 @@ class SettingsGroupCard extends StatelessWidget {
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0 && showDividers)
-              Divider(
+              AdaptiveDivider(
                 height: 1,
                 indent: dividerIndent,
                 color: scheme.outlineVariant,
@@ -112,6 +141,20 @@ class SettingsGroupCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [SettingsGroupCard] 在玻璃版里关掉分隔线时的容器（AppleGroup 会自动插线，
+/// 这里用单元素包一层绕开）。
+class _NoDividerGroup extends StatelessWidget {
+  const _NoDividerGroup({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  );
 }
 
 /// 一行设置：可选图标 / 38dp 图标砖 + 标题 + 副标题 + 尾部控件。
@@ -157,10 +200,26 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    if (isGlassUi) {
+      // 玻璃版行：17pt 标题 + 13pt 次级副标题 + 右侧值/chevron，
+      // 行高 44 / 60，与原生设置的行几何一致。
+      final tail = this.trailing ?? _glassTrailing(scheme);
+      return Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: AppleRow(
+          title: title,
+          subtitle: subtitle,
+          leading: icon == null ? null : _glassIcon(scheme),
+          trailing: tail,
+          showChevron: showChevron ?? (onTap != null && tail == null),
+          onTap: enabled ? onTap : null,
+        ),
+      );
+    }
     final trailing = this.trailing ?? _defaultTrailing(scheme);
     return Semantics(
       label: subtitle == null ? title : '$title，$subtitle',
-      child: ListTile(
+      child: AdaptiveListTile(
         enabled: enabled,
         onTap: enabled ? onTap : null,
         leading: icon == null ? null : _icon(scheme),
@@ -183,12 +242,28 @@ class SettingsRow extends StatelessWidget {
     );
   }
 
+  Widget? _glassIcon(ColorScheme scheme) {
+    final icon = this.icon;
+    if (icon == null) return null;
+    if (!iconTile) {
+      return Icon(icon, size: 20, color: scheme.onSurfaceVariant);
+    }
+    // 彩色图标砖：iOS 设置用色块承载语义（外观=蓝、数据=黄…），
+    // 这里按行标题做稳定映射，同一功能在任何页面颜色一致。
+    return AppleIconBadge(icon: icon, color: glassIconColor(title));
+  }
+
+  Widget? _glassTrailing(ColorScheme scheme) {
+    if (value == null) return trailing;
+    return AppleValue(value!);
+  }
+
   Widget _icon(ColorScheme scheme) {
     final icon = this.icon!;
     if (!iconTile) {
       return Icon(icon, size: 19, color: scheme.onSurfaceVariant);
     }
-    return Container(
+    return AdaptiveContainer(
       width: 38,
       height: 38,
       decoration: BoxDecoration(
@@ -254,12 +329,10 @@ class SettingsSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: semanticLabel,
-      child: Switch(
-        value: value,
-        onChanged: onChanged,
-      ),
+    return AdaptiveSwitch(
+      value: value,
+      onChanged: onChanged,
+      semanticLabel: semanticLabel,
     );
   }
 }
@@ -278,7 +351,7 @@ Future<bool> showSettingsConfirmDialog({
   String cancelLabel = '取消',
   bool destructive = false,
 }) async {
-  final confirmed = await showDialog<bool>(
+  final confirmed = await adaptiveShowDialog<bool>(
     context: context,
     builder: (dialogContext) {
       final scheme = Theme.of(dialogContext).colorScheme;
@@ -289,11 +362,11 @@ Future<bool> showSettingsConfirmDialog({
         title: Text(title),
         content: message == null ? null : Text(message),
         actions: [
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(cancelLabel),
           ),
-          FilledButton.tonal(
+          AdaptiveButton.tonal(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: destructive
                 ? FilledButton.styleFrom(foregroundColor: scheme.error)

@@ -8,6 +8,7 @@ import '../../services/audio_time_format.dart';
 import '../../services/playback_format.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class AudioIconRow extends StatelessWidget {
   final List<AudioIconAction> actions;
@@ -182,7 +183,7 @@ class AudioTimeSeekRow extends StatelessWidget {
                 ),
                 overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
               ),
-              child: Slider(
+              child: AdaptiveSlider(
                 key: const ValueKey('audio-seek'),
                 value: value,
                 max: maximum > 0 ? maximum : 1,
@@ -333,7 +334,7 @@ class _TimePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return AdaptiveContainer(
       key: const Key('audio-time-pill'),
       height: real ? AudioTimeSeekRow.realPillHeight : null,
       alignment: real ? Alignment.center : null,
@@ -487,7 +488,7 @@ class AudioTransportRow extends StatelessWidget {
       key: const Key('audio_play'),
       width: 60,
       height: 60,
-      child: IconButton(
+      child: AdaptiveIconButton(
         tooltip: playing ? '暂停' : '播放',
         onPressed: ready ? onPlayPause : null,
         padding: EdgeInsets.zero,
@@ -533,7 +534,7 @@ class _BareIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!tight) {
-      return IconButton(
+      return AdaptiveIconButton(
         tooltip: tooltip,
         onPressed: onTap,
         visualDensity: VisualDensity.compact,

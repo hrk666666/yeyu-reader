@@ -6,6 +6,7 @@ import '../../services/audio_page_theme.dart';
 import '../../services/chapter_text_formatter.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 展开态：页内整章正文（样稿「展开态」）。
 ///
@@ -326,7 +327,7 @@ class AudioRealFoldButton extends StatelessWidget {
       semanticLabel: '收起',
       onTap: onTap ?? () {},
       borderRadius: BorderRadius.circular(radius),
-      child: Container(
+      child: AdaptiveContainer(
         height: height,
         padding: const EdgeInsets.symmetric(horizontal: 22),
         decoration: BoxDecoration(

@@ -28,6 +28,7 @@ import '../widgets/settings/settings_archive_rows.dart';
 import '../widgets/settings/settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'log_viewer_page.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 /// Local API service console.
 ///
@@ -271,7 +272,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
               ContentPanel(
                 child: Row(
                   children: [
-                    Container(
+                    AdaptiveContainer(
                       key: const ValueKey('api-status-dot'),
                       width: 8,
                       height: 8,
@@ -333,7 +334,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _addressRow(label: _lanShare ? '本机' : '地址', value: _base),
-                    const Divider(height: 22),
+                    const AdaptiveDivider(height: 22),
                     Row(
                       children: [
                         ArchiveIcon(
@@ -358,7 +359,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
                         else
                           Semantics(
                             label: '局域网共享',
-                            child: Switch(
+                            child: AdaptiveSwitch(
                               value: _lanShare,
                               // 确认框还开着时不能先显示「开」：只有真正
                               // 开启成功才跟随 `_lanShare` 翻转。
@@ -421,7 +422,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (var i = 0; i < endpoints.length; i++) ...[
-                        if (i > 0) const Divider(height: 18),
+                        if (i > 0) const AdaptiveDivider(height: 18),
                         _endpointRow(
                           name: endpoints[i].$1,
                           path: endpoints[i].$2,
@@ -518,7 +519,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(width: 8),
-                Container(
+                AdaptiveContainer(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
                     vertical: 1,

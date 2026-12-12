@@ -5,6 +5,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
+
+import 'adaptive/adaptive_progressive_blur.dart';
 import 'package:flutter/services.dart';
 import 'package:lottie/lottie.dart';
 
@@ -41,6 +43,7 @@ import 'player/player_split_panel.dart' show SplitPanelAxis;
 import 'player/player_toast.dart';
 import 'player/player_video_layout.dart';
 import 'player/story_seek_bar.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 part 'video_player_landscape_seek.dart';
 
@@ -617,18 +620,16 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     WidgetsBinding.instance.addObserver(this);
     _appActive = playbackAppIsActive(WidgetsBinding.instance.lifecycleState);
     _lockController =
-        AnimationController(
-          vsync: this,
-          duration: Md3Motion.long3,
-        )..addStatusListener((status) {
-          if (status == AnimationStatus.completed ||
-              status == AnimationStatus.dismissed) {
-            final endpoint = _locked ? 1.0 : 0.0;
-            if (_lockController.value != endpoint) {
-              _lockController.value = endpoint;
+        AnimationController(vsync: this, duration: Md3Motion.long3)
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed ||
+                status == AnimationStatus.dismissed) {
+              final endpoint = _locked ? 1.0 : 0.0;
+              if (_lockController.value != endpoint) {
+                _lockController.value = endpoint;
+              }
             }
-          }
-        });
+          });
     unawaited(_loadRate());
     // 官方 o.W7()：holder 初始化时，若清屏未被反向禁用（O1()）且当前是
     // 旧底栏分支（SingleVideoHolder.F6()：k9()=新栏样式为假、场景默认 1），
@@ -1639,7 +1640,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
           builder: build,
         );
       } else {
-        await showModalBottomSheet<void>(
+        await md3ShowModalSheet<void>(
           context: context,
           useSafeArea: true,
           backgroundColor: const Color(0xFF1C1C1C),
@@ -1893,7 +1894,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
             );
     }
 
-    await showModalBottomSheet<void>(
+    await md3ShowModalSheet<void>(
       context: context,
       useSafeArea: true,
       isScrollControlled: widget.shortSeries,
@@ -2747,7 +2748,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
             bottom: insets.bottom + 138,
             child: IgnorePointer(
               child: Center(
-                child: DecoratedBox(
+                child: AdaptiveDecoratedBox(
                   decoration: const BoxDecoration(color: Color(0xCC222222)),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -3105,7 +3106,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
             key: const ValueKey('player-split-hint'),
             opacity: _splitHintVisible ? 1 : 0,
             duration: Md3Motion.short4,
-            child: Container(
+            child: AdaptiveContainer(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
@@ -3472,7 +3473,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     required double fallback,
     required HomePalette palette,
   }) {
-    final handle = Container(
+    final handle = AdaptiveContainer(
       width: vertical ? 42 : 4,
       height: vertical ? 4 : 42,
       decoration: BoxDecoration(
@@ -3551,7 +3552,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     return IgnorePointer(
       child: Align(
         alignment: Alignment.center,
-        child: Container(
+        child: AdaptiveContainer(
           key: const ValueKey('player-gesture-hud'),
           width: 168,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -3624,115 +3625,127 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     left: 0,
     right: 0,
     bottom: 0,
-    child: IgnorePointer(
-      ignoring: _seeking,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.transparent, Color(0xB3000000)],
+    child: Stack(
+      children: [
+        // 底条同理：先渐进糊再压暗，选集/进度文字压在玻璃上而不是黑带里。
+        const Positioned.fill(
+          child: AdaptiveProgressiveBlur(
+            strongEdge: GlassBlurEdge.bottom,
+            maxSigma: 20,
+            falloff: 2.2,
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListenableBuilder(
-              listenable: _timeline,
-              builder: (context, _) {
-                final duration = widget.duration;
-                final shown =
-                    _seekValue.value != null && duration > Duration.zero
-                    ? Duration(
-                        milliseconds:
-                            (_seekValue.value! * duration.inMilliseconds)
-                                .round(),
-                      )
-                    : _position.value;
-                return Row(
-                  children: [
-                    Text(
-                      _hms(shown),
-                      key: const ValueKey('compact-time'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        shadows: [_landShadow],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: StorySeekBar(
-                        key: const ValueKey('compact-seek'),
-                        value: _progressValue,
-                        enabled: duration > Duration.zero,
-                        seeking: _seeking,
-                        onStart: _startSeek,
-                        onChanged: (value) => _seekValue.value = value,
-                        onEnd: (value) => unawaited(_finishSeek(value)),
-                        onCancel: _cancelSeek,
-                        trackWidth: 2,
-                        thumbRadius: 6,
-                        progressColor: const Color(0xFFFA6725),
-                        trackColor: const Color(0x4DFFFFFF),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _hms(duration),
-                      key: const ValueKey('compact-total-time'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        shadows: [_landShadow],
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-            SizedBox(
-              height: 32,
-              child: Row(
-                children: [
-                  _landIconButton(
-                    'compact-play',
-                    _playbackRequested
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
-                    _playbackRequested ? '暂停' : '播放',
-                    _togglePlayback,
-                  ),
-                  if (widget.episodes.length > 1)
-                    _landIconButton(
-                      'compact-next',
-                      Icons.skip_next_rounded,
-                      '下一集',
-                      _nextEpisodeOrToast,
-                    ),
-                  const Spacer(),
-                  _landText(
-                    'compact-rate',
-                    _rateText(_rate),
-                    _showRatePicker,
-                    minSize: 32,
-                  ),
-                  const SizedBox(width: 16),
-                  _landIconButton(
-                    'compact-fullscreen',
-                    Icons.fullscreen_rounded,
-                    '全屏',
-                    _toggleFullScreen,
-                  ),
-                ],
+        IgnorePointer(
+          ignoring: _seeking,
+          child: AdaptiveContainer(
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 4),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Color(0xB3000000)],
               ),
             ),
-          ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListenableBuilder(
+                  listenable: _timeline,
+                  builder: (context, _) {
+                    final duration = widget.duration;
+                    final shown =
+                        _seekValue.value != null && duration > Duration.zero
+                        ? Duration(
+                            milliseconds:
+                                (_seekValue.value! * duration.inMilliseconds)
+                                    .round(),
+                          )
+                        : _position.value;
+                    return Row(
+                      children: [
+                        Text(
+                          _hms(shown),
+                          key: const ValueKey('compact-time'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            shadows: [_landShadow],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: StorySeekBar(
+                            key: const ValueKey('compact-seek'),
+                            value: _progressValue,
+                            enabled: duration > Duration.zero,
+                            seeking: _seeking,
+                            onStart: _startSeek,
+                            onChanged: (value) => _seekValue.value = value,
+                            onEnd: (value) => unawaited(_finishSeek(value)),
+                            onCancel: _cancelSeek,
+                            trackWidth: 2,
+                            thumbRadius: 6,
+                            progressColor: const Color(0xFFFA6725),
+                            trackColor: const Color(0x4DFFFFFF),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _hms(duration),
+                          key: const ValueKey('compact-total-time'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            shadows: [_landShadow],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                SizedBox(
+                  height: 32,
+                  child: Row(
+                    children: [
+                      _landIconButton(
+                        'compact-play',
+                        _playbackRequested
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        _playbackRequested ? '暂停' : '播放',
+                        _togglePlayback,
+                      ),
+                      if (widget.episodes.length > 1)
+                        _landIconButton(
+                          'compact-next',
+                          Icons.skip_next_rounded,
+                          '下一集',
+                          _nextEpisodeOrToast,
+                        ),
+                      const Spacer(),
+                      _landText(
+                        'compact-rate',
+                        _rateText(_rate),
+                        _showRatePicker,
+                        minSize: 32,
+                      ),
+                      const SizedBox(width: 16),
+                      _landIconButton(
+                        'compact-fullscreen',
+                        Icons.fullscreen_rounded,
+                        '全屏',
+                        _toggleFullScreen,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
+      ],
     ),
   );
 
@@ -3789,66 +3802,79 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
       left: 0,
       right: 0,
       top: 0,
-      child: Container(
-        // 顶栏实际占位（含随字号长高的行高）：右缘「下一集」卡等元素要按
-        // 它让位，测试也靠这个 key 量真实高度。
-        key: const ValueKey('player-top-bar'),
-        height: insets.top + rowHeight,
-        padding: EdgeInsets.only(
-          top: insets.top,
-          left: insets.left,
-          right: insets.right,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            // 两行标题需要更实的底色才压得住画面；竖屏全屏同理——弹幕会
-            // 铺到顶栏那块，原有的浅压暗看不清标题。
-            stops: landscape || _fullScreen ? const [0, .55, 1] : null,
-            colors: landscape || _fullScreen
-                ? const [
-                    Color(0xB3000000),
-                    Color(0x80000000),
-                    Color(0x00000000),
-                  ]
-                : const [Colors.black54, Colors.transparent],
+      child: Stack(
+        children: [
+          // 视频画面上做「渐进模糊 + 黑色 scrim」两层：纯 scrim 在浅色画面上
+          // 会压出一块生硬的黑带，先糊再压则像 iOS 播放器那样自然过渡。
+          Positioned.fill(
+            child: AdaptiveProgressiveBlur(
+              strongEdge: GlassBlurEdge.top,
+              maxSigma: landscape || _fullScreen ? 16 : 20,
+              falloff: 2.4,
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: '返回',
-              onPressed: _back,
-              icon: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Colors.white,
-                size: 22,
+          AdaptiveContainer(
+            // 顶栏实际占位（含随字号长高的行高）：右缘「下一集」卡等元素要按
+            // 它让位，测试也靠这个 key 量真实高度。
+            key: const ValueKey('player-top-bar'),
+            height: insets.top + rowHeight,
+            padding: EdgeInsets.only(
+              top: insets.top,
+              left: insets.left,
+              right: insets.right,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                // 两行标题需要更实的底色才压得住画面；竖屏全屏同理——弹幕会
+                // 铺到顶栏那块，原有的浅压暗看不清标题。
+                stops: landscape || _fullScreen ? const [0, .55, 1] : null,
+                colors: landscape || _fullScreen
+                    ? const [
+                        Color(0xB3000000),
+                        Color(0x80000000),
+                        Color(0x00000000),
+                      ]
+                    : const [Colors.black54, Colors.transparent],
               ),
             ),
-            Expanded(
-              child: landscape
-                  ? _landscapeTitle()
-                  : Text(
-                      // 官方播放页顶栏标题就是「第1集」这样的集数（截图），
-                      // 剧名在底部信息层。
-                      '第${widget.currentIndex + 1}集',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: '返回',
+                  onPressed: _back,
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+                Expanded(
+                  child: landscape
+                      ? _landscapeTitle()
+                      : Text(
+                          // 官方播放页顶栏标题就是「第1集」这样的集数（截图），
+                          // 剧名在底部信息层。
+                          '第${widget.currentIndex + 1}集',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                ),
+                IconButton(
+                  tooltip: '更多',
+                  onPressed: _showSettingsPanel,
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                ),
+              ],
             ),
-            IconButton(
-              tooltip: '更多',
-              onPressed: _showSettingsPanel,
-              icon: const Icon(Icons.more_vert, color: Colors.white),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -4141,7 +4167,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
   /// 新栏由 `_portraitControls` 分开定位全屏按钮与信息区；旧栏和通用
   /// 播放器保留列布局。原著数据来自 `/related`，无数据不填占位卡片。
   Widget _information({required bool showPill, required bool showBook}) {
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -4226,7 +4252,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
           key: const ValueKey('player-original-book'),
           onTap: widget.onOpenOriginalBook,
           behavior: HitTestBehavior.opaque,
-          child: Container(
+          child: AdaptiveContainer(
             height: 44,
             padding: EdgeInsets.symmetric(horizontal: edgeToEdge ? 16 : 12),
             decoration: BoxDecoration(
@@ -4239,7 +4265,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
             ),
             child: Row(
               children: [
-                Container(
+                AdaptiveContainer(
                   width: 20,
                   height: 20,
                   decoration: const BoxDecoration(
@@ -4293,7 +4319,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
       child: SizedBox(
         height: 48,
         child: Center(
-          child: Container(
+          child: AdaptiveContainer(
             height: compact ? 40 : 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
@@ -4459,7 +4485,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     left: 0,
     right: 0,
     bottom: 0,
-    child: Container(
+    child: AdaptiveContainer(
       height: insets.bottom + 132,
       padding: EdgeInsets.only(
         bottom: insets.bottom + 4,
@@ -4692,7 +4718,7 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
                   height: height * 3,
                   child: PlayerCover(url: widget.coverUrl),
                 ),
-                const DecoratedBox(
+                const AdaptiveDecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,

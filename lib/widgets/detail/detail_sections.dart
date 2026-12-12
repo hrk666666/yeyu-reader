@@ -6,6 +6,7 @@ import '../../models/series_detail.dart';
 import '../../services/poster_cache.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Five stars filled to [stars] (halves supported), used by review tiles.
 ///
@@ -59,7 +60,7 @@ class DetailTagChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (final tag in tags)
-          Card(
+          AdaptiveCard(
             color: palette.soft,
             elevation: Md3Elevation.level0,
             margin: EdgeInsets.zero,

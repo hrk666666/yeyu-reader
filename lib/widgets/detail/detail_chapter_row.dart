@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/media_item.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// One row of the 目录 preview.
 ///
@@ -37,7 +38,7 @@ class DetailChapterRow extends StatelessWidget {
         onTap: onTap,
         borderRadius: Md3Shape.extraSmallRadius,
         child: ExcludeSemantics(
-          child: Container(
+          child: AdaptiveContainer(
             padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(
               border: divider

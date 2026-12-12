@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 漫画阅读器 chrome（顶栏 / 底栏）共用的图标按钮。
 ///
@@ -27,7 +28,7 @@ class ComicChromeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return IconButton(
+    return AdaptiveIconButton(
       tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon, size: iconSize),

@@ -11,7 +11,7 @@ extension _AudioListeningLayout on _AudioPageState {
     required String introSummary,
     required RelatedWork? related,
   }) {
-    return Scaffold(
+    return AdaptiveScaffold(
       key: ValueKey('audio_session_${c._bookId}'),
       backgroundColor: theme.canvas,
       body: SafeArea(
@@ -409,7 +409,7 @@ extension _AudioListeningLayout on _AudioPageState {
     required String introSummary,
     required RelatedWork? related,
   }) async {
-    await showModalBottomSheet<void>(
+    await md3ShowModalSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -487,12 +487,10 @@ extension _AudioListeningLayout on _AudioPageState {
   }
 
   void _showRateLockedHint() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+    adaptiveShowSnackBar(context, const SnackBar(
         content: Text('倍速已锁定，长按可解锁'),
         duration: Duration(seconds: 2),
-      ),
-    );
+      ),);
   }
 
   /// 长按倍速项：锁定当前倍速 / 解锁并恢复 1x（官方 `a4g` / `a4k`）。
@@ -502,21 +500,17 @@ extension _AudioListeningLayout on _AudioPageState {
       await prefs.setRateLocked(false);
       await c._setRate(1);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+      adaptiveShowSnackBar(context, const SnackBar(
           content: Text('已经恢复 1x 倍速'),
           duration: Duration(seconds: 2),
-        ),
-      );
+        ),);
       return;
     }
     await prefs.setRateLocked(true);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    adaptiveShowSnackBar(context, SnackBar(
         content: Text('已经锁定 ${_AudioPageState._rateLabel(c._rate)}x 倍速'),
         duration: const Duration(seconds: 2),
-      ),
-    );
+      ),);
   }
 }

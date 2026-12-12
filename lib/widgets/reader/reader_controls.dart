@@ -11,6 +11,7 @@ import '../../services/reader_preferences.dart';
 import '../../theme/md3.dart';
 import '../wenku/wenku_ui.dart';
 import 'reader_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Reading menu. Listening starts from the separate round entry above this bar.
 class ReaderControls extends StatelessWidget {
@@ -155,7 +156,7 @@ class ReaderControls extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           children: [
-            IconButton(
+            AdaptiveIconButton(
               key: const ValueKey('reader-previous-chapter'),
               tooltip: '上一章',
               icon: const Icon(CupertinoIcons.backward_end),
@@ -163,7 +164,7 @@ class ReaderControls extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Expanded(
-              child: Slider(
+              child: AdaptiveSlider(
                 key: const ValueKey('reader-chapter-seek'),
                 value: value,
                 min: 0,
@@ -175,7 +176,7 @@ class ReaderControls extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            IconButton(
+            AdaptiveIconButton(
               key: const ValueKey('reader-next-chapter'),
               tooltip: '下一章',
               icon: const Icon(CupertinoIcons.forward_end),
@@ -306,7 +307,7 @@ class ReaderCacheButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => AdaptiveIconButton(
     key: const ValueKey('reader-cache'),
     tooltip: '缓存',
     icon: const Icon(CupertinoIcons.tray_arrow_down),

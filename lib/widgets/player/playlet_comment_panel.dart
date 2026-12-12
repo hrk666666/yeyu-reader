@@ -26,6 +26,7 @@ import '../home/home_design.dart';
 import 'playlet_discussion_tile.dart';
 import 'playlet_reply_panel.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 一次「加载一页」的请求：宿主注入，测试可替身。
 typedef PlayletCommentPageLoader =
@@ -85,7 +86,7 @@ class PlayletCommentPanel extends StatefulWidget {
     String focusCommentId = '',
     String focusReplyId = '',
     PlayletReplyPageLoader? replyLoader,
-  }) => showModalBottomSheet<void>(
+  }) => md3ShowModalSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -308,7 +309,7 @@ class _PlayletCommentPanelState extends State<PlayletCommentPanel> {
       children: [
         if (!widget.embedded) _header() else const SizedBox(height: 4),
         _filters(),
-        const Divider(height: 1),
+        const AdaptiveDivider(height: 1),
         Expanded(child: _body()),
       ],
     );
@@ -344,7 +345,7 @@ class _PlayletCommentPanelState extends State<PlayletCommentPanel> {
               style: TextStyle(fontSize: 13, color: palette.muted),
             ),
           const Spacer(),
-          IconButton(
+          AdaptiveIconButton(
             key: const ValueKey('playlet-comment-close'),
             tooltip: '关闭',
             onPressed: () => Navigator.maybePop(context),
@@ -377,7 +378,7 @@ class _PlayletCommentPanelState extends State<PlayletCommentPanel> {
         key: ValueKey('playlet-comment-filter-${option.label}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _selectFilter(option),
-        child: Container(
+        child: AdaptiveContainer(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -412,7 +413,7 @@ class _PlayletCommentPanelState extends State<PlayletCommentPanel> {
           children: [
             Text('评论加载失败', style: TextStyle(color: palette.muted)),
             const SizedBox(height: 8),
-            OutlinedButton(
+            AdaptiveButton.outlined(
               key: const ValueKey('playlet-comment-retry'),
               onPressed: () => unawaited(_load(reset: true)),
               child: const Text('重试'),
@@ -446,7 +447,7 @@ class _PlayletCommentPanelState extends State<PlayletCommentPanel> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : TextButton(
+                  : AdaptiveButton.text(
                       key: const ValueKey('playlet-comment-more'),
                       onPressed: () => unawaited(_load(reset: false)),
                       child: Text(_error == null ? '加载更多' : '加载失败，点击重试'),

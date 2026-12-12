@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../theme/glass_theme.dart';
 import '../../theme/md3.dart';
 import 'src/app_haptics.dart';
 import 'src/app_text.dart';
@@ -13,6 +14,10 @@ import 'src/performance_preferences.dart';
 import 'wenku_archive.dart';
 import 'wenku_icons.dart';
 import 'wenku_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/services/ui_style.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassContainer, GlassSurfaceStyle, LiquidRoundedSuperellipse;
 
 export 'src/app_haptics.dart';
 
@@ -270,20 +275,31 @@ class WenkuPage extends StatelessWidget {
     return WenkuScope(child: Builder(builder: _buildPage));
   }
 
-  Widget _buildPage(BuildContext context) => Scaffold(
-    resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-    backgroundColor: Colors.transparent,
-    bottomNavigationBar: bottomNavigationBar,
-    body: Atmosphere(
-      archiveBackdrop: archiveBackdrop,
-      child: GlassHeaderLayout(
-        showHeader: showHeader && header != null,
-        header: header ?? const SizedBox.shrink(),
-        body: child,
-        extraHeight: extraHeight,
-      ),
-    ),
-  );
+  Widget _buildPage(BuildContext context) {
+    final layout = GlassHeaderLayout(
+      showHeader: showHeader && header != null,
+      header: header ?? const SizedBox.shrink(),
+      body: child,
+      extraHeight: extraHeight,
+    );
+    if (isGlassUi) {
+      // 玻璃版不铺 Atmosphere：`ArchiveBackdrop` 是 MD3「档案纸」外观的
+      // 纸纹与网点层，盖在系统灰底上会让整页显脏，也让白卡的层次失效。
+      // 这里只保留内容布局，底色交给主题的 systemGroupedBackground。
+      return Scaffold(
+        resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        bottomNavigationBar: bottomNavigationBar,
+        body: layout,
+      );
+    }
+    return Scaffold(
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      backgroundColor: Colors.transparent,
+      bottomNavigationBar: bottomNavigationBar,
+      body: Atmosphere(archiveBackdrop: archiveBackdrop, child: layout),
+    );
+  }
 }
 
 /// Foreground stays crisp; the glass material itself carries the emission.
@@ -611,7 +627,7 @@ class _PaintedIconActionState extends State<_PaintedIconAction> {
           ).withValues(alpha: appearance.opacity);
     return Semantics(
       label: widget.label,
-      child: DecoratedBox(
+      child: AdaptiveDecoratedBox(
         decoration: ShapeDecoration(color: fill, shape: const CircleBorder()),
         child: Material(
           type: MaterialType.transparency,
@@ -1050,47 +1066,81 @@ class _ContentPanelState extends State<ContentPanel> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return AnimatedScale(
-      scale: _pressed && !reduceMotion ? .975 : 1,
-      duration: reduceMotion
-          ? Duration.zero
-          : _pressed
-          ? WenkuMotion.contact
-          : WenkuMotion.enter,
-      curve: WenkuMotion.settle,
-      child: Material(
-        color:
-            widget.backgroundColor ??
-            Theme.of(context).colorScheme.surfaceContainerLow,
-        surfaceTintColor: Theme.of(context).colorScheme.surfaceTint,
-        shadowColor: Colors.transparent,
-        elevation: Md3Elevation.level1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(widget.radius),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          enableFeedback: false,
-          onTap: widget.onTap == null
-              ? null
-              : () {
-                  AppHaptics.play(context, widget.haptic);
-                  setState(() => _iconActivation++);
-                  widget.onTap!();
-                },
-          onHighlightChanged: widget.onTap == null
-              ? null
-              : (pressed) => setState(() => _pressed = pressed),
-          // state layer 交回框架
-          child: ArchiveIconContact(
-            pressed: _pressed,
-            activation: _iconActivation,
-            child: ArchiveRegistration(
-              child: Padding(padding: widget.padding, child: widget.child),
-            ),
-          ),
-        ),
+    final inkWell = InkWell(
+      enableFeedback: false,
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              AppHaptics.play(context, widget.haptic);
+              setState(() => _iconActivation++);
+              widget.onTap!();
+            },
+      onHighlightChanged: widget.onTap == null
+          ? null
+          : (pressed) => setState(() => _pressed = pressed),
+      // state layer 交回框架
+      child: ArchiveIconContact(
+        pressed: _pressed,
+        activation: _iconActivation,
+        // 四角定位线是档案版式的「裁切标记」，iOS 卡片没有这种装饰；
+        // 玻璃下直接给内容，不再套一层角标。
+        child: isGlassUi
+            ? Padding(padding: widget.padding, child: widget.child)
+            : ArchiveRegistration(
+                child: Padding(padding: widget.padding, child: widget.child),
+              ),
       ),
+    );
+
+    return ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, style, _) {
+        final panel = AnimatedScale(
+          scale: _pressed && !reduceMotion ? .975 : 1,
+          duration: reduceMotion
+              ? Duration.zero
+              : _pressed
+              ? WenkuMotion.contact
+              : WenkuMotion.enter,
+          curve: WenkuMotion.settle,
+          child: style.isGlass
+              // 玻璃风格：Material 透明只做 ink 画布，真正的卡片表面交给
+              // GlassContainer.card 的折射玻璃（模糊+高光），与底图壁纸呼应。
+              ? Material(
+                  type: MaterialType.transparency,
+                  clipBehavior: Clip.antiAlias,
+                  child: inkWell,
+                )
+              : Material(
+                  color:
+                      widget.backgroundColor ??
+                      Theme.of(context).colorScheme.surfaceContainerLow,
+                  surfaceTintColor: Theme.of(context).colorScheme.surfaceTint,
+                  shadowColor: Colors.transparent,
+                  elevation: Md3Elevation.level1,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(widget.radius),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: inkWell,
+                ),
+        );
+        if (!style.isGlass) return panel;
+        // HIG：内容层不用玻璃。玻璃只留给导航/控制层，卡片一律实心白
+        // （深色为 #1C1C1E），层次靠「白卡浮在系统灰底上」产生。
+        // 圆角统一到 26（iOS 26 分组卡的连续圆角），不再沿用 MD3 的 16。
+        return GlassContainer.card(
+          padding: EdgeInsets.zero,
+          margin: EdgeInsets.zero,
+          color: widget.backgroundColor ??
+              Theme.of(context).colorScheme.surfaceContainerLow,
+          surfaceStyle: GlassSurfaceStyle.solid,
+          shape: const LiquidRoundedSuperellipse(
+            borderRadius: GlassMetrics.cardRadius,
+          ),
+          child: panel,
+        );
+      },
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Small chip overlaid on a cover.
 ///
@@ -38,7 +39,7 @@ class CoverTagChip extends StatelessWidget {
         borderRadius: Md3Shape.extraSmallRadius,
       );
     }
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: decoration,
       child: Text(

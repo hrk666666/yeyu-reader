@@ -12,6 +12,10 @@ import '../services/book_update_service.dart';
 import '../theme/md3.dart';
 import 'band_rpk_tool_page.dart';
 import 'band_transfer_page.dart';
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 
 /// 设置项键：连上手环后是否自动同步一次阅读数据。
 const String _autoSyncKey = 'band_book_auto_sync';
@@ -325,7 +329,7 @@ class _BandBookPageState extends State<BandBookPage> {
   }
 
   Future<void> _deleteOnBand(BandBookEntry entry) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await adaptiveShowDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: const RoundedRectangleBorder(
@@ -333,11 +337,11 @@ class _BandBookPageState extends State<BandBookPage> {
         title: const Text('删除手环副本'),
         content: Text('将从手环删除《${entry.title}》的全部章节、封面和阅读进度，手机端不受影响。'),
         actions: [
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('取消'),
           ),
-          FilledButton(
+          AdaptiveButton.filled(
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('删除'),
           ),
@@ -432,20 +436,7 @@ class _BandBookPageState extends State<BandBookPage> {
     final theme = Theme.of(context);
     final state = _transfer.state;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('手环传书'),
-        actions: [
-          IconButton(
-            tooltip: '安装包工具',
-            icon: const Icon(Icons.inventory_2_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandRpkToolPage()),
-            ),
-          ),
-        ],
-      ),
-      body: _loading
+    final body = _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: () async {
@@ -483,7 +474,7 @@ class _BandBookPageState extends State<BandBookPage> {
                   const SizedBox(height: Md3Dimens.gutter * 2),
                   Card.outlined(
                     margin: EdgeInsets.zero,
-                    child: ListTile(
+                    child: AdaptiveListTile(
                       leading: const Icon(Icons.swap_vert_circle_outlined),
                       title: const Text('传书传输页'),
                       subtitle: const Text('多选书目、传书设置与实时进度'),
@@ -540,7 +531,37 @@ class _BandBookPageState extends State<BandBookPage> {
                   _Footnote(connected: _connected),
                 ],
               ),
+            );
+    if (isGlassUi) {
+      return ApplePage(
+        title: '手环传书',
+        showBack: true,
+        actions: [
+          AppleGlassIconButton(
+            icon: Icons.inventory_2_outlined,
+            tooltip: '安装包工具',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BandRpkToolPage()),
             ),
+          ),
+        ],
+        body: body,
+      );
+    }
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+        title: const Text('手环传书'),
+        actions: [
+          AdaptiveIconButton(
+            tooltip: '安装包工具',
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BandRpkToolPage()),
+            ),
+          ),
+        ],
+      ),
+      body: body,
     );
   }
 
@@ -576,14 +597,14 @@ class _BandBookPageState extends State<BandBookPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                FilledButton.icon(
+                AdaptiveButton.icon(
                   onPressed: () =>
                       Navigator.pop(sheetContext, _UpdateFirstChoice.download),
                   icon: const Icon(Icons.download_for_offline_outlined),
                   label: Text('下载 ${info.pending.length} 章并传到手环'),
                 ),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(
+                AdaptiveButton.icon(
                   onPressed: () =>
                       Navigator.pop(sheetContext, _UpdateFirstChoice.skip),
                   icon: const Icon(Icons.skip_next),
@@ -628,21 +649,21 @@ class _BandBookPageState extends State<BandBookPage> {
                   ),
                 ),
                 const SizedBox(height: Md3Dimens.gutter * 2),
-                FilledButton.icon(
+                AdaptiveButton.icon(
                   onPressed: () =>
                       Navigator.pop(sheetContext, _PushChoice.increment),
                   icon: const Icon(Icons.playlist_add_check),
                   label: Text('仅补缺失的 $missing 章'),
                 ),
                 const SizedBox(height: Md3Dimens.gutter),
-                OutlinedButton.icon(
+                AdaptiveButton.icon(
                   onPressed: () =>
                       Navigator.pop(sheetContext, _PushChoice.full),
                   icon: const Icon(Icons.refresh),
                   label: const Text('整本重传'),
                 ),
                 const SizedBox(height: Md3Dimens.gutter),
-                TextButton(
+                AdaptiveButton.text(
                   onPressed: () => Navigator.pop(sheetContext),
                   child: const Text('取消'),
                 ),
@@ -686,7 +707,7 @@ class _DeviceCard extends StatelessWidget {
     final connected = state.connected;
     final device = state.device;
 
-    return Card.filled(
+    return AdaptiveCard(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(Md3Dimens.compactMargin),
@@ -695,7 +716,7 @@ class _DeviceCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
+                AdaptiveContainer(
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
@@ -743,7 +764,7 @@ class _DeviceCard extends StatelessWidget {
                   ),
                 ),
                 if (connected)
-                  IconButton(
+                  AdaptiveIconButton(
                     onPressed: onRefresh,
                     tooltip: '刷新设备状态',
                     icon: const Icon(Icons.refresh),
@@ -758,12 +779,12 @@ class _DeviceCard extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: connected
-                  ? OutlinedButton.icon(
+                  ? AdaptiveButton.icon(
                       onPressed: onDisconnect,
                       icon: const Icon(Icons.link_off),
                       label: const Text('断开连接'),
                     )
-                  : FilledButton.icon(
+                  : AdaptiveButton.icon(
                       onPressed: connecting ? null : onConnect,
                       icon: connecting
                           ? const SizedBox(
@@ -875,7 +896,7 @@ class _SyncCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Card.outlined(
+    return AdaptiveCard(
       margin: EdgeInsets.zero,
       child: Column(
         children: [
@@ -886,7 +907,7 @@ class _SyncCard extends StatelessWidget {
             title: const Text('启动时自动连接手环'),
             subtitle: const Text('打开 App 后悄悄尝试连接，失败不打扰'),
           ),
-          const Divider(height: 1),
+          const AdaptiveDivider(height: 1),
           SwitchListTile(
             value: autoSync,
             onChanged: onAutoSyncChanged,
@@ -894,8 +915,8 @@ class _SyncCard extends StatelessWidget {
             title: const Text('连接后自动同步阅读数据'),
             subtitle: const Text('全部书目：进度取较新一端，时长按天合并'),
           ),
-          const Divider(height: 1),
-          ListTile(
+          const AdaptiveDivider(height: 1),
+          AdaptiveListTile(
             enabled: connected && !syncing,
             leading: syncing
                 ? const SizedBox(
@@ -936,7 +957,7 @@ class _TransferCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Card.filled(
+    return AdaptiveCard(
       margin: EdgeInsets.zero,
       color: scheme.secondaryContainer,
       child: Padding(
@@ -963,8 +984,8 @@ class _TransferCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                TextButton(onPressed: onView, child: const Text('查看')),
-                TextButton(onPressed: onCancel, child: const Text('取消')),
+                AdaptiveButton.text(onPressed: onView, child: const Text('查看')),
+                AdaptiveButton.text(onPressed: onCancel, child: const Text('取消')),
               ],
             ),
             const SizedBox(height: 8),
@@ -1048,7 +1069,7 @@ class _BookCard extends StatelessWidget {
     final progress = (synced != null && total > 0) ? synced / total : 0.0;
     final minutes = ((reading?.totalSeconds ?? 0) / 60).round();
 
-    return Card.outlined(
+    return AdaptiveCard(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -1087,7 +1108,7 @@ class _BookCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
+                AdaptiveIconButton(
                   onPressed: connected && !probing ? onRefresh : null,
                   tooltip: '刷新手环进度',
                   icon: probing
@@ -1172,12 +1193,12 @@ class _BookCard extends StatelessWidget {
                   label: Text(pushing ? '传输中' : '传书'),
                 ),
                 const SizedBox(width: Md3Dimens.gutter),
-                IconButton(
+                AdaptiveIconButton(
                   onPressed: connected && !busy ? onSync : null,
                   tooltip: '同步阅读数据',
                   icon: const Icon(Icons.sync_alt),
                 ),
-                IconButton(
+                AdaptiveIconButton(
                   onPressed: connected && !busy ? onDelete : null,
                   tooltip: '删除手环副本',
                   icon: const Icon(Icons.delete_outline),

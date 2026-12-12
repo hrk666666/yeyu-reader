@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassToggle;
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 import 'home_design.dart';
 
@@ -33,6 +36,31 @@ class HomeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, style, _) {
+        if (style.isGlass) {
+          // 玻璃风格：筛选 chip 用官方 GlassToggle.button，选中态是折射
+          // 玻璃胶囊（默认 glass 表面），比 MD3 的实心 secondaryContainer
+          // 更有玻璃质感。它位于页面顶部控制层，不嵌在玻璃容器里，合规。
+          return Semantics(
+            label: semanticLabel,
+            selected: selected,
+            button: true,
+            child: GlassToggle.button(
+              value: selected,
+              onChanged: onTap == null ? null : (_) => onTap!(),
+              label: label,
+              activeColor: Theme.of(context).colorScheme.primary,
+            ),
+          );
+        }
+        return _buildMd3(context);
+      },
+    );
+  }
+
+  Widget _buildMd3(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final palette = HomePalette.of(context);

@@ -7,6 +7,7 @@ import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'audio_cover_card.dart';
 import 'audio_subtitle_scroller.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Shared mobile book row, with a full portrait cover and a details entry.
 class AudioRealBookRow extends StatelessWidget {
@@ -95,7 +96,7 @@ class AudioRealBookRow extends StatelessWidget {
                 semanticLabel: '书籍简介',
                 onTap: onSwap!,
                 borderRadius: Md3Shape.extraSmallRadius,
-                child: Container(
+                child: AdaptiveContainer(
                   width: 28,
                   height: 28,
                   alignment: Alignment.center,
@@ -158,7 +159,7 @@ class AudioRealListenAlong extends StatelessWidget {
           semanticLabel: '边听边读',
           onTap: onTap ?? () {},
           borderRadius: Md3Shape.smallRadius,
-          child: Container(
+          child: AdaptiveContainer(
             constraints: const BoxConstraints(minHeight: height),
             padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
             decoration: BoxDecoration(

@@ -15,6 +15,7 @@ import '../services/native_player.dart';
 import '../services/player_preferences.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/listen_progress_bar.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 /// 听书模式页（官方 `jm3.d0.y()` 的 `ShortSeriesLaunchArgs.setIsListenMode`
 /// 语义）：独立于视频播放页的音频页——封面、剧名/集名、进度条、上一集/
@@ -299,14 +300,14 @@ class _ListenModePageState extends State<ListenModePage>
       },
       child: Theme(
         data: listenTheme,
-        child: Scaffold(
+        child: AdaptiveScaffold(
           key: const ValueKey('listen-page'),
           backgroundColor: colors.background,
-          appBar: AppBar(
+          appBar: AdaptiveAppBar(
             backgroundColor: Colors.transparent,
             foregroundColor: colors.foreground,
             elevation: 0,
-            leading: IconButton(
+            leading: AdaptiveIconButton(
               key: const ValueKey('listen-page-back'),
               onPressed: _exitWithResult,
               icon: const Icon(LucideIcons.arrow_left),
@@ -365,7 +366,7 @@ class _ListenModePageState extends State<ListenModePage>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconButton(
+                          AdaptiveIconButton(
                             key: const ValueKey('listen-prev'),
                             onPressed: _index > 0
                                 ? () => unawaited(_step(-1))
@@ -375,7 +376,7 @@ class _ListenModePageState extends State<ListenModePage>
                             disabledColor: colors.disabled,
                           ),
                           const SizedBox(width: 24),
-                          IconButton(
+                          AdaptiveIconButton(
                             key: const ValueKey('listen-play'),
                             onPressed: player == null
                                 ? null
@@ -389,7 +390,7 @@ class _ListenModePageState extends State<ListenModePage>
                             color: colors.accent,
                           ),
                           const SizedBox(width: 24),
-                          IconButton(
+                          AdaptiveIconButton(
                             key: const ValueKey('listen-next'),
                             onPressed: _index < widget.episodes.length - 1
                                 ? () => unawaited(_step(1))

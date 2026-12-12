@@ -28,6 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/playlet_comment.dart';
 import 'playlet_danmaku_settings.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 同时出现在屏幕上的弹幕行距（本地取值；官方行距由
 /// `vx1/b.java` 按字号度量计算，此处用近似恒量）。
@@ -506,7 +507,7 @@ class _PlayletDanmakuLayerState extends State<PlayletDanmakuLayer>
     );
   }
 
-  Widget _bubble(PlayletComment entry) => Container(
+  Widget _bubble(PlayletComment entry) => AdaptiveContainer(
     key: ValueKey('danmaku-${entry.id}'),
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     // 「弹幕背景透明」开后只留文字与描边阴影，压在亮画面上也不糊。

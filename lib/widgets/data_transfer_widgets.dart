@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../theme/md3.dart';
 import 'home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Shared surfaces for local backups and upstream imports.
 ///
@@ -27,7 +28,7 @@ class DataTransferHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          AdaptiveContainer(
             width: 48,
             height: 48,
             decoration: BoxDecoration(
@@ -75,7 +76,7 @@ class DataTransferStats extends StatelessWidget {
       runSpacing: 12,
       children: [
         for (final entry in values.entries)
-          Container(
+          AdaptiveContainer(
             constraints: const BoxConstraints(minWidth: 80),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
@@ -121,7 +122,7 @@ class DataTransferNotice extends StatelessWidget {
     final color = error ? scheme.onErrorContainer : scheme.primary;
     return Semantics(
       liveRegion: true,
-      child: Container(
+      child: AdaptiveContainer(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: error ? scheme.errorContainer : palette.surface,
@@ -160,7 +161,7 @@ class DataTransferAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
+    return AdaptiveButton.filled(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(50),
       ),

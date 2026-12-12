@@ -10,6 +10,10 @@ import '../widgets/category/category_dim_rail.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/home/home_feed_states.dart';
 import 'search_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../services/ui_style.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 
 /// 官方分类页（`BookCategoryActivity`，7.0.9.32 实测形态）：
 ///
@@ -233,7 +237,8 @@ class _CategoryPageState extends State<CategoryPage> {
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
     final front = _front;
-    return Scaffold(
+    if (isGlassUi) return _glassPage(context);
+    return AdaptiveScaffold(
       backgroundColor: palette.canvas,
       body: SafeArea(
         bottom: false,
@@ -299,6 +304,136 @@ class _CategoryPageState extends State<CategoryPage> {
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // 玻璃版
+  // ---------------------------------------------------------------------------
+
+  /// iOS 结构重写。
+  ///
+  /// MD3 版是「横向频道 tab + 88dp 左栏 + 12dp 圆角内容区 + 三列等宽灰
+  /// chip」，左栏与内容区靠滚动前缀和联动——那套结构在 iPhone 上没有对应
+  /// 物，而且玻璃版里左栏只能是一串裸文字，和分组卡语言冲突。玻璃版改成
+  /// 原生「分组列表」：频道收成一行可横滑的胶囊，每个维度是一张白卡，
+  /// 标签是卡内的灰色小药丸，点一下直接搜索——没有左栏，也不需要联动。
+  Widget _glassPage(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final front = _front;
+    return ApplePage(
+      title: '分类',
+      subtitle: '按频道浏览全部标签',
+      showBack: true,
+      actions: [
+        AppleGlassIconButton(
+          icon: LucideIcons.search,
+          onPressed: _openSearch,
+          tooltip: '搜索',
+        ),
+      ],
+      pinnedHeader: front == null || front.tabs.isEmpty
+          ? null
+          : _glassTabPills(front.tabs, scheme),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? AppleEmptyState(
+              icon: LucideIcons.cloud_off,
+              title: _error!,
+              actions: [
+                AppleButton(label: '重试', onPressed: () => _load()),
+              ],
+            )
+          : ListView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom + 28,
+              ),
+              children: [
+                if (front != null)
+                  for (var i = 0; i < _sections.length; i++)
+                    _glassSection(i, _sections[i], scheme),
+              ],
+            ),
+    );
+  }
+
+  Widget _glassTabPills(List<CategoryTab> tabs, ColorScheme scheme) {
+    return ApplePillTabs(
+      labels: [for (final tab in tabs) tab.name],
+      selectedIndex: tabs.indexWhere(
+        (tab) => int.tryParse(tab.value) == _tabValue,
+      ),
+      onSelected: (i) =>
+          _load(tab: int.tryParse(tabs[i].value) ?? 1),
+      keyBuilder: (i) => ValueKey('category_tab_${tabs[i].value}'),
+    );
+  }
+
+  Widget _glassSection(int index, _Section section, ColorScheme scheme) {
+    final collapsible = section.tiles.length > _collapsedCount;
+    final expanded = _expanded.contains(index);
+    final tiles = collapsible && !expanded
+        ? section.tiles.take(_collapsedCount).toList()
+        : section.tiles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppleSectionHeader(
+          section.title,
+          trailing: collapsible
+              ? GestureDetector(
+                  onTap: () => _toggle(index),
+                  child: Text(
+                    expanded ? '收起' : '展开',
+                    style: GlassType.footnote.copyWith(color: scheme.primary),
+                  ),
+                )
+              : null,
+        ),
+        AppleCard(
+          padding: const EdgeInsets.all(12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final tile in tiles)
+                GestureDetector(
+                  onTap: () => _openSearch(query: tile.name),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tile.hot) ...[
+                          Icon(
+                            LucideIcons.flame,
+                            size: 12,
+                            color: scheme.onSurface,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          tile.name,
+                          style: GlassType.subhead.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// 顶栏：返回 + 横向频道 tab + 搜索。
@@ -320,14 +455,17 @@ class _TopBar extends StatelessWidget {
     final palette = HomePalette.of(context);
     return SizedBox(
       height: 48,
-      child: Row(
+      // 右端留出内边距，避免搜索图标贴着屏幕右边缘被裁切
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Row(
         children: [
           // 桌面壳层顶栏已经有「← 页屿」，这里再放一个返回键就是两个
           // 箭头上下叠着。手机上保留官方形态。
           if (isWindowsDesktop)
             const SizedBox(width: 16)
           else
-            IconButton(
+            AdaptiveIconButton(
               key: const Key('category_back'),
               icon: Icon(
                 LucideIcons.chevron_left,
@@ -395,13 +533,14 @@ class _TopBar extends StatelessWidget {
                     },
                   ),
           ),
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('category_search'),
             icon: Icon(LucideIcons.search, size: 20, color: palette.ink),
             tooltip: '搜索',
             onPressed: onSearch,
           ),
         ],
+        ),
       ),
     );
   }
@@ -424,7 +563,7 @@ class _SectionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return Container(
+    return AdaptiveContainer(
       decoration: BoxDecoration(
         color: palette.canvas,
         borderRadius: const BorderRadius.horizontal(

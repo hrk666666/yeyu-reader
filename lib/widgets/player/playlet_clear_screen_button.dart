@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 播放页右栏的「清屏」图标按钮。
 ///
@@ -20,7 +21,7 @@ class PlayletClearScreenButton extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => AdaptiveIconButton(
     key: const ValueKey('player-clear-screen'),
     tooltip: '清屏',
     onPressed: onTap,

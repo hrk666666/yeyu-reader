@@ -12,8 +12,11 @@
 
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import '../wenku/src/app_text.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// The shared M3 empty state: 48dp onSurfaceVariant icon, titleMedium
 /// heading and bodyMedium supporting copy, with FilledButton/TextButton
@@ -24,7 +27,30 @@ Widget _archiveNotice(
   required String title,
   String? message,
   List<Widget> actions = const [],
+  // 玻璃版的出口：iOS 空态是「一个实心主按钮 + 一条文字按钮」，
+  // MD3 的 FilledButton/text 组合在玻璃下会变成灰色小链接。
+  String? glassPrimary,
+  VoidCallback? onGlassPrimary,
+  String? glassSecondary,
+  VoidCallback? onGlassSecondary,
 }) {
+  if (isGlassUi) {
+    return AppleEmptyState(
+      icon: icon,
+      title: title,
+      message: message,
+      actions: [
+        if (glassPrimary != null)
+          AppleButton(label: glassPrimary, onPressed: onGlassPrimary),
+        if (glassSecondary != null)
+          AppleButton(
+            label: glassSecondary,
+            filled: false,
+            onPressed: onGlassSecondary,
+          ),
+      ],
+    );
+  }
   final theme = Theme.of(context);
   return Center(
     child: SingleChildScrollView(
@@ -72,15 +98,19 @@ class ShelfEmptyState extends StatelessWidget {
     icon: Icons.menu_book,
     title: '书架暂无书籍',
     message: '去书城发现海量故事，随时随地畅读',
+    glassPrimary: '去书城找书',
+    onGlassPrimary: onBrowse,
+    glassSecondary: onCachedBooks == null ? null : '查看离线缓存',
+    onGlassSecondary: onCachedBooks,
     actions: [
-      FilledButton.icon(
+      AdaptiveButton.icon(
         key: const Key('shelf-browse-button'),
         icon: const Icon(Icons.explore),
         label: const AppText('去书城找书'),
         onPressed: onBrowse,
       ),
       if (onCachedBooks != null)
-        TextButton(
+        AdaptiveButton.text(
           key: const Key('shelf-cached-books-button'),
           onPressed: onCachedBooks,
           child: const AppText('查看离线缓存'),
@@ -106,8 +136,10 @@ class ShelfCollectionEmptyState extends StatelessWidget {
     context,
     icon: Icons.movie,
     title: text,
+    glassPrimary: '找短剧',
+    onGlassPrimary: onFindDrama,
     actions: [
-      FilledButton.icon(
+      AdaptiveButton.icon(
         key: const Key('collection-find-drama-button'),
         icon: const Icon(Icons.movie),
         label: const AppText('找短剧'),
@@ -144,8 +176,10 @@ class ShelfFilteredEmptyState extends StatelessWidget {
     context,
     icon: Icons.search_off,
     title: text,
+    glassPrimary: '清除筛选',
+    onGlassPrimary: onClearFilters,
     actions: [
-      TextButton(
+      AdaptiveButton.text(
         key: const Key('shelf-clear-filters'),
         onPressed: onClearFilters,
         child: const AppText('清除筛选'),

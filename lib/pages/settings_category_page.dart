@@ -20,6 +20,9 @@
 
 import 'package:flutter/cupertino.dart';
 
+import '../services/ui_style.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/settings/settings_archive_page.dart';
 import '../widgets/settings/settings_archive_rows.dart';
 import '../widgets/wenku/wenku_ui.dart';
@@ -115,6 +118,17 @@ class _SettingsCategoryPageState extends State<SettingsCategoryPage> {
   @override
   Widget build(BuildContext context) {
     final items = widget.itemsBuilder?.call(context) ?? widget.items;
+    if (isGlassUi) {
+      // 玻璃版分类页：iOS 分组列表。一行一个设置项，白卡 26 圆角，
+      // 行间 0.5pt 发丝线；没有再套一层档案纸面板。
+      return ApplePage(
+        title: widget.title,
+        slivers: [
+          AppleGroup(children: [for (final item in items) _buildGlassItem(item)]),
+          const SizedBox(height: 10),
+        ],
+      );
+    }
     return SettingsArchivePage(
       title: widget.title,
       code: widget.code ?? settingsCategoryCode(widget.title),
@@ -138,6 +152,23 @@ class _SettingsCategoryPageState extends State<SettingsCategoryPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildGlassItem(SettingsItem item) {
+    final rowBuilder = item.rowBuilder;
+    if (rowBuilder != null) return rowBuilder(context);
+    final trailing = item.trailingBuilder?.call(context) ?? item.trailing;
+    return AppleRow(
+      title: item.title,
+      subtitle: item.subtitle,
+      leading: AppleIconBadge(
+        icon: item.icon,
+        color: glassIconColor(item.title),
+      ),
+      trailing: trailing,
+      showChevron: trailing == null && item.onTap != null,
+      onTap: item.onTap == null ? null : () => item.onTap!(context, setState),
     );
   }
 

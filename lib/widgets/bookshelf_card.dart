@@ -7,6 +7,7 @@ import '../theme/md3.dart';
 import 'home/home_design.dart';
 import 'shelf/shelf_cover_image.dart';
 import 'shelf/shelf_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 // ---------------------------------------------------------------------------
 // Shared pieces.
@@ -56,7 +57,7 @@ class _ShelfCover extends StatelessWidget {
           ),
           // 选中态：M3 primary 18% state layer + 2dp primary 描边。
           if (selected)
-            DecoratedBox(
+            AdaptiveDecoratedBox(
               decoration: BoxDecoration(
                 color: Theme.of(
                   context,
@@ -95,7 +96,7 @@ class _ProgressBadge extends StatelessWidget {
     final scheme = theme.colorScheme;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 26),
-      child: DecoratedBox(
+      child: AdaptiveDecoratedBox(
         decoration: BoxDecoration(
           color: scheme.primary,
           borderRadius: Md3Shape.extraSmallRadius,
@@ -131,7 +132,7 @@ class _SelectionBox extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox.square(
       dimension: 22,
-      child: DecoratedBox(
+      child: AdaptiveDecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: selected
@@ -770,7 +771,7 @@ class BookshelfDoubleCard extends StatelessWidget {
                     // 类型小标签：kind 色 12% 底（数据真实存在，非装饰）。
                     SizedBox(
                       height: tagHeight,
-                      child: DecoratedBox(
+                      child: AdaptiveDecoratedBox(
                         decoration: BoxDecoration(
                           color: (kindColor ?? palette.muted).withValues(
                             alpha: 0.12,
@@ -850,7 +851,7 @@ class BookshelfListCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
+          AdaptiveListTile(
             onTap: onTap,
             onLongPress: onLongPress,
             // 官方两行 ListTile 最小 72dp；大字号下由内容自然撑高。

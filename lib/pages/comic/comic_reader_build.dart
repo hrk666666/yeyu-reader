@@ -7,9 +7,9 @@ extension _ComicReaderBuild on _ComicReaderPageState {
   Widget _buildSurface(BuildContext context) {
     final empty = widget.chapters.isEmpty;
     final palette = HomePalette.of(context);
-    return Scaffold(
+    return AdaptiveScaffold(
       backgroundColor: palette.canvas,
-      appBar: AppBar(
+      appBar: AdaptiveAppBar(
         backgroundColor: palette.canvas,
         foregroundColor: palette.ink,
         elevation: 0,

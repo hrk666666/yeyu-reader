@@ -30,6 +30,7 @@ import '../../models/reading_stats.dart';
 import '../../theme/md3.dart';
 import '../wenku/reading_charts.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 首屏摘要：本机累计时长作大字，活跃天数 / 读过的书 / 连续天数作一行
 /// 副信息，末尾保留上游的洞察条（最投入的一天 + 活跃占比环）。
@@ -131,7 +132,7 @@ class MineSummary extends StatelessWidget {
           context,
           start: .18,
           end: .78,
-          child: Container(
+          child: AdaptiveContainer(
             key: const ValueKey('statistics-period-insight'),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             decoration: BoxDecoration(

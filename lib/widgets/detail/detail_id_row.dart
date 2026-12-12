@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'detail_style.dart';
@@ -28,6 +29,9 @@ class DetailIdRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 玻璃版不显示内部编号：那是档案式版式的「文件编号」，iOS 的详情页
+    // 没有任何等价的元数据行，留着就是最扎眼的残留。
+    if (isGlassUi) return const SizedBox.shrink();
     final palette = HomePalette.of(context);
     if (id.isEmpty) return const SizedBox.shrink();
     final mono = TextStyle(
@@ -62,9 +66,10 @@ class DetailIdRow extends StatelessWidget {
             semanticLabel: '复制 ID',
             borderRadius: Md3Shape.extraSmallRadius,
             onTap: () async {
-              final messenger = ScaffoldMessenger.maybeOf(context);
               await Clipboard.setData(ClipboardData(text: id));
-              messenger?.showSnackBar(
+              if (!context.mounted) return;
+              adaptiveShowSnackBar(
+                context,
                 const SnackBar(
                   content: Text('已复制 ID'),
                   duration: Duration(seconds: 2),

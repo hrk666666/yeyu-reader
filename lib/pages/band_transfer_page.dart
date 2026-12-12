@@ -9,6 +9,8 @@ import '../services/band_book/band_book_transfer.dart';
 import '../services/book_update_service.dart';
 import '../theme/md3.dart';
 import '../widgets/wenku/src/app_haptics.dart';
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 /// 设置项键：断线后是否自动重连续传。
 const String _autoRetryKey = 'band_transfer_auto_retry';
@@ -444,8 +446,20 @@ class _BandTransferPageState extends State<BandTransferPage> {
         final state = _transfer.state;
         final busy = state.busy;
 
-        return Scaffold(
-          appBar: AppBar(
+        return AdaptiveScaffold(
+          // 这一页保留原骨架（底栏是自定义的传输动作栏，拆开得不偿失），
+          // 但玻璃下必须走系统灰底 + 玻璃返回键，否则和相邻两页判若两套。
+          backgroundColor: isGlassUi
+              ? Theme.of(context).colorScheme.surface
+              : null,
+          appBar: AdaptiveAppBar(
+            leading: isGlassUi
+                ? IconButton(
+                    tooltip: '返回',
+                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    onPressed: () => Navigator.maybePop(context),
+                  )
+                : null,
             title: const Text('传书传输'),
             actions: [
               if (_selected.isNotEmpty)
@@ -480,11 +494,11 @@ class _BandTransferPageState extends State<BandTransferPage> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          TextButton(
+                          AdaptiveButton.text(
                             onPressed: _books.isEmpty ? null : _selectAll,
                             child: const Text('全选'),
                           ),
-                          TextButton(
+                          AdaptiveButton.text(
                             onPressed: _books.isEmpty ? null : _invertSelection,
                             child: const Text('反选'),
                           ),
@@ -531,7 +545,7 @@ class _BandTransferPageState extends State<BandTransferPage> {
                         child: Column(
                           children: [
                             for (var i = 0; i < session.results.length; i++) ...[
-                              if (i > 0) const Divider(height: 1),
+                              if (i > 0) const AdaptiveDivider(height: 1),
                               _ResultTile(result: session.results[i]),
                             ],
                           ],
@@ -558,7 +572,7 @@ class _BandTransferPageState extends State<BandTransferPage> {
                       ),
                     ),
                   ),
-                  FilledButton.icon(
+                  AdaptiveButton.icon(
                     onPressed: session.running
                         ? _cancelTransfer
                         : (busy || _selected.isEmpty ? null : _start),
@@ -599,7 +613,7 @@ class _BandTransferPageState extends State<BandTransferPage> {
             title: const Text('自动重试断线续传'),
             subtitle: const Text('连接中断后自动重连，从断点接着传'),
           ),
-          const Divider(height: 1),
+          const AdaptiveDivider(height: 1),
           SwitchListTile(
             value: _updateFirst,
             onChanged: _setUpdateFirst,
@@ -607,7 +621,7 @@ class _BandTransferPageState extends State<BandTransferPage> {
             title: const Text('有更新先下载再传'),
             subtitle: const Text('传书前先把网络新章节补到手机'),
           ),
-          const Divider(height: 1),
+          const AdaptiveDivider(height: 1),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               Md3Dimens.compactMargin,
@@ -707,7 +721,7 @@ class _BandTransferPageState extends State<BandTransferPage> {
                   ),
                 ),
                 if (session.running || busy)
-                  TextButton(
+                  AdaptiveButton.text(
                     onPressed: _cancelTransfer,
                     child: const Text('取消'),
                   ),
@@ -855,7 +869,7 @@ class _ResultTile extends StatelessWidget {
         '跳过',
       ),
     };
-    return ListTile(
+    return AdaptiveListTile(
       dense: true,
       leading: Icon(icon, color: color),
       title: Text(result.title, maxLines: 1, overflow: TextOverflow.ellipsis),

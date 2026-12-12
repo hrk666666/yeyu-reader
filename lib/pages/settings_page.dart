@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/app_theme.dart';
+import '../services/ui_style.dart';
 import '../services/audio_preferences.dart';
 import '../services/desktop_platform.dart';
 import '../services/native_player.dart';
@@ -34,6 +35,8 @@ import '../services/book_open_preferences.dart';
 import '../services/drama_mute_preferences.dart';
 import '../services/library_store.dart';
 import '../theme/md3.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/desktop_settings_body.dart';
 import '../widgets/settings/settings_archive_rows.dart';
 import '../widgets/settings/settings_widgets.dart';
@@ -63,11 +66,12 @@ class SettingsPage extends StatelessWidget {
       SettingsCategory(
         icon: SettingsCategoryIcons.appearance,
         title: '外观',
-        subtitle: '主题模式、OLED 纯黑、播放页布局',
+        subtitle: 'UI 风格、主题模式、OLED 纯黑、播放页布局',
         // 用 builder 而不是固定 items：切到深色 / 切回浅色后，分类页重建
         // 时会重新判定，OLED 行不必退出重进就能出现或消失。
         // 播放页布局只在手机端有效（Windows 由 DesktopVideoChrome 承担）。
         itemsBuilder: (context) => [
+          _uiStyleItem(),
           _themeModeItem(),
           if (isDarkAppearance(
             systemBrightness: MediaQuery.platformBrightnessOf(context),
@@ -208,6 +212,10 @@ class SettingsPage extends StatelessWidget {
       ),
     ];
 
+    if (isGlassUi && !isWindowsDesktop) {
+      return _glassSettings(context, categories);
+    }
+
     if (isWindowsDesktop) {
       // The desktop body keeps its two-pane workflow; the archive shell only
       // supplies the shared header and background.
@@ -250,6 +258,46 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  /// 玻璃版设置页：iOS 分组列表。
+  ///
+  /// 与 MD3 版的差别不只是外观：MD3 把 8 个分类排成 8 张竖排大卡（一屏只
+  /// 放得下 4 个，且卡片之间没有语义分组）；这里按「阅读与外观 / 听书与短剧 /
+  /// 系统与数据」分成 3 张分组卡，行高 44，一屏能看到全部 8 个入口，
+  /// 图标改用彩色图标砖承担语义——这是原生设置页的组织方式。
+  Widget _glassSettings(BuildContext context, List<SettingsCategory> categories) {
+    final groups = <List<SettingsCategory>>[
+      categories.sublist(0, 2),
+      categories.sublist(2, 4),
+      categories.sublist(4),
+    ];
+    const groupTitles = ['阅读与外观', '听书与短剧', '系统与数据'];
+
+    return ApplePage(
+      title: '设置',
+      showBack: Navigator.of(context).canPop(),
+      slivers: [
+        for (var g = 0; g < groups.length; g++) ...[
+          AppleSectionHeader(groupTitles[g]),
+          AppleGroup(
+            children: [
+              for (final cat in groups[g])
+                AppleRow(
+                  title: cat.title,
+                  subtitle: cat.subtitle,
+                  leading: AppleIconBadge(
+                    icon: cat.icon,
+                    color: glassIconColor(cat.title),
+                  ),
+                  showChevron: true,
+                  onTap: () => _openCategory(context, cat),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
   /// Settings is opened as a route (the “我的” entry and the Windows rail),
   /// so the upstream tab-style [ArchiveMasthead] needs a way back. The
   /// masthead stays untouched; the back button only appears when this page
@@ -289,6 +337,39 @@ class SettingsPage extends StatelessWidget {
   }
 
   // ── 外观 ──────────────────────────────────────────────────────────────
+
+  /// 第二套 UI 风格：默认 MD3，可切到液态玻璃。切换即时生效，无需重启。
+  SettingsItem _uiStyleItem() => SettingsItem(
+    icon: CupertinoIcons.square_stack_3d_up_fill,
+    title: 'UI 风格',
+    rowBuilder: (context) => ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, value, _) => GlassSettingMenu<UiStyle>(
+        icon: CupertinoIcons.square_stack_3d_up_fill,
+        label: 'UI 风格',
+        value: value,
+        options: {
+          for (final style in UiStyle.values) style: style.label,
+        },
+        reduceMotion: MediaQuery.disableAnimationsOf(context),
+        onChanged: (style) => _setUiStyle(context, style),
+      ),
+    ),
+  );
+
+  Future<void> _setUiStyle(BuildContext context, UiStyle style) async {
+    uiStyleNotifier.value = style;
+    try {
+      final sp = await SharedPreferences.getInstance();
+      if (!await sp.setString(uiStyleKey, style.name)) {
+        throw StateError('UI style preference was not saved');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        md3ShowSnackBar(context, 'UI 风格已切换，但未能保存');
+      }
+    }
+  }
 
   /// 主题模式（参考 legado 的 themeMode）：跟随系统 / 浅色 / 深色 / 墨水屏
   /// 四选一，墨水屏既然也是一种外观就并进这个入口，不再单列一个开关。

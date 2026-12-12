@@ -2,7 +2,10 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 
+import '../theme/glass_theme.dart';
 import '../theme/md3.dart';
+import '../theme/m3e.dart';
+import 'ui_style.dart';
 
 /// Persisted theme-mode preference key: 'theme_mode' = 'light'|'dark'|'system'.
 /// 墨水屏是第四种外观，单独存 [einkModeKey]。
@@ -238,8 +241,13 @@ class AppTheme {
     brightness: Brightness.dark,
   );
 
-  static ColorScheme md3Scheme(Brightness brightness) =>
-      brightness == Brightness.dark ? _darkScheme : _lightScheme;
+  static ColorScheme md3Scheme(Brightness brightness) {
+    // 玻璃风格有自己的、完全独立的语义色板（中性灰底 + 纯白卡 + systemBlue），
+    // 不从品牌色 seed 派生——品牌 seed 的每一档都带粉/珊瑚倾向，整页会
+    // 读成「有颜色的界面」，玻璃折射也就失去质感。见 [GlassPalette]。
+    if (isGlassUi) return GlassPalette.of(brightness);
+    return brightness == Brightness.dark ? _darkScheme : _lightScheme;
+  }
 
   /// OLED 纯黑是显式的省电 / 可访问性变体，不属于标准 MD3 外观：
   /// 它把 surface 层级压成纯黑并保留一圈发丝描边，否则黑底黑卡无法分辨。
@@ -261,17 +269,29 @@ class AppTheme {
     bool einkMode = false,
     bool oledMode = false,
   }) {
-    if (einkMode) return _createEinkTheme();
+    if (einkMode) return withM3ETheme(_createEinkTheme());
+    // 玻璃风格是**另一套完整主题**，不是 MD3 换了控件：色板、字阶、圆角、
+    // 组件默认值全部按 iOS 语义重写。这里必须整体替换，否则页面里那些
+    // 直接读 Theme 的组件（Card / ListTile / Dialog / Divider / Sheet）
+    // 会继续沿用品牌 pink 的 tonal 值，玻璃下面透出一片粉底。
+    if (isGlassUi) {
+      final glass = buildGlassTheme(brightness, oledMode: oledMode);
+      return withM3ETheme(glass);
+    }
     final isDark = brightness == Brightness.dark;
     // OLED 纯黑只在深色下成立；浅色模式忽略该开关。
     final oled = oledMode && isDark;
     final scheme = oled ? _oledScheme() : md3Scheme(brightness);
+    // M3E 官方 token：形状/间距/动效统一从 Extension 取，避免散落魔法数。
+    final m3e = M3ETheme.defaults(scheme);
 
     // 不覆盖 pageTransitionsTheme、textTheme、splashFactory、visualDensity：
     // Flutter 在 useMaterial3 下给的就是官方默认值（Zoom/FadeForwards 转场、
     // Typography.material2021、InkSparkle、standard density）。自己抄一遍
     // 数值反而容易与 SDK 版本漂移。
-    return ThemeData(
+    // 官方 M3E token（color/typography/shape/spacing/motion）通过
+    // withM3ETheme 作为 ThemeExtension 注入，保留下面全部 M3 组件主题。
+    final base = ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
       scaffoldBackgroundColor: oled ? Colors.black : scheme.surface,
@@ -290,8 +310,9 @@ class AppTheme {
         surfaceTintColor: scheme.surfaceTint,
         elevation: Md3Elevation.level1,
         margin: EdgeInsets.zero,
+        // M3 Expressive：卡片使用 round.md（28dp）大圆角。
         shape: RoundedRectangleBorder(
-          borderRadius: Md3Shape.mediumRadius,
+          borderRadius: m3e.shapes.round.md,
           side: oled
               ? const BorderSide(color: Color(0xFF2E2E34), width: 0.8)
               : BorderSide.none,
@@ -406,9 +427,8 @@ class AppTheme {
         elevation: Md3Elevation.level3,
         focusElevation: Md3Elevation.level3,
         hoverElevation: Md3Elevation.level4,
-        shape: const RoundedRectangleBorder(
-          borderRadius: Md3Shape.largeRadius,
-        ),
+        // M3 Expressive：FAB 用 round.lg 大圆角（比 M3 的 16dp 更圆润）。
+        shape: RoundedRectangleBorder(borderRadius: m3e.shapes.round.lg),
         sizeConstraints: const BoxConstraints.tightFor(
           width: Md3Dimens.fabSize,
           height: Md3Dimens.fabSize,
@@ -442,8 +462,9 @@ class AppTheme {
         selectedColor: scheme.secondaryContainer,
         disabledColor: scheme.surfaceContainerLow,
         side: BorderSide(color: scheme.outlineVariant),
+        // M3 Expressive：chip 使用 round.xs（胶囊），更贴合表现力形状语言。
         shape: const RoundedRectangleBorder(
-          borderRadius: Md3Shape.smallRadius,
+          borderRadius: BorderRadius.all(Radius.circular(Md3Shape.full)),
         ),
         labelStyle: TextStyle(color: scheme.onSurface),
         secondaryLabelStyle: TextStyle(color: scheme.onSecondaryContainer),
@@ -456,5 +477,9 @@ class AppTheme {
         ),
       ),
     );
+    // 注入 Material 3 Expressive 官方 token（ThemeExtension），
+    // 业务代码可用 Theme.of(context).m3e 读取 M3E 的 color/type/shape/
+    // spacing/motion；MD3 控件的既有外观保持不变。
+    return withM3ETheme(base);
   }
 }

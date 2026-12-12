@@ -8,13 +8,16 @@ import '../models/author_profile.dart';
 import '../models/media_item.dart';
 import '../services/api_client.dart';
 import '../services/poster_cache.dart';
+import '../services/ui_style.dart';
 import '../services/user_facing_error.dart';
+import '../theme/glass_theme.dart';
 import '../theme/md3.dart';
 import '../widgets/detail/detail_archive.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/home/home_media_card.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'detail_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Loads an author profile. Injectable so the page can be tested offline.
 typedef AuthorLoader = Future<AuthorProfile> Function(String authorId);
@@ -132,7 +135,7 @@ class _AuthorPageState extends State<AuthorPage> {
           icon: CupertinoIcons.person_crop_circle,
           title: '作者信息不可用',
           message: error,
-          secondaryAction: TextButton(
+          secondaryAction: AdaptiveButton.text(
             key: const Key('author_retry'),
             onPressed: _load,
             child: const AppText('重试'),
@@ -260,10 +263,14 @@ class _AuthorPageState extends State<AuthorPage> {
                     const SizedBox(height: 6),
                     AppText(
                       facts.join(' · '),
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12.5,
-                      ),
+                      style: isGlassUi
+                          ? GlassType.footnote.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            )
+                          : TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 12.5,
+                            ),
                     ),
                   ],
                 ],
@@ -276,11 +283,16 @@ class _AuthorPageState extends State<AuthorPage> {
           AppText(
             profile.description,
             key: const Key('author_description'),
-            style: TextStyle(
-              color: scheme.onSurface,
-              fontSize: 13.5,
-              height: 1.7,
-            ),
+            style: isGlassUi
+                ? GlassType.subhead.copyWith(
+                    color: scheme.onSurface,
+                    height: 1.55,
+                  )
+                : TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 13.5,
+                    height: 1.7,
+                  ),
           ),
         ],
       ],
@@ -297,7 +309,78 @@ class _AuthorPageState extends State<AuthorPage> {
     final scheme = theme.colorScheme;
     final item = _asItem(work);
     final meta = work.metaLabel;
-    return ListTile(
+    if (isGlassUi) {
+      // iOS 行：封面 52×72、15.5pt 标题、12.5pt 元信息、右 chevron，
+      // 发丝线缩进到文字左缘。不再有文件编号（ArchiveCode 已在玻璃下隐藏）。
+      return GestureDetector(
+        key: ValueKey('author_work_${work.id}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _openWork(work),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+                width: 0.5,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: SizedBox(
+                  width: 52,
+                  height: 72,
+                  child: work.cover.isEmpty
+                      ? ColoredBox(color: scheme.surfaceContainerHighest)
+                      : StoryCover(item: item, cacheWidth: 156),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      work.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassType.subhead.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w500,
+                        color: scheme.onSurface,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GlassType.caption.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: 14,
+                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return AdaptiveListTile(
       key: ValueKey('author_work_${work.id}'),
       onTap: () => _openWork(work),
       contentPadding: const EdgeInsets.symmetric(vertical: 8),
@@ -375,7 +458,7 @@ class _LevelChip extends StatelessWidget {
     final palette = HomePalette.of(context);
     final scheme = Theme.of(context).colorScheme;
     final color = palette.eink ? palette.ink : scheme.onPrimaryContainer;
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         // 墨水屏退化为白底 + 黑描边，标准外观走官方 primaryContainer。

@@ -12,6 +12,7 @@ import '../../services/reader_tap_zones.dart';
 import '../../theme/md3.dart';
 import '../wenku/wenku_ui.dart';
 import 'reader_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 点击区域设置编辑器：全屏半透明弹窗里的 3x3 九宫格，布局参考 Legado 的
 /// “点击区域设置”（每格显示当前动作，点格换动作），实现为 fqapp 自己的代码。
@@ -22,7 +23,7 @@ Future<List<ReaderTapZoneAction>?> showReaderTapZoneEditor({
   required List<ReaderTapZoneAction> initialZones,
   ReaderThemePreset preset = ReaderThemePreset.light,
 }) {
-  return showDialog<List<ReaderTapZoneAction>>(
+  return adaptiveShowDialog<List<ReaderTapZoneAction>>(
     context: context,
     barrierColor: Colors.black54,
     barrierDismissible: true,
@@ -77,9 +78,9 @@ class _ReaderTapZoneEditorState extends State<_ReaderTapZoneEditor> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const ListTile(title: Text('选择动作'), enabled: false),
+                    const AdaptiveListTile(title: Text('选择动作'), enabled: false),
                     for (final action in ReaderTapZoneAction.values)
-                      ListTile(
+                      AdaptiveListTile(
                         title: Text(action.label),
                         selected: action == _zones[index],
                         selectedTileColor: scheme.secondaryContainer,
@@ -135,7 +136,7 @@ class _ReaderTapZoneEditorState extends State<_ReaderTapZoneEditor> {
                               ?.copyWith(color: scheme.onSurface),
                         ),
                       ),
-                      IconButton(
+                      AdaptiveIconButton(
                         tooltip: '关闭',
                         icon: const Icon(Icons.close),
                         onPressed: () => Navigator.pop(context),
@@ -178,7 +179,7 @@ class _ReaderTapZoneEditorState extends State<_ReaderTapZoneEditor> {
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
-                    child: FilledButton(
+                    child: AdaptiveButton.filled(
                       onPressed: () => Navigator.pop(
                         context,
                         ensureReaderTapZonesHaveMenu(_zones),
@@ -204,7 +205,7 @@ class _PresetButtons extends StatelessWidget {
 
   Widget _button(String label, List<ReaderTapZoneAction> zones) {
     return Expanded(
-      child: OutlinedButton(
+      child: AdaptiveButton.outlined(
         onPressed: () => onApplyPreset(zones),
         child: Text(label),
       ),

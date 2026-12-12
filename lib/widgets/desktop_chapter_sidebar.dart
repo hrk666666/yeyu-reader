@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/media_item.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class DesktopChapterSidebar extends StatefulWidget {
   const DesktopChapterSidebar({
@@ -35,7 +36,7 @@ class _DesktopChapterSidebarState extends State<DesktopChapterSidebar> {
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: TextField(
+              child: AdaptiveTextField(
                 decoration: const InputDecoration(
                   hintText: '搜索目录',
                   prefixIcon: Icon(Icons.search),
@@ -53,7 +54,7 @@ class _DesktopChapterSidebarState extends State<DesktopChapterSidebar> {
                 itemCount: indices.length,
                 itemBuilder: (context, index) {
                   final i = indices[index];
-                  return ListTile(
+                  return AdaptiveListTile(
                     dense: true,
                     selected: i == widget.currentIndex,
                     selectedTileColor: Theme.of(

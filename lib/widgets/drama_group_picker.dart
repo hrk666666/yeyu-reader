@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../theme/md3.dart';
 import 'home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 离线缓存面板里的「分段选择器」。
 ///
@@ -66,7 +67,7 @@ class DramaGroupPicker extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 2, 8, 0),
       child: Row(
         children: [
-          IconButton(
+          AdaptiveIconButton(
             key: const ValueKey('download-group-prev'),
             tooltip: '上一段',
             onPressed: group > 0 ? () => onSelected(group - 1) : null,
@@ -97,7 +98,7 @@ class DramaGroupPicker extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
+          AdaptiveIconButton(
             key: const ValueKey('download-group-next'),
             tooltip: '下一段',
             onPressed: group < groupCount - 1

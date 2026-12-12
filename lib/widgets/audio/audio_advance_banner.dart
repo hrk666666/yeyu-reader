@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../services/audio_page_theme.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 章末连播倒计时条。
 ///
@@ -52,7 +53,7 @@ class AudioAdvanceBanner extends StatelessWidget {
               Semantics(
                 label: '取消自动播放下一集',
                 button: true,
-                child: TextButton(
+                child: AdaptiveButton.text(
                   key: const Key('audio_advance_cancel'),
                   onPressed: onCancel,
                   style: TextButton.styleFrom(

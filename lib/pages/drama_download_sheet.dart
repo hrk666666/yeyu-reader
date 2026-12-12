@@ -14,6 +14,7 @@ import '../services/connectivity_status.dart';
 import '../widgets/home/home_chip.dart';
 import '../widgets/home/home_design.dart';
 import 'cached_dramas_page.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 /// 选集下载弹窗（官方 `lm3.q0`/ShortSeriesDownloadDialog 形态）：30 集一组
 /// 的区间 tab + 集数网格复选 + 全选 + 下载按钮；已缓存集置灰打勾，任务
@@ -64,7 +65,7 @@ class DramaDownloadSheet extends StatefulWidget {
     List<EpisodeVariant> qualities = const [],
     DramaDownloader? downloader,
     DramaDownloadStore? store,
-  }) => showModalBottomSheet<void>(
+  }) => md3ShowModalSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -197,17 +198,17 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
     final connectivity =
         await (widget.connectivityProbe?.call() ?? currentConnectivity());
     if (connectivity.metered && mounted) {
-      final proceed = await showDialog<bool>(
+      final proceed = await adaptiveShowDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('流量提醒'),
           content: const Text('当前非 WI-FI 环境，下载将消耗移动流量，是否继续？'),
           actions: [
-            TextButton(
+            AdaptiveButton.text(
               onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('取消'),
             ),
-            TextButton(
+            AdaptiveButton.text(
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('继续'),
             ),
@@ -267,7 +268,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
             ),
           ),
         ),
-        TextButton(
+        AdaptiveButton.text(
           key: const ValueKey('download-open-management'),
           onPressed: () => Navigator.push(
             context,
@@ -342,7 +343,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Row(
                 children: [
-                  TextButton(
+                  AdaptiveButton.text(
                     key: const ValueKey('download-select-all'),
                     onPressed: pendingCount == 0
                         ? null
@@ -367,7 +368,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
                     ),
                   ),
                   const Spacer(),
-                  FilledButton(
+                  AdaptiveButton.filled(
                     key: const ValueKey('download-confirm'),
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.scheme.primary,
@@ -534,7 +535,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
                   },
                 ),
               ),
-          Switch(
+          AdaptiveSwitch(
             key: const ValueKey('download-auto-cache-switch'),
             value: enabled,
             onChanged: (value) async {
@@ -639,7 +640,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
   }) => GestureDetector(
     key: key,
     onTap: onTap,
-    child: Container(
+    child: AdaptiveContainer(
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: background,

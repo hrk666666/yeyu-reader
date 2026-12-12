@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'player_side_panel.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 官方 `danmaku_config` 五项设置的本地镜像。
 class DanmakuSettings {
@@ -174,7 +175,7 @@ class _PlayletDanmakuSettingsPanelState
               height: 20,
               width: double.infinity,
               child: Center(
-                child: Container(
+                child: AdaptiveContainer(
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
@@ -323,7 +324,7 @@ class _PlayletDanmakuSettingsPanelState
       children: [
         SizedBox(width: 76, child: Text(label, style: _labelStyle)),
         Expanded(
-          child: Slider(
+          child: AdaptiveSlider(
             value: value.clamp(0, max),
             max: max,
             divisions: divisions,

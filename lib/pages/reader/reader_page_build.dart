@@ -96,7 +96,7 @@ extension _ReaderPageBuild on _ReaderPageState {
         ),
         child: Theme(
           data: preset.theme(Theme.of(context)),
-          child: Scaffold(
+          child: AdaptiveScaffold(
             // 正文纸张色 / 纯黑 OLED 沉浸：阅读器语义色，不交 app theme。
             backgroundColor: preset.backgroundColor,
             body: Stack(
@@ -273,7 +273,7 @@ extension _ReaderPageBuild on _ReaderPageState {
     key: const ValueKey('reader-toolbar'),
     color: preset.panelColor,
     elevation: 0,
-    child: DecoratedBox(
+    child: AdaptiveDecoratedBox(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: preset.borderColor)),
       ),
@@ -287,7 +287,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                 width: 46,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: IconButton(
+                  child: AdaptiveIconButton(
                     key: const ValueKey('reader-back-entry'),
                     tooltip: '返回书籍',
                     icon: const Icon(CupertinoIcons.back),
@@ -319,7 +319,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                   _error == null &&
                   _ideas.total > 0 &&
                   _chapterEndParagraph() != null)
-                IconButton(
+                AdaptiveIconButton(
                   key: const ValueKey('reader-toolbar-chapter-comments'),
                   tooltip: '本章评论',
                   icon: const Icon(CupertinoIcons.chat_bubble),
@@ -331,7 +331,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                 valueListenable: ShelfStore.instance.listenable,
                 builder: (context, _, _) {
                   final inShelfNow = inShelf(_shelfEntry);
-                  return IconButton(
+                  return AdaptiveIconButton(
                     key: const ValueKey('reader-shelf-button'),
                     tooltip: inShelfNow ? '已在书架' : '加入书架',
                     icon: Icon(
@@ -344,7 +344,7 @@ extension _ReaderPageBuild on _ReaderPageState {
                   );
                 },
               ),
-              IconButton(
+              AdaptiveIconButton(
                 key: const ValueKey('reader-collapse-menu'),
                 tooltip: '收起阅读菜单',
                 icon: const Icon(CupertinoIcons.chevron_up),
@@ -401,7 +401,7 @@ extension _ReaderPageBuild on _ReaderPageState {
             ),
           ),
           const SizedBox(height: 12),
-          OutlinedButton(
+          AdaptiveButton.outlined(
             onPressed: () => _load(startAtEnd: _requestedStartAtEnd),
             child: const Text('重试'),
           ),
@@ -411,10 +411,10 @@ extension _ReaderPageBuild on _ReaderPageState {
             spacing: 12,
             children: [
               if (_index > 0)
-                TextButton(onPressed: _prev, child: const Text('上一章')),
-              TextButton(onPressed: _showDirectory, child: const Text('目录')),
+                AdaptiveButton.text(onPressed: _prev, child: const Text('上一章')),
+              AdaptiveButton.text(onPressed: _showDirectory, child: const Text('目录')),
               if (_index < widget.chapters.length - 1)
-                TextButton(onPressed: _next, child: const Text('下一章')),
+                AdaptiveButton.text(onPressed: _next, child: const Text('下一章')),
             ],
           ),
         ],

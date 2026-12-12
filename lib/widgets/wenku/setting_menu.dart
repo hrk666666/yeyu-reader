@@ -22,6 +22,8 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
+import '../apple/apple_ui.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';
 import 'wenku_glass.dart';
@@ -99,6 +101,31 @@ class _GlassSettingMenuState<T> extends State<GlassSettingMenu<T>> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (isGlassUi) {
+      // 玻璃版：行内不再嵌一块玻璃选择器（HIG 禁止内容层用玻璃），
+      // 改成原生形态——左侧彩色图标砖 + 标题，右侧当前值 + chevron，
+      // 点行弹出玻璃菜单。
+      return AppleRow(
+        title: widget.label,
+        leading: AppleIconBadge(
+          icon: widget.icon,
+          color: glassIconColor(widget.label),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppleValue(widget.valueLabel ?? widget.options[widget.value] ?? ''),
+            const SizedBox(width: 4),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.55),
+            ),
+          ],
+        ),
+        onTap: _saving ? null : _open,
+      );
+    }
     final label = ArchivePart(
       start: .18,
       end: .84,

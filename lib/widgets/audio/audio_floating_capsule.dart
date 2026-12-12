@@ -178,9 +178,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
   void _toast(String message) {
     final context = widget.navigatorKey.currentContext;
     if (context == null) return;
-    ScaffoldMessenger.maybeOf(
-      context,
-    )?.showSnackBar(SnackBar(content: Text(message)));
+    adaptiveShowSnackBar(context, SnackBar(content: Text(message)));
   }
 
   Future<void> _showReaderVoices(BuildContext context, String bookId) async {
@@ -247,7 +245,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
             builder: (tileContext) {
               final palette = HomePalette.of(tileContext);
               final smart = engine == ListenEngine.smart;
-              return ListTile(
+              return AdaptiveListTile(
                 key: ValueKey('listen-engine-${engine.name}'),
                 leading: Icon(
                   smart ? LucideIcons.headphones : LucideIcons.mic,
@@ -306,7 +304,14 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
   }) {
     final routes = _routes;
     if (routes == null) return const SizedBox.shrink();
-    return ListenableBuilder(
+    // 胶囊挂在 Navigator 的 Overlay 里，脱离了 AdaptiveScaffold 为 body 包裹的
+    // 透明 Material；而胶囊内的关闭/播放按钮用裸 InkWell，玻璃风格（GlassScaffold
+    // 非 Material widget）下会因找不到 Material 祖先而抛 ErrorWidget（底部红黄斜纹块）。
+    // 这里统一包一层透明 Material：不绘制颜色、不影响玻璃折射与 z-order，
+    // 但为所有分支（含 reader menu）的 InkWell 提供必需的祖先。
+    return Material(
+      type: MaterialType.transparency,
+      child: ListenableBuilder(
       listenable: Listenable.merge([routes, _tick]),
       builder: (context, _) {
         final session = _session;
@@ -420,6 +425,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
           ),
         );
       },
+      ),
     );
   }
 }

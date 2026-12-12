@@ -6,6 +6,7 @@ import '../../models/book_detail.dart';
 import '../../services/poster_cache.dart';
 import '../home/home_shelf.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 export 'detail_comment_tile.dart' show DetailCommentTile, ReviewReplyLoader;
 
@@ -81,7 +82,7 @@ class DetailReviews extends StatelessWidget {
                   ),
                 )
               else
-                TextButton(
+                AdaptiveButton.text(
                   key: const Key('detail_reviews_more'),
                   onPressed: action,
                   child: loadingMore
@@ -101,7 +102,7 @@ class DetailReviews extends StatelessWidget {
               children: [
                 for (var i = 0; i < displayed.length; i++) ...[
                   if (i > 0)
-                    Divider(
+                    AdaptiveDivider(
                       height: 1,
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),

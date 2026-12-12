@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:fqapp/theme/md3.dart';
 
 /// Pulls the openable page out of an upstream app link.
 ///
@@ -53,8 +54,6 @@ Future<void> openAppLink(BuildContext context, String raw) async {
     }
   }
   if (!launched && context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('无法打开链接')));
+    adaptiveShowSnackBar(context, const SnackBar(content: Text('无法打开链接')));
   }
 }

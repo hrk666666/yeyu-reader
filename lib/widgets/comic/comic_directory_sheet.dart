@@ -7,6 +7,7 @@ import '../../models/media_item.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../home/home_sheet.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 漫画目录弹层：走统一的 [showHomeSheet] / [HomeSheetFrame]。
 ///
@@ -96,7 +97,7 @@ class _ChapterRow extends StatelessWidget {
         onTap: () => Navigator.pop(context, index),
         semanticLabel: selected ? '${chapter.title}，当前章节' : chapter.title,
         borderRadius: Md3Shape.mediumRadius,
-        child: Container(
+        child: AdaptiveContainer(
           key: selected ? const Key('comic-directory-current') : null,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(

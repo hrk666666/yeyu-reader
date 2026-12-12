@@ -16,6 +16,7 @@ import '../wenku/wenku_ui.dart';
 import 'reader_directory_fast_scroll.dart';
 import 'reader_theme.dart';
 import 'settings/reader_settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Searchable chapter directory using the current reading palette.
 class ReaderDirectorySheet extends StatefulWidget {
@@ -186,7 +187,7 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet> {
       scrollKey: const ValueKey('reader-directory-scroll'),
       maxHeightFactor: MediaQuery.viewInsetsOf(context).bottom > 0 ? 1 : .86,
       actions: [
-        IconButton(
+        AdaptiveIconButton(
           key: const ValueKey('reader-catalogue-search-toggle'),
           tooltip: _searchOpen ? '收起搜索' : '搜索目录',
           icon: const Icon(CupertinoIcons.search),
@@ -194,7 +195,7 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet> {
         ),
         Tooltip(
           message: _reversed ? '切换为正序' : '切换为倒序',
-          child: FilterChip(
+          child: AdaptiveFilterChip(
             key: const ValueKey('reader-catalogue-order'),
             label: Text(_reversed ? '倒序' : '正序'),
             selected: _reversed,
@@ -235,7 +236,7 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet> {
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 12, 2),
-                  child: TextButton.icon(
+                  child: AdaptiveButton.icon(
                     onPressed: _locateCurrent,
                     icon: const Icon(CupertinoIcons.location_fill, size: 16),
                     label: const Text(
@@ -283,7 +284,7 @@ class _ReaderDirectorySheetState extends State<ReaderDirectorySheet> {
     final current = index == widget.currentIndex;
     final cached = widget.cachedIds.contains(chapter.itemId);
     final scheme = Theme.of(context).colorScheme;
-    return ListTile(
+    return AdaptiveListTile(
       key: ValueKey('reader-directory-row-$index'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 10),
       minLeadingWidth: 38,

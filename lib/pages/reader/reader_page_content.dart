@@ -34,11 +34,11 @@ extension _ReaderPageContent on _ReaderPageState {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('本章正文已被替换规则清空'),
-            TextButton(
+            AdaptiveButton.text(
               onPressed: _showTextReplacement,
               child: const Text('编辑规则'),
             ),
-            TextButton(
+            AdaptiveButton.text(
               onPressed: () async {
                 try {
                   await _replacementStore.save(
@@ -246,7 +246,7 @@ extension _ReaderPageContent on _ReaderPageState {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: AdaptiveButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
@@ -262,7 +262,7 @@ extension _ReaderPageContent on _ReaderPageState {
                 ),
                 const SizedBox(width: 16),
                 if (_ideas.isNotEmpty)
-                  OutlinedButton.icon(
+                  AdaptiveButton.icon(
                     key: const ValueKey('reader-scroll-chapter-comments'),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -280,7 +280,7 @@ extension _ReaderPageContent on _ReaderPageState {
                   ),
                 if (_ideas.isNotEmpty) const SizedBox(width: 16),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: AdaptiveButton.icon(
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),

@@ -10,6 +10,7 @@ import '../home/home_design.dart';
 import '../home/home_feed_states.dart';
 import '../home/home_stream_footer.dart';
 import 'detail_reviews.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 呼出全部书评全屏/半屏抽屉面板（虚拟化懒加载列表，高帧率无卡顿）。
 Future<void> showDetailReviewsSheet(
@@ -19,7 +20,7 @@ Future<void> showDetailReviewsSheet(
   required BookCommentPage initialComments,
   ReviewReplyLoader? replyLoader,
   Future<BookCommentPage> Function(int offset)? loader,
-}) => showModalBottomSheet<void>(
+}) => md3ShowModalSheet<void>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -169,7 +170,7 @@ class _DetailReviewsSheetState extends State<DetailReviewsSheet> {
                     ],
                   ),
                 ),
-                IconButton(
+                AdaptiveIconButton(
                   tooltip: '关闭',
                   onPressed: () => Navigator.pop(context),
                   icon: Icon(LucideIcons.x, color: palette.muted, size: 20),
@@ -177,7 +178,7 @@ class _DetailReviewsSheetState extends State<DetailReviewsSheet> {
               ],
             ),
           ),
-          Divider(height: 1, color: palette.line),
+          AdaptiveDivider(height: 1, color: palette.line),
           // 虚拟化评论列表
           Expanded(
             child: _comments.isEmpty && !_loading
@@ -195,7 +196,7 @@ class _DetailReviewsSheetState extends State<DetailReviewsSheet> {
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                     itemCount: _comments.length + 1,
                     separatorBuilder: (context, index) =>
-                        Divider(height: 1, color: palette.line),
+                        AdaptiveDivider(height: 1, color: palette.line),
                     itemBuilder: (context, index) {
                       if (index >= _comments.length) return _footer(palette);
                       return DetailCommentTile(

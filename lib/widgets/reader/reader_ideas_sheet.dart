@@ -11,6 +11,7 @@ import '../comment_emoji.dart';
 import '../comment_images.dart';
 import '../home/home_design.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Comments for the paragraph whose bubble was tapped.
 ///
@@ -234,7 +235,7 @@ class _ReaderIdeasSheetState extends State<ReaderIdeasSheet> {
                   alignment: Alignment.centerLeft,
                   child: Padding(
                     padding: const EdgeInsets.only(left: 4),
-                    child: IconButton(
+                    child: AdaptiveIconButton(
                       key: const Key('reader-ideas-close'),
                       tooltip: '收起评论',
                       onPressed: () => Navigator.pop(context),
@@ -268,7 +269,7 @@ class _ReaderIdeasSheetState extends State<ReaderIdeasSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('评论加载失败', style: TextStyle(color: _mutedColor, fontSize: 13)),
-            TextButton(
+            AdaptiveButton.text(
               onPressed: _load,
               child: Text('重试', style: TextStyle(color: _textColor)),
             ),
@@ -331,7 +332,7 @@ class _ReaderIdeasSheetState extends State<ReaderIdeasSheet> {
     }
     if (_moreStatus == _MoreStatus.failed) {
       return Center(
-        child: TextButton(
+        child: AdaptiveButton.text(
           onPressed: () => unawaited(_fetchNextPage()),
           child: Text('加载失败，点击重试', style: TextStyle(color: _textColor)),
         ),
@@ -623,7 +624,7 @@ class _ReplyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (page.isEmpty) return const SizedBox.shrink();
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
       decoration: BoxDecoration(
         color: mutedColor.withValues(alpha: 0.08),

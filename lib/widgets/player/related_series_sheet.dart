@@ -12,6 +12,7 @@ import '../home/home_design.dart';
 import '../home/home_sheet.dart';
 import 'player_side_panel.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 同系列剧的双列区块（官方 `catalogdialog/view/s`，`enableDoubleRow`）。
 ///
@@ -128,7 +129,7 @@ class _RelatedSeriesBlockState extends State<RelatedSeriesBlock> {
               style: TextStyle(color: _mutedColor(palette)),
             ),
             const SizedBox(height: 12),
-            OutlinedButton(
+            AdaptiveButton.outlined(
               onPressed: _load,
               style: OutlinedButton.styleFrom(
                 foregroundColor: dark ? Colors.white : palette.accentText,

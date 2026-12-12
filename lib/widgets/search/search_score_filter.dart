@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// fqapp-only rating filter on the results heading.
 ///
@@ -31,7 +32,7 @@ class SearchScoreFilter extends StatelessWidget {
       label: '评分筛选',
       value: labelFor(value),
       hint: enabled ? '切换为${labelFor(next)}' : null,
-      child: FilterChip(
+      child: AdaptiveFilterChip(
         key: const Key('search-minimum-score'),
         label: Text(labelFor(value)),
         selected: value > 0,

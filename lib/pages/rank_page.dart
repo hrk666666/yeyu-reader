@@ -17,6 +17,10 @@ import '../widgets/home/home_stream_footer.dart';
 import '../widgets/rank/rank_state_view.dart';
 import '../widgets/rank/rank_tabs.dart';
 import 'detail_page.dart';
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 
 /// Loads the rank catalogue.
 typedef RankCatalogLoader = Future<RankCatalog> Function();
@@ -247,9 +251,10 @@ class _RankPageState extends State<RankPage> {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return Scaffold(
+    if (isGlassUi) return _glassPage(context);
+    return AdaptiveScaffold(
       backgroundColor: palette.canvas,
-      appBar: AppBar(
+      appBar: AdaptiveAppBar(
         // scrollUnder 行为（surfaceTint + scrolledUnderElevation）由官方
         // AppBarTheme 提供，见 AppTheme.createTheme。
         backgroundColor: palette.canvas,
@@ -383,6 +388,197 @@ class _RankPageState extends State<RankPage> {
   void _openEntry(RankEntry entry) {
     if (entry.id.isEmpty) return;
     openBookDetail(context, entry.toMediaItem());
+  }
+
+  // ---------------------------------------------------------------------------
+  // 玻璃版
+  // ---------------------------------------------------------------------------
+
+  /// iOS 结构重写。
+  ///
+  /// MD3 版是「居中工具条标题 + 下划线 TabBar + 蓝色实心分类 chip + 无分隔
+  /// 线的直排列表」：蓝 chip 与下划线都不属于 iOS 控件语汇。玻璃版改为
+  /// 「大标题 + 玻璃分段控件（榜单）+ 白胶囊分类行 + 带发丝线的排名列表」，
+  /// 名次数字前三名用强调色，其余用次级灰——与 App Store 排行榜一致。
+  Widget _glassPage(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final showCategories =
+        _catalog.categories.isNotEmpty && !(_rank?.isDrama ?? false);
+    return ApplePage(
+      title: '排行榜',
+      showBack: true,
+      pinnedHeader: _catalog.tabs.isEmpty && !showCategories
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_catalog.tabs.isNotEmpty)
+                  RankBoardTabs(
+                    tabs: _catalog.tabs,
+                    selectedIndex: _rankIndex,
+                    onSelect: _selectRank,
+                  ),
+                if (showCategories) _glassCategoryPills(scheme),
+              ],
+            ),
+      body: _glassBody(scheme),
+    );
+  }
+
+  Widget _glassCategoryPills(ColorScheme scheme) {
+    return ApplePillTabs(
+      labels: [for (final c in _catalog.categories) c.name],
+      selectedIndex: _categoryIndex,
+      onSelected: _selectCategory,
+      keyBuilder: (i) =>
+          ValueKey('rank_category_glass_${_catalog.categories[i].id}'),
+      height: HomeChip.minTapTarget,
+    );
+  }
+
+  Widget _glassBody(ColorScheme scheme) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_error != null) {
+      return AppleEmptyState(
+        icon: LucideIcons.cloud_off,
+        title: _error!,
+        actions: [
+          AppleButton(label: '重试', onPressed: () => unawaited(_bootstrap())),
+        ],
+      );
+    }
+    if (_empty) {
+      return AppleEmptyState(
+        icon: LucideIcons.trophy,
+        title: '该榜单暂无内容',
+        message: '换个榜单或分类看看',
+        actions: [
+          AppleButton(
+            label: '刷新',
+            onPressed: () => unawaited(_loadFirst(++_generation)),
+          ),
+        ],
+      );
+    }
+    final hasFooter = _loadingMore || _loadMoreError != null || !_page.hasMore;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        final metrics = notification.metrics;
+        if (metrics.axis == Axis.vertical &&
+            metrics.pixels >= metrics.maxScrollExtent - 400) {
+          unawaited(_loadMore());
+        }
+        return false;
+      },
+      child: ListView.separated(
+        key: const Key('rank_list_glass'),
+        padding: EdgeInsets.only(
+          bottom: hasFooter ? 0 : 24 + MediaQuery.paddingOf(context).bottom,
+        ),
+        itemCount: _page.entries.length + (hasFooter ? 1 : 0),
+        separatorBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.only(left: GlassMetrics.pagePadding + 98),
+          child: Container(
+            height: 0.5,
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+          ),
+        ),
+        itemBuilder: (context, index) {
+          if (index >= _page.entries.length) return _footer();
+          return _glassRankRow(_page.entries[index], scheme);
+        },
+      ),
+    );
+  }
+
+  Widget _glassRankRow(RankEntry entry, ColorScheme scheme) {
+    final top = entry.position <= 3;
+    return GestureDetector(
+      key: ValueKey('rank_entry_glass_${entry.id}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openEntry(entry),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(GlassMetrics.pagePadding, 12, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 34,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${entry.position}',
+                  textAlign: TextAlign.left,
+                  style: GlassType.headline.copyWith(
+                    fontSize: 16,
+                    fontWeight: top ? FontWeight.w700 : FontWeight.w500,
+                    color: top ? scheme.primary : scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: SizedBox(
+                width: 52,
+                height: 72,
+                child: StoryCover(
+                  item: entry.toMediaItem(),
+                  cacheWidth: (52 * MediaQuery.devicePixelRatioOf(context))
+                      .ceil(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassType.subhead.copyWith(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w500,
+                      color: scheme.onSurface,
+                      height: 1.3,
+                    ),
+                  ),
+                  if (entry.metaLabel.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      entry.metaLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassType.caption.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  if (entry.abstract.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      entry.abstract,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassType.caption.copyWith(
+                        fontSize: 12.5,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.9),
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

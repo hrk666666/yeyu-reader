@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassSegmentedControl, GlassSegment;
 
 import '../../theme/md3.dart';
+import '../../services/ui_style.dart';
 
 class HomeCategory {
   final String label;
@@ -80,6 +83,34 @@ class _HomeTabBarState extends State<HomeTabBar>
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, style, _) {
+        if (style.isGlass) {
+          // 玻璃风格：分类切换用官方 GlassSegmentedControl，选中滑块是
+          // 折射玻璃（带高光/果冻回弹），比 MD3 的下划线 tab 更有玻璃质感。
+          return Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: HomeTabBar.sidePadding,
+              vertical: 6,
+            ),
+            child: GlassSegmentedControl(
+              segments: [
+                for (final category in widget.categories)
+                  GlassSegment(label: category.label),
+              ],
+              selectedIndex: widget.selectedIndex,
+              onSegmentSelected: widget.onSelect,
+              isScrollable: true,
+            ),
+          );
+        }
+        return _buildMd3TabBar(context);
+      },
+    );
+  }
+
+  Widget _buildMd3TabBar(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return TabBar(

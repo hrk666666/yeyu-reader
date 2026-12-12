@@ -74,7 +74,7 @@ extension _ReaderPageIdeas on _ReaderPageState {
     // read by [_syncSystemBars] when the route change lands.
     _ideasSheetOpen = true;
     try {
-      await showModalBottomSheet<void>(
+      await md3ShowModalSheet<void>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,

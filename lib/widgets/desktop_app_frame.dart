@@ -3,6 +3,7 @@ import '../pages/search_page.dart';
 import '../pages/settings_page.dart';
 import '../services/desktop_platform.dart';
 import '../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 final desktopTab = ValueNotifier<int>(0);
 
@@ -48,7 +49,7 @@ class DesktopAppFrame extends StatelessWidget {
                   trailingAtBottom: true,
                   trailing: Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: IconButton(
+                    child: AdaptiveIconButton(
                       key: const Key('desktop-settings'),
                       tooltip: '设置',
                       icon: const Icon(Icons.settings_outlined),
@@ -106,7 +107,7 @@ class DesktopAppFrame extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    Container(
+                    AdaptiveContainer(
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
@@ -119,7 +120,7 @@ class DesktopAppFrame extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          IconButton(
+                          AdaptiveIconButton(
                             tooltip: '返回',
                             onPressed: () => DesktopPlatform
                                 .navigatorKey
@@ -149,7 +150,7 @@ class DesktopAppFrame extends StatelessWidget {
                                       alignment: Alignment.centerRight,
                                       child: SizedBox(
                                         width: 440,
-                                        child: TextField(
+                                        child: AdaptiveTextField(
                                           key: const Key('desktop-search'),
                                           onSubmitted: _search,
                                           textInputAction:

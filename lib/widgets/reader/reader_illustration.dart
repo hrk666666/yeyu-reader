@@ -6,6 +6,7 @@ import '../../services/audio_floating_routes.dart';
 import '../../services/chapter_text_formatter.dart';
 import '../../services/poster_cache.dart';
 import 'eink_image_provider.dart';
+import '../adaptive/adaptive.dart';
 
 typedef ReaderImageProviderFactory =
     ImageProvider<Object> Function(ChapterImage image);
@@ -117,7 +118,7 @@ class _ReaderIllustrationState extends State<ReaderIllustration> {
       MaterialPageRoute(
         builder: (_) => Scaffold(
           backgroundColor: chrome,
-          appBar: AppBar(
+          appBar: AdaptiveAppBar(
             backgroundColor: chrome,
             foregroundColor: onChrome,
             title: Text('插图', style: TextStyle(color: onChrome)),

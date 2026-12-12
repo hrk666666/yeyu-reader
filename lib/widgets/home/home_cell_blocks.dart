@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-
+import '../../services/ui_style.dart';
 import '../../models/home_cell.dart';
 import '../../models/media_item.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import 'home_archive.dart';
 import 'home_design.dart';
 import 'home_rank_shelf.dart';
@@ -217,6 +218,26 @@ class _BoardNames extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, style, _) {
+        if (style.isGlass) {
+          // 与排行榜页、分类页共用同一套胶囊行：选中是白胶囊而不是
+          // 品牌蓝实心（蓝底 chip 是 MD3 的语言，在玻璃版里最扎眼）。
+          return ApplePillTabs(
+            labels: names,
+            selectedIndex: selectedIndex,
+            onSelected: onSelect,
+            keyPrefix: 'home_rank_board_',
+            padding: const EdgeInsets.symmetric(horizontal: homeGutter),
+          );
+        }
+        return _buildMd3(context);
+      },
+    );
+  }
+
+  Widget _buildMd3(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final palette = HomePalette.of(context);

@@ -7,6 +7,7 @@ import '../../models/playlet_comment.dart';
 import '../../services/api_client.dart';
 import '../home/home_design.dart';
 import 'playlet_discussion_tile.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 typedef PlayletReplyPageLoader =
     Future<CommentReplyPage> Function({
@@ -161,7 +162,7 @@ class _PlayletReplyPanelState extends State<PlayletReplyPanel> {
       children: [
         Row(
           children: [
-            IconButton(
+            AdaptiveIconButton(
               key: const ValueKey('playlet-replies-back'),
               tooltip: '返回剧评',
               onPressed: widget.onBack,
@@ -179,7 +180,7 @@ class _PlayletReplyPanelState extends State<PlayletReplyPanel> {
               ),
             ),
             if (!widget.embedded)
-              IconButton(
+              AdaptiveIconButton(
                 tooltip: '关闭',
                 key: const ValueKey('playlet-replies-close'),
                 onPressed: () => Navigator.pop(context),
@@ -187,7 +188,7 @@ class _PlayletReplyPanelState extends State<PlayletReplyPanel> {
               ),
           ],
         ),
-        const Divider(height: 1),
+        const AdaptiveDivider(height: 1),
         Expanded(
           child: ListView.builder(
             key: const ValueKey('playlet-reply-list'),
@@ -207,7 +208,7 @@ class _PlayletReplyPanelState extends State<PlayletReplyPanel> {
                       published: parent.relativeTime(),
                       diggCount: parent.diggCount,
                     ),
-                    Divider(
+                    AdaptiveDivider(
                       height: 16,
                       thickness: 6,
                       color: palette.dark
@@ -247,13 +248,13 @@ class _PlayletReplyPanelState extends State<PlayletReplyPanel> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : _error != null
-          ? TextButton(
+          ? AdaptiveButton.text(
               key: const ValueKey('playlet-replies-retry'),
               onPressed: () => unawaited(_load()),
               child: const Text('回复加载失败，点击重试'),
             )
           : _hasMore
-          ? TextButton(
+          ? AdaptiveButton.text(
               key: const ValueKey('playlet-replies-more'),
               onPressed: () => unawaited(_load()),
               child: const Text('加载更多回复'),

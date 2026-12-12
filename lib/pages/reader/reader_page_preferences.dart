@@ -191,9 +191,7 @@ extension _ReaderPagePreferences on _ReaderPageState {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    adaptiveShowSnackBar(context, SnackBar(content: Text(message)));
   }
 
   void _changeBrightness(double value, {bool followSystem = false}) {

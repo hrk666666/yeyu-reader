@@ -1,3 +1,4 @@
+import '../../services/ui_style.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -17,6 +18,7 @@ import 'home_archive.dart';
 import 'home_design.dart';
 import 'home_media_card.dart';
 import 'home_rank_scroll_physics.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 // 排行榜的立体书架。
 //
@@ -861,7 +863,13 @@ class _Pager extends StatelessWidget {
           children: [
             Expanded(
               child: HomeCode(
-                readLabel.isEmpty ? 'NO.$serial' : 'NO.$serial / $readLabel',
+                // 玻璃版不再印文件式编号：iOS 的信息条只有「多少人在读」
+                // 这类事实，「NO.001」是档案排版的语言。
+                isGlassUi
+                    ? readLabel
+                    : (readLabel.isEmpty
+                          ? 'NO.$serial'
+                          : 'NO.$serial / $readLabel'),
               ),
             ),
             const SizedBox(width: 8),
@@ -901,7 +909,7 @@ class _Pager extends StatelessWidget {
     required VoidCallback? onTap,
     required HomePalette palette,
   }) {
-    return IconButton(
+    return AdaptiveIconButton(
       key: key,
       onPressed: onTap,
       tooltip: label,

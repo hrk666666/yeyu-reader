@@ -20,6 +20,7 @@ import '../services/drama_downloader.dart';
 import '../widgets/cache/cached_drama_widgets.dart';
 import '../widgets/settings/settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 enum _CacheAction { pause, resume, clear }
 
@@ -207,7 +208,7 @@ class _CachedDramasPageState extends State<CachedDramasPage> {
           FeatureError(error),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(onPressed: _reload, child: const AppText('重试')),
+            child: AdaptiveButton.text(onPressed: _reload, child: const AppText('重试')),
           ),
         ],
       );

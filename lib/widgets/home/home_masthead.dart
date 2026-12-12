@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import 'home_archive.dart';
 import 'home_design.dart';
 
@@ -27,6 +29,31 @@ class HomeMasthead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
+    if (isGlassUi) {
+      // 玻璃版：iOS 大标题「页屿」+ 右侧圆形玻璃按钮，不再有档案编号
+      // （`YEYU READER / STORY ARCHIVE` 是 MD3 外观的装饰行）。
+      return AppleLargeTitle(
+        title: brand,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppleGlassIconButton(
+              icon: Icons.search,
+              onPressed: onSearch,
+              tooltip: '搜索',
+            ),
+            if (onCategory != null) ...[
+              const SizedBox(width: 8),
+              AppleGlassIconButton(
+                icon: Icons.grid_view_rounded,
+                onPressed: onCategory!,
+                tooltip: '分类',
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Row(

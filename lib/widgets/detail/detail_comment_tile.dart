@@ -11,6 +11,7 @@ import '../../theme/md3.dart';
 import '../comment_images.dart';
 import '../home/home_design.dart';
 import 'detail_sections.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Loads the replies to one review.
 ///
@@ -82,7 +83,7 @@ class _DetailCommentTileState extends State<DetailCommentTile> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ListTile(
+          AdaptiveListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
             visualDensity: VisualDensity.compact,
@@ -276,7 +277,7 @@ class _ReplyList extends StatelessWidget {
         ),
       );
     }
-    return Container(
+    return AdaptiveContainer(
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
       decoration: BoxDecoration(

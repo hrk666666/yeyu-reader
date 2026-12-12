@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 播放页那颗「全屏观看 / 退出全屏」胶囊。
 ///
@@ -25,7 +26,7 @@ class PlayletFullscreenPill extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonal(
+  Widget build(BuildContext context) => AdaptiveButton.tonal(
     key: const ValueKey('player-fullscreen-pill'),
     onPressed: onTap,
     style: FilledButton.styleFrom(

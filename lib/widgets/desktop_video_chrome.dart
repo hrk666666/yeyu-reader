@@ -9,6 +9,8 @@ import '../services/desktop_platform.dart';
 import 'video_player_chrome.dart';
 import 'player/playlet_danmaku_layer.dart';
 import 'player/playlet_danmaku_settings.dart';
+import 'package:fqapp/theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class DesktopVideoChrome extends StatefulWidget {
   const DesktopVideoChrome({
@@ -422,7 +424,7 @@ class _DesktopVideoChromeState extends State<DesktopVideoChrome> {
   Future<void> _showCatalog() {
     // 弹窗打开后把网格定位到当前集（帧后执行，等网格挂载）。
     _scrollCatalogTo(c.currentIndex, animate: false);
-    return showDialog<void>(
+    return adaptiveShowDialog<void>(
       context: context,
       builder: (context) => Theme(
         // 与全 App 共用同一份官方 MD3 深色主题，不再另造一套局部色板。
@@ -513,7 +515,7 @@ class _DesktopVideoChromeState extends State<DesktopVideoChrome> {
                     duration: const Duration(milliseconds: 150),
                     child: IgnorePointer(
                       ignoring: !_visible && c.playing,
-                      child: DecoratedBox(
+                      child: AdaptiveDecoratedBox(
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
@@ -625,7 +627,7 @@ class _DesktopVideoChromeState extends State<DesktopVideoChrome> {
                                     if (c.onDanmakuSettingsChanged != null)
                                       IconButton(
                                         tooltip: '弹幕设置',
-                                        onPressed: () => showDialog<void>(
+                                        onPressed: () => adaptiveShowDialog<void>(
                                           context: context,
                                           builder: (_) => Dialog(
                                             child: SizedBox(

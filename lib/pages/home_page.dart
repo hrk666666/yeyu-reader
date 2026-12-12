@@ -32,6 +32,8 @@ import 'detail_page.dart';
 import 'rank_page.dart';
 import 'search_page.dart';
 import 'home_provider.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../widgets/adaptive/adaptive_progressive_blur.dart';
 
 /// 书城首页：以书为主的书架。
 ///
@@ -249,7 +251,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final palette = HomePalette.of(context);
     final categories = _categoriesOf(state);
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    return Scaffold(
+    return AdaptiveScaffold(
       backgroundColor: palette.canvas,
       body: Align(
         alignment: Alignment.topCenter,
@@ -289,30 +291,48 @@ class _HomePageState extends ConsumerState<HomePage> {
                         gridWidth,
                         textScale,
                       );
-                      return ClipRect(
-                        child: TabSwipeArea(
-                          index: state.tabIndex,
-                          count: categories.length,
-                          onSelect: _selectTab,
-                          previewBuilder: (target) =>
-                              _buildTabPreview(target, palette.canvas),
-                          child: RefreshIndicator(
-                            color: Theme.of(context).colorScheme.primary,
-                            backgroundColor: palette.surface,
-                            onRefresh: _refresh,
-                            child: CustomScrollView(
-                              key: const Key('home_feed'),
-                              controller: _scroll,
-                              // 平台默认物理 + 始终可滚（短内容也能下拉刷新）。
-                              physics: ScrollConfiguration.of(context)
-                                  .getScrollPhysics(context)
-                                  .applyTo(
-                                    const AlwaysScrollableScrollPhysics(),
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            child: ClipRect(
+                              child: TabSwipeArea(
+                                index: state.tabIndex,
+                                count: categories.length,
+                                onSelect: _selectTab,
+                                previewBuilder: (target) =>
+                                    _buildTabPreview(target, palette.canvas),
+                                child: RefreshIndicator(
+                                  color: Theme.of(context).colorScheme.primary,
+                                  backgroundColor: palette.surface,
+                                  onRefresh: _refresh,
+                                  child: CustomScrollView(
+                                    key: const Key('home_feed'),
+                                    controller: _scroll,
+                                    // 平台默认物理 + 始终可滚（短内容也能下拉刷新）。
+                                    physics: ScrollConfiguration.of(context)
+                                        .getScrollPhysics(context)
+                                        .applyTo(
+                                          const AlwaysScrollableScrollPhysics(),
+                                        ),
+                                    slivers: content,
                                   ),
-                              slivers: content,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          // 内容区顶沿的渐进模糊：首页顶栏（大标题 + 频道）是固定
+                          // 的，卡片滚到它下缘时原本是「一刀切断」；铺一条自上而下
+                          // 由强到无的模糊带后，卡片像溶进顶栏，与 iOS 的
+                          // scroll-edge 观感一致。
+                          Positioned.fill(
+                            child: ScrollEdgeBlur(
+                              controller: _scroll,
+                              height: 44,
+                              maxSigma: 16,
+                              falloff: 2.4,
+                            ),
+                          ),
+                        ],
                       );
                     },
                   ),

@@ -237,7 +237,7 @@ abstract final class ReaderAudioBridge {
       Future<void>? selectionTask;
       final narratorIds = {for (final option in narrators) option.id};
       try {
-        await showModalBottomSheet<void>(
+        await md3ShowModalSheet<void>(
           context: context,
           isScrollControlled: true,
           backgroundColor: Colors.transparent,
@@ -321,7 +321,7 @@ abstract final class ReaderAudioBridge {
                                 return;
                               }
                               if (narrator) {
-                                final confirmed = await showDialog<bool>(
+                                final confirmed = await adaptiveShowDialog<bool>(
                                   context: sheetContext,
                                   builder: (dialogContext) => AlertDialog(
                                     title: const Text('切换真人讲书？'),
@@ -330,12 +330,12 @@ abstract final class ReaderAudioBridge {
                                       '可在设置 → 更多设置 → 听书方式中从本页重新开始。',
                                     ),
                                     actions: [
-                                      TextButton(
+                                      AdaptiveButton.text(
                                         onPressed: () =>
                                             Navigator.pop(dialogContext, false),
                                         child: const Text('取消'),
                                       ),
-                                      FilledButton(
+                                      AdaptiveButton.filled(
                                         key: const Key(
                                           'reader-voice-narrator-confirm',
                                         ),

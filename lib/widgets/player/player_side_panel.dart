@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 播放页右侧浮层的统一形态：贴右缘、全高、左圆角 12、200ms 从右滑入、
 /// 0.5 遮罩，宽度约为窗口的三分之一（夹在 240–420dp）。
@@ -92,7 +93,7 @@ class PlayerSidePanelHeader extends StatelessWidget {
         if (onClose != null)
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton(
+            child: AdaptiveIconButton(
               key: const ValueKey('player-side-panel-close'),
               tooltip: '关闭',
               onPressed: onClose,
@@ -274,7 +275,7 @@ class _SidePanelSwitch extends StatelessWidget {
       duration: Md3Motion.short4,
       curve: Md3Motion.standard,
       alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-      child: const DecoratedBox(
+      child: const AdaptiveDecoratedBox(
         decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
         child: SizedBox.square(dimension: 14),
       ),
@@ -293,7 +294,7 @@ class PlayerSidePanelCard extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => AdaptiveContainer(
     decoration: BoxDecoration(
       color: const Color(0x14FFFFFF),
       borderRadius: Md3Shape.mediumRadius,

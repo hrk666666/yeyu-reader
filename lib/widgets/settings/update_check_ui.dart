@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/app_update_service.dart';
 import 'settings_archive_rows.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/theme/md3.dart';
 
 /// 立即检查更新并按需弹窗。设置页「立即检查更新」与关于页「检查更新」共用。
 ///
@@ -28,9 +30,7 @@ Future<void> showUpdateFlow(
 }) async {
   if (!result.ok) {
     if (!autoPrompt) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('更新检查失败：${result.error ?? '未知错误'}')),
-      );
+      adaptiveShowSnackBar(context, SnackBar(content: Text('更新检查失败：${result.error ?? '未知错误'}')),);
     }
     return;
   }
@@ -49,13 +49,11 @@ Future<void> showUpdateFlow(
   if (!context.mounted) return;
   if (!result.hasUpdate) {
     if (!autoPrompt) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+      adaptiveShowSnackBar(context, SnackBar(
           content: Text(
             '已是最新版本（${manifest.latest.versionName}，经 ${result.mirror}）',
           ),
-        ),
-      );
+        ),);
     }
     return;
   }
@@ -91,7 +89,7 @@ Widget _markdownBody(String data, MarkdownStyleSheet style) => MarkdownBody(
 Future<void> _showUpdateDialog(BuildContext context, UpdateCheckResult result) async {
   final info = result.manifest!.latest;
   final mustUpdate = result.mustUpdate;
-  await showDialog<void>(
+  await adaptiveShowDialog<void>(
     context: context,
     barrierDismissible: !mustUpdate,
     builder: (context) => AlertDialog(
@@ -113,11 +111,11 @@ Future<void> _showUpdateDialog(BuildContext context, UpdateCheckResult result) a
       ),
       actions: [
         if (!mustUpdate)
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('稍后'),
           ),
-        FilledButton(
+        AdaptiveButton.filled(
           onPressed: () {
             Navigator.of(context).pop();
             launchUrl(Uri.parse(info.url), mode: LaunchMode.externalApplication);
@@ -132,7 +130,7 @@ Future<void> _showUpdateDialog(BuildContext context, UpdateCheckResult result) a
 /// 信息公告弹窗：固定「公告」头部 + 图标，与「发现新版本」更新弹窗刻意区分，
 /// 避免公告被误当成更新提示。
 Future<void> _showAnnouncement(BuildContext context, Announcement ann) async {
-  await showDialog<void>(
+  await adaptiveShowDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
       icon: const Icon(Icons.campaign_outlined),
@@ -153,14 +151,14 @@ Future<void> _showAnnouncement(BuildContext context, Announcement ann) async {
       ),
       actions: [
         if (ann.url != null && ann.url!.isNotEmpty)
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () {
               Navigator.of(context).pop();
               launchUrl(Uri.parse(ann.url!), mode: LaunchMode.externalApplication);
             },
             child: const Text('查看详情'),
           ),
-        FilledButton.tonal(
+        AdaptiveButton.tonal(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('知道了'),
         ),
@@ -243,7 +241,7 @@ class _UpdateMirrorRowState extends State<UpdateMirrorRow> {
   }
 
   Future<void> _pick(BuildContext context) async {
-    final choice = await showModalBottomSheet<String>(
+    final choice = await md3ShowModalSheet<String>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -254,7 +252,7 @@ class _UpdateMirrorRowState extends State<UpdateMirrorRow> {
               'auto': '自动（并发测速，先回先赢）',
               for (final m in AppUpdateService.mirrors) m.id: m.label,
             }.entries)
-              ListTile(
+              AdaptiveListTile(
                 leading: Icon(
                   _mode == entry.key
                       ? Icons.radio_button_checked

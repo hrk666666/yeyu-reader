@@ -11,6 +11,7 @@ import 'playlet_comment_panel.dart';
 import 'playlet_reply_panel.dart' show PlayletReplyPageLoader;
 import 'story_player_panel.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 分屏轴向的宿主注入点。
 ///
@@ -361,7 +362,7 @@ class _PlayerSplitPanelState extends State<PlayerSplitPanel> {
   }
 
   Widget _coverFallback(HomePalette palette, double width, double height) =>
-      Container(
+      AdaptiveContainer(
         width: width,
         height: height,
         decoration: BoxDecoration(
@@ -372,7 +373,7 @@ class _PlayerSplitPanelState extends State<PlayerSplitPanel> {
       );
 
   Widget _action(String label, VoidCallback? onPressed, HomePalette palette) =>
-      TextButton(
+      AdaptiveButton.text(
         key: ValueKey('player-split-action-$label'),
         onPressed: onPressed,
         style: TextButton.styleFrom(
@@ -423,7 +424,7 @@ class _PlayerSplitPanelState extends State<PlayerSplitPanel> {
       child: InkWell(
         key: ValueKey('player-split-tab-$tab'),
         onTap: () => _selectTab(tab),
-        child: Container(
+        child: AdaptiveContainer(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(

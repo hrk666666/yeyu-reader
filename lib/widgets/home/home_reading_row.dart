@@ -6,6 +6,7 @@ import '../../services/media_history_store.dart';
 import '../../theme/md3.dart';
 import 'home_archive.dart';
 import 'home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 // 「继续阅读」——推荐页顶上的一张档案条，不是卡片。
 //
@@ -106,7 +107,7 @@ class HomeContinueRow extends StatelessWidget {
     final percent = (now.progress * 100).round();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-      child: Container(
+      child: AdaptiveContainer(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainerLow,
           borderRadius: Md3Shape.extraSmallRadius,

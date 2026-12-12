@@ -66,6 +66,7 @@ import 'wenku_glass.dart';
 import 'wenku_loading.dart';
 import 'wenku_reveal.dart';
 import 'wenku_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Scroll position is the single clock for the continuous extraction wave.
 class ArchiveFileCarousel extends StatefulWidget {
@@ -937,7 +938,7 @@ class _ArchiveSelectionMark extends StatelessWidget {
         padding: const EdgeInsets.all(4),
         child: Semantics(
           selected: selected,
-          child: Container(
+          child: AdaptiveContainer(
             width: 20,
             height: 20,
             decoration: BoxDecoration(

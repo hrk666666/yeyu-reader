@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/media_item.dart';
 import 'shelf_store.dart';
+import 'package:fqapp/theme/md3.dart';
 
 /// 「加入书架」的共用动作（issue #103）。
 ///
@@ -15,18 +16,14 @@ bool inShelf(MediaItem item) => ShelfStore.instance.containsItem(item);
 Future<void> toggleShelf(BuildContext context, MediaItem item) async {
   if (!ShelfStore.instance.isReady) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('本地书架暂不可用，请重试')),
-      );
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('本地书架暂不可用，请重试')),);
     }
     return;
   }
   final added = await ShelfStore.instance.toggle(item);
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
+  adaptiveShowSnackBar(context, SnackBar(
       content: Text(added ? '已加入书架' : '已移出书架'),
       duration: const Duration(seconds: 2),
-    ),
-  );
+    ),);
 }

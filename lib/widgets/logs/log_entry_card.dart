@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../services/app_log.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Collapsed summaries keep stack traces from taking over the log list.
 class LogEntryCard extends StatefulWidget {
@@ -125,7 +126,7 @@ class _LogEntryCardState extends State<LogEntryCard> {
                     const SizedBox(height: 8),
                     SelectableText(entry.message, style: messageStyle),
                     const SizedBox(height: 4),
-                    TextButton.icon(
+                    AdaptiveButton.icon(
                       onPressed: widget.onCopy,
                       style: TextButton.styleFrom(
                         foregroundColor: palette.accentText,
@@ -143,7 +144,7 @@ class _LogEntryCardState extends State<LogEntryCard> {
   }
 
   Widget _levelBadge(HomePalette palette, Color color) {
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: palette.eink ? Colors.transparent : color.withValues(alpha: 0.1),

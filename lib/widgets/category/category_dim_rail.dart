@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 左侧维度栏宽度（官方 88dp 定值）。
 const double categoryDimRailWidth = 88;
@@ -40,7 +41,7 @@ class CategoryDimRail extends StatelessWidget {
               key: ValueKey('category_dim_$index'),
               behavior: HitTestBehavior.opaque,
               onTap: () => onSelect(index),
-              child: Container(
+              child: AdaptiveContainer(
                 height: 50,
                 alignment: Alignment.center,
                 decoration: einkSelected ? _einkSelectedBorder : null,

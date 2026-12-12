@@ -5,13 +5,14 @@ import '../../models/media_item.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'detail_chapter_row.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 Future<Chapter?> showDetailDirectory(
   BuildContext context, {
   required List<Chapter> chapters,
   required String chapterUnit,
   int? currentIndex,
-}) => showModalBottomSheet<Chapter>(
+}) => md3ShowModalSheet<Chapter>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
@@ -123,7 +124,7 @@ class _DetailDirectorySheetState extends State<DetailDirectorySheet> {
                                 ?.copyWith(color: palette.ink),
                           ),
                         ),
-                        IconButton(
+                        AdaptiveIconButton(
                           key: const Key('detail_directory_close'),
                           tooltip: '关闭目录',
                           onPressed: () => Navigator.pop(context),
@@ -141,7 +142,7 @@ class _DetailDirectorySheetState extends State<DetailDirectorySheet> {
                       style: TextStyle(color: palette.muted, fontSize: 12),
                     ),
                     const SizedBox(height: 20),
-                    TextField(
+                    AdaptiveTextField(
                       key: const Key('detail_directory_search'),
                       controller: _search,
                       onChanged: (_) => setState(_filter),
@@ -166,7 +167,7 @@ class _DetailDirectorySheetState extends State<DetailDirectorySheet> {
                         ),
                         suffixIcon: _search.text.isEmpty
                             ? null
-                            : IconButton(
+                            : AdaptiveIconButton(
                                 tooltip: '清空搜索',
                                 onPressed: _clearSearch,
                                 icon: Icon(
@@ -201,7 +202,7 @@ class _DetailDirectorySheetState extends State<DetailDirectorySheet> {
                             ),
                           ),
                         ),
-                        TextButton.icon(
+                        AdaptiveButton.icon(
                           key: const Key('detail_directory_sort'),
                           onPressed: () => setState(() {
                             _reversed = !_reversed;
@@ -250,7 +251,7 @@ class _DetailDirectorySheetState extends State<DetailDirectorySheet> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: palette.muted, fontSize: 12),
                       ),
-                      TextButton(
+                      AdaptiveButton.text(
                         onPressed: _clearSearch,
                         style: TextButton.styleFrom(
                           foregroundColor: palette.accentText,

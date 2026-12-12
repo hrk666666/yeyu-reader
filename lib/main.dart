@@ -14,6 +14,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show LiquidGlassWidgets, ProgressiveBlur;
 
 import 'dart:async';
 
@@ -27,6 +29,7 @@ import 'pages/library_page.dart';
 import 'pages/mine_page.dart';
 import 'services/app_log.dart';
 import 'services/app_theme.dart';
+import 'services/ui_style.dart';
 import 'services/audio_download_store.dart';
 import 'services/audio_floating_routes.dart';
 import 'services/drama_cache_preferences.dart';
@@ -54,8 +57,11 @@ import 'services/swipe_guide_store.dart';
 import 'services/third_party_licenses.dart';
 import 'widgets/lazy_indexed_stack.dart';
 import 'widgets/shell_dock.dart';
+import 'widgets/adaptive/adaptive.dart';
 import 'widgets/unsupported_feature_page.dart';
 import 'widgets/home/home_design.dart';
+import 'debug/screenshot_server.dart';
+import 'debug/screenshot_routes.dart';
 
 Future<void> main() async {
   // 绑定初始化与 runApp 必须处在同一个 Zone：此前 `ensureInitialized` 在
@@ -71,7 +77,32 @@ Future<void> main() async {
     } catch (error, stack) {
       AppLog.e('main', '启动装配失败，继续挂载界面', error: error, stack: stack);
     }
-    runApp(const ProviderScope(child: FqApp()));
+    // 第二套液态玻璃 UI 的 shader 预热。失败只退化：默认 MD3 界面完全
+    // 不依赖它，运行期切到玻璃风格时各控件会按需加载 shader（可能首帧
+    // 有一次轻微占位），但绝不让预热失败挡住启动。
+    try {
+      await LiquidGlassWidgets.initialize();
+      // 渐进模糊（顶栏/底栏渐变雾化）在 Impeller 后端走官方 fragment
+      // shader。预编译一次，避免切入玻璃风格时顶栏第一帧还没 shader、
+      // 退化成均匀模糊造成的闪变。失败不影响启动（组件自身会兜底）。
+      await ProgressiveBlur.preload();
+    } catch (error, stack) {
+      AppLog.w('main', '液态玻璃 shader 预热失败，玻璃风格将按需加载',
+          error: error, stack: stack);
+    }
+    // wrap 常驻：它只是插入 adaptive quality / theme scope，对 MD3 控件
+    // 零副作用；brightnessResolver 把 Material 的 ThemeMode 明暗桥接给玻璃
+    // 控件，避免玻璃风格下跟随系统 / 深色模式取色错乱。
+    runApp(
+      LiquidGlassWidgets.wrap(
+        child: const ProviderScope(child: FqApp()),
+        brightnessResolver: Theme.maybeBrightnessOf,
+        adaptiveQuality: true,
+        // Skill §2：尊重系统无障碍设置，Reduce Motion / Reduce Transparency
+        // 时自动降级玻璃材质，避免前庭不适与可读性下降。
+        respectSystemAccessibility: true,
+      ),
+    );
   }, (error, stack) => AppLog.e('zone', '未捕获异步异常', error: error, stack: stack));
 }
 
@@ -222,6 +253,11 @@ Future<void> _initializeLocalData() async {
   themeModeNotifier.value = themeModeFromName(
     savedTheme is String ? savedTheme : null,
   );
+  // 第二套 UI 风格：读不到退化到 MD3（老用户升级后界面零变化）。
+  final savedUiStyle = sp.get(uiStyleKey);
+  uiStyleNotifier.value = uiStyleFromName(
+    savedUiStyle is String ? savedUiStyle : null,
+  );
   // 墨水屏模式与深色模式同为可选偏好：读不到退化为关闭，不拖住启动。
   einkModeNotifier.value = sp.getBool(einkModeKey) ?? false;
   // OLED 纯黑与墨水屏互斥；两个旧值同时为 true 时墨水屏优先。
@@ -255,8 +291,34 @@ class _FqAppState extends State<FqApp> {
       ? DesktopPlatform.navigatorKey
       : GlobalKey<NavigatorState>();
 
+  void _onScreenshotRoute() {
+    final req = screenshotRouteRequest.value;
+    if (req == null) return;
+    final nav = _navigatorKey.currentState;
+    if (nav == null) return;
+    if (req.name == 'back') {
+      if (nav.canPop()) nav.pop();
+    } else {
+      final page = screenshotPageFor(req.name);
+      if (page != null) {
+        nav.push(MaterialPageRoute<void>(builder: (_) => page));
+      }
+    }
+    // 标记已消费（含 id），控制端据此确认指令已执行完毕。
+    lastConsumedRouteId = req.id;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 截图验收：监听控制端的路由请求（仅 debug + YEYU_SCREENSHOT=1 下
+    // 控制端才会启动并写入，发布版该 notifier 始终为 null，零副作用）。
+    screenshotRouteRequest.addListener(_onScreenshotRoute);
+  }
+
   @override
   void dispose() {
+    screenshotRouteRequest.removeListener(_onScreenshotRoute);
     BackendService.instance.cancelStartupTimeout();
     _audioRoutes.dispose();
     super.dispose();
@@ -264,18 +326,23 @@ class _FqAppState extends State<FqApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeModeNotifier,
-      builder: (context, mode, _) {
-        return ValueListenableBuilder<bool>(
-          valueListenable: einkModeNotifier,
-          builder: (context, eink, _) {
+    // 风格切换必须重建 MaterialApp：玻璃版是独立的 ThemeData（中性色板 +
+    // iOS 字阶），只换控件不换主题会留下品牌粉的 tonal 底。
+    return ValueListenableBuilder<UiStyle>(
+      valueListenable: uiStyleNotifier,
+      builder: (context, uiStyle, _) {
+        return ValueListenableBuilder<ThemeMode>(
+          valueListenable: themeModeNotifier,
+          builder: (context, mode, _) {
             return ValueListenableBuilder<bool>(
-              valueListenable: oledModeNotifier,
-              builder: (context, oled, _) {
-                // 墨水屏强制浅色纯黑白：深色反白在墨水屏上残影最重。
-                final effectiveMode = eink ? ThemeMode.light : mode;
-                return MaterialApp(
+              valueListenable: einkModeNotifier,
+              builder: (context, eink, _) {
+                return ValueListenableBuilder<bool>(
+                  valueListenable: oledModeNotifier,
+                  builder: (context, oled, _) {
+                    // 墨水屏强制浅色纯黑白：深色反白在墨水屏上残影最重。
+                    final effectiveMode = eink ? ThemeMode.light : mode;
+                    return MaterialApp(
                   navigatorKey: _navigatorKey,
                   navigatorObservers: [_audioRoutes],
                   builder: (context, child) {
@@ -325,6 +392,8 @@ class _FqAppState extends State<FqApp> {
                     backendStarter: BackendService.instance.start,
                     child: const RootShell(),
                   ),
+                );
+                  },
                 );
               },
             );
@@ -396,7 +465,8 @@ class _AppBootstrapState extends State<AppBootstrap> {
     try {
       await (widget.initializer ?? _initializeLocalData)();
       if (mounted) setState(() => _ready = true);
-    } catch (_) {
+    } catch (error, stack) {
+      debugPrint('[bootstrap] init failed: $error\n$stack');
       // 这里不写日志：启动失败发生在持久化开启之前，而 AppLog 的写入会排到
       // 那条尚未完成的 I/O 之后（test/app_bootstrap_test.dart 的失败路径用例
       // 因此会挂到超时）。失败本身已经由界面的重试入口与 runZonedGuarded 呈现。
@@ -409,7 +479,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
   @override
   Widget build(BuildContext context) {
     if (_ready) return widget.child;
-    return Scaffold(
+    return AdaptiveScaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -430,7 +500,7 @@ class _AppBootstrapState extends State<AppBootstrap> {
                   const SizedBox(height: 8),
                   const Text('请检查设备可用空间后重试。', textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  OutlinedButton(
+                  AdaptiveButton.outlined(
                     onPressed: _initialize,
                     child: const Text('重试'),
                   ),
@@ -462,6 +532,9 @@ class _RootShellState extends State<RootShell> {
 
   /// 启动更新检查调度器（可取消的延时定时器，dispose 时取消）。
   final AppUpdateScheduler _updateScheduler = AppUpdateScheduler();
+
+  /// 自动化截图验收用的本地控制端（仅 debug + YEYU_SCREENSHOT=1 时启动）。
+  late final ScreenshotServer _screenshotServer;
 
   /// 上一次「重复点击底部首页 tab」的时间，用于 800ms 防抖。
   ///
@@ -504,6 +577,16 @@ class _RootShellState extends State<RootShell> {
   @override
   void initState() {
     super.initState();
+    // 截图控制端：回调都做 mounted 保护；切风格直接写全局 notifier，
+    // 与设置页手动切换走完全相同的路径，保证截图即真实用户所见。
+    _screenshotServer = ScreenshotServer(
+      onTab: (index) {
+        if (mounted) _selectTab(index);
+      },
+      onStyle: (style) => uiStyleNotifier.value = style,
+      onRoute: (name) => requestScreenshotRoute(name),
+    );
+    unawaited(_screenshotServer.start());
     // 短剧频道在推荐（视频流）与浅色页之间切换时，悬浮 dock 和系统导航栏
     // 要跟着换肤，所以停在壳层的 build 里监听。
     dramaLightPageNotifier.addListener(_onDramaChromeChanged);
@@ -545,6 +628,7 @@ class _RootShellState extends State<RootShell> {
     BandAutoConnect.instance.cancel();
     _updateScheduler.cancel();
     dramaLightPageNotifier.removeListener(_onDramaChromeChanged);
+    unawaited(_screenshotServer.dispose());
     _homeScroll.dispose();
     super.dispose();
   }
@@ -552,7 +636,7 @@ class _RootShellState extends State<RootShell> {
   @override
   Widget build(BuildContext context) {
     if (!_backendReady) {
-      return Scaffold(
+      return AdaptiveScaffold(
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -569,7 +653,7 @@ class _RootShellState extends State<RootShell> {
                     ),
                   const SizedBox(height: 16),
                   Text(_backendError == null ? '正在启动本地服务...' : '启动失败'),
-                  TextButton.icon(
+                  AdaptiveButton.icon(
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -590,7 +674,7 @@ class _RootShellState extends State<RootShell> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    OutlinedButton(
+                    AdaptiveButton.outlined(
                       onPressed: _startBackend,
                       child: const Text('重试'),
                     ),
@@ -636,7 +720,7 @@ class _RootShellState extends State<RootShell> {
     // light / dark 两套预设都把它写成纯黑底 + 白图标，浅色页面下会在最底部
     // 留一条突兀的黑带；短剧只有视频流（推荐）背后是视频，仍用黑。
     final lightSystemIcons = dramaOnVideo || isDark;
-    return Scaffold(
+    return AdaptiveScaffold(
       // 官方 M3 NavigationBar 是贴底的实体表面（surfaceContainer + level2
       // elevation），内容不应延伸到它下面；原先 extendBody 是自研悬浮
       // GlassDock 需要的，胶囊浮在视频流上，标准 MD3 不再这么做。
@@ -699,7 +783,7 @@ class _RootShellState extends State<RootShell> {
       ),
       // 上游 Wenku8 GlassDock：胶囊、拖动预览和液态玻璃选中区；短剧视频流
       // 与 OLED 纯黑下改用同色静态底板，不对每帧变化的画面做实时折射。
-      bottomNavigationBar: ShellDock(
+      bottomNavigationBar: AdaptiveNavBar(
         selectedIndex: _index,
         onSelected: _selectTab,
         showDrama: kDramaEnabled,

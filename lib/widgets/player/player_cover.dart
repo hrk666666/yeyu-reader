@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/poster_cache.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// The same cover is used during loading and while swiping adjacent pages.
 /// A bounded decode avoids keeping a full-resolution poster per page.
@@ -21,7 +22,7 @@ class PlayerCover extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const DecoratedBox(
+      const AdaptiveDecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,

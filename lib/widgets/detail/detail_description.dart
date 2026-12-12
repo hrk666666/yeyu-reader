@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../theme/md3.dart';
 import '../home/home_shelf.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// `简介` block: the archive section heading, the clamped summary and an inline
 /// expand/collapse control.
@@ -97,7 +98,7 @@ class _DetailDescriptionState extends State<DetailDescription> {
                           ),
                         ),
                         if (canExpand)
-                          TextButton(
+                          AdaptiveButton.text(
                             key: const Key('detail_description_toggle'),
                             onPressed: () =>
                                 setState(() => _expanded = !_expanded),

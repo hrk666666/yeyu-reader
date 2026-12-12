@@ -10,19 +10,19 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
       const Expanded(
         child: ArchiveMasthead(title: '书架', code: '01 / LIBRARY ARCHIVE'),
       ),
-      IconButton(
+      AdaptiveIconButton(
         key: const Key('library-search-button'),
         icon: const Icon(Icons.search),
         tooltip: '搜索',
         onPressed: _openSearch,
       ),
-      IconButton(
+      AdaptiveIconButton(
         key: const Key('library-import-button'),
         icon: const Icon(Icons.file_download),
         tooltip: '导入图书',
         onPressed: _importLocalBook,
       ),
-      IconButton(
+      AdaptiveIconButton(
         key: const Key('library-band-button'),
         icon: const Icon(Icons.watch_outlined),
         tooltip: '手环传书',
@@ -35,7 +35,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
       ),
       GlassMenuAnchor(
         child: Builder(
-          builder: (anchor) => IconButton(
+          builder: (anchor) => AdaptiveIconButton(
             key: const Key('library-more-button'),
             icon: const Icon(Icons.more_horiz),
             tooltip: '更多',
@@ -154,7 +154,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
     height: Md3Dimens.minTouchTarget + 8,
     child: Row(
       children: [
-        TextButton(
+        AdaptiveButton.text(
           key: const Key('shelf-select-all'),
           onPressed: _toggleSelectAll,
           child: const AppText('全选'),
@@ -167,7 +167,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
             ),
           ),
         ),
-        TextButton(
+        AdaptiveButton.text(
           key: const Key('shelf-edit-done'),
           onPressed: _exitEdit,
           child: const AppText('完成'),
@@ -192,7 +192,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
         spacing: 16,
         runSpacing: 8,
         children: [
-          FilledButton.tonal(
+          AdaptiveButton.tonal(
             key: const Key('shelf-move-category-action'),
             onPressed: _selected.isEmpty || _assigningCategory
                 ? null
@@ -206,7 +206,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
               ],
             ),
           ),
-          FilledButton(
+          AdaptiveButton.filled(
             key: Key(
               removing ? 'shelf-remove-action' : 'history-delete-action',
             ),

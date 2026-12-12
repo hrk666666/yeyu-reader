@@ -29,6 +29,9 @@ import '../services/user_facing_error.dart';
 import '../theme/md3.dart';
 import '../services/band_book/band_book_catalog.dart';
 import 'band_book_page.dart';
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive_progressive_blur.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/detail/detail_archive.dart';
 import '../widgets/detail/detail_description.dart';
 import '../widgets/detail/detail_directory_sheet.dart';
@@ -51,6 +54,7 @@ import 'comic_reader_page.dart';
 import 'player_page.dart';
 import 'reader_page.dart';
 import 'shuqi_detail_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Optional decorations for the detail page (currently the review block).
 /// Kept as one injected bundle so callers that already stub the detail and
@@ -231,9 +235,7 @@ class _DetailPageState extends State<DetailPage> {
 
   Future<void> _toggleShelf() async {
     if (!ShelfStore.instance.isReady) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('本地书架暂不可用，请重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('本地书架暂不可用，请重试')));
       return;
     }
     final detail = _bookDetail;
@@ -258,12 +260,10 @@ class _DetailPageState extends State<DetailPage> {
           );
     final added = await ShelfStore.instance.toggle(item);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    adaptiveShowSnackBar(context, SnackBar(
         content: Text(added ? '已加入书架' : '已移出书架'),
         duration: const Duration(seconds: 2),
-      ),
-    );
+      ),);
   }
 
   @override
@@ -552,7 +552,7 @@ class _DetailPageState extends State<DetailPage> {
     if (desktop) {
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: overlay,
-        child: Scaffold(
+        child: AdaptiveScaffold(
           backgroundColor: palette.canvas,
           body: _desktopBody(palette),
         ),
@@ -572,9 +572,63 @@ class _DetailPageState extends State<DetailPage> {
   /// 官方 MD3 medium top app bar：返回 / 标题 / 听书 / 缓存 / 下载进度。
   /// scrollUnder 行为（scrolledUnderElevation + surfaceTintColor）由官方
   /// AppBarTheme 提供，见 AppTheme.createTheme。
+  /// 玻璃版顶部工具条：左返回、中标题、右三个圆形玻璃按钮。
+  ///
+  /// 与 MD3 的 SliverAppBar.medium 的区别不只是外观——原生详情页的工具条
+  /// 固定 44 高、标题居中且不随滚动放大缩小，大标题属于内容层。
+  Widget _glassToolbar(BuildContext context, EdgeInsets safe) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(top: safe.top, left: 14, right: 14),
+      child: SizedBox(
+        height: GlassMetrics.toolbarHeight,
+        child: Row(
+          children: [
+            AppleGlassBackButton(onPressed: () => Navigator.maybePop(context)),
+            Expanded(
+              child: Center(
+                child: Text(
+                  _pageTitle,
+                  key: const Key('detail_page_title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GlassType.headline.copyWith(color: scheme.onSurface),
+                ),
+              ),
+            ),
+            if (_isBook) ...[
+              AppleGlassIconButton(
+                key: const Key('detail_action_听书'),
+                icon: CupertinoIcons.headphones,
+                tooltip: '听书',
+                onPressed: _openListening,
+              ),
+              const SizedBox(width: 8),
+              AppleGlassIconButton(
+                key: const Key('detail_action_send_to_band'),
+                icon: Icons.watch_outlined,
+                tooltip: '传到手环',
+                onPressed: _allChapters.isEmpty ? null : _sendToBand,
+              ),
+              const SizedBox(width: 8),
+              AppleGlassIconButton(
+                key: const Key('detail_action_下载'),
+                icon: _downloadProgress == null
+                    ? CupertinoIcons.cloud_download
+                    : CupertinoIcons.arrow_down_circle,
+                tooltip: '缓存图书',
+                onPressed: _showDownloadSheet,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _archiveHeader(BuildContext context) => SliverAppBar.medium(
     pinned: true,
-    leading: IconButton(
+    leading: AdaptiveIconButton(
       tooltip: '返回',
       onPressed: () => Navigator.maybePop(context),
       icon: const Icon(CupertinoIcons.back),
@@ -587,21 +641,21 @@ class _DetailPageState extends State<DetailPage> {
     ),
     actions: [
       if (_isBook)
-        IconButton(
+        AdaptiveIconButton(
           key: const Key('detail_action_听书'),
           tooltip: '听书',
           onPressed: _openListening,
           icon: const Icon(CupertinoIcons.headphones),
         ),
       if (_isBook)
-        IconButton(
+        AdaptiveIconButton(
           key: const Key('detail_action_send_to_band'),
           tooltip: '传到手环',
           onPressed: _allChapters.isEmpty ? null : _sendToBand,
           icon: const Icon(Icons.watch_outlined),
         ),
       if (_isBook)
-        IconButton(
+        AdaptiveIconButton(
           key: const Key('detail_action_下载'),
           tooltip: '缓存图书',
           onPressed: _showDownloadSheet,
@@ -668,7 +722,17 @@ class _DetailPageState extends State<DetailPage> {
                     .getScrollPhysics(context)
                     .applyTo(const AlwaysScrollableScrollPhysics()),
                 slivers: [
-                  _archiveHeader(context),
+                  // 玻璃版的顶部工具条是固定在 Stack 里的一层（见下方），
+                  // 不再走 SliverAppBar.medium 的折叠大标题——原生详情页
+                  // 是「居中标题栏 + 内容里的大标题」，两者不联动缩放。
+                  if (!isGlassUi) _archiveHeader(context),
+                  if (isGlassUi)
+                    SliverToBoxAdapter(
+                      child: SizedBox(
+                        height:
+                            safe.top + GlassMetrics.toolbarHeight + 4,
+                      ),
+                    ),
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
                       edge + safe.left,
@@ -699,6 +763,26 @@ class _DetailPageState extends State<DetailPage> {
             ),
           ),
         ),
+        // 顶部渐进模糊：静止在顶部时不绘制（首屏封面必须清晰），滚动后
+        // 按偏移淡入，内容从工具条下滑过时先糊再淡出。
+        if (isGlassUi)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ScrollEdgeBlur(
+                controller: _scroll,
+                height: safe.top + GlassMetrics.toolbarHeight + 22,
+                maxSigma: 22,
+                falloff: 2.0,
+              ),
+            ),
+          ),
+        if (isGlassUi)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: _glassToolbar(context, safe),
+          ),
         Positioned(
           bottom: 0,
           left: 0,
@@ -886,7 +970,7 @@ class _DetailPageState extends State<DetailPage> {
   /// 桌面两栏布局的左栏卡片（PR #104 评审原型）：封面、书名、元信息、书架/刷新
   /// 和主操作全部收进一张白卡，主按钮不再横跨整个窗口底部。
   Widget _desktopSideCard(HomePalette palette, {bool compact = false}) {
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: palette.surface,
@@ -919,7 +1003,7 @@ class _DetailPageState extends State<DetailPage> {
             compactDesktop: compact,
           ),
           const SizedBox(height: 20),
-          FilledButton.icon(
+          AdaptiveButton.icon(
             key: const Key('detail_read_button_desktop'),
             onPressed: _opening || _loading || _allChapters.isEmpty
                 ? null
@@ -940,7 +1024,7 @@ class _DetailPageState extends State<DetailPage> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: AdaptiveButton.icon(
                     key: const Key('detail_listen_button_desktop'),
                     onPressed: _loading || _allChapters.isEmpty
                         ? null
@@ -955,7 +1039,7 @@ class _DetailPageState extends State<DetailPage> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: AdaptiveButton.icon(
                     key: const Key('detail_download_button_desktop'),
                     onPressed: _loading || _allChapters.isEmpty
                         ? null
@@ -985,7 +1069,7 @@ class _DetailPageState extends State<DetailPage> {
   /// 铺开，行为不变。
   int _desktopSection = 0;
 
-  Widget _desktopPanel(HomePalette palette, Widget child) => Container(
+  Widget _desktopPanel(HomePalette palette, Widget child) => AdaptiveContainer(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: palette.surface,
@@ -1253,7 +1337,7 @@ class _DetailPageState extends State<DetailPage> {
                   _scroll.jumpTo(0);
                 }
               },
-              child: Container(
+              child: AdaptiveContainer(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
@@ -1307,7 +1391,7 @@ class _DetailPageState extends State<DetailPage> {
     required String message,
   }) {
     final palette = HomePalette.of(context);
-    return Container(
+    return AdaptiveContainer(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -1502,7 +1586,7 @@ class _DetailPageState extends State<DetailPage> {
   Future<void> _showDownloadSheet() async {
     final progress = _downloadProgress;
     final cached = _cachedBook != null;
-    await showModalBottomSheet<void>(
+    await md3ShowModalSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -1580,9 +1664,7 @@ class _DetailPageState extends State<DetailPage> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    adaptiveShowSnackBar(context, SnackBar(content: Text(message)));
   }
 
   Future<Map<String, dynamic>?> _readSavedRecord() async {
@@ -1703,12 +1785,10 @@ class _DetailPageState extends State<DetailPage> {
     if (!mounted) return;
     setState(() => _catalogueOrderSaving = false);
     if (!saved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+      adaptiveShowSnackBar(context, const SnackBar(
           content: Text('目录顺序保存失败，请重试'),
           duration: Duration(seconds: 2),
-        ),
-      );
+        ),);
     }
   }
 
@@ -1739,9 +1819,7 @@ class _DetailPageState extends State<DetailPage> {
       if (saved?['fanqieImported'] == true &&
           saved?['chapterId'] != null &&
           restored == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('导入的章节暂不在当前目录中，请在目录中选择可阅读章节')),
-        );
+        adaptiveShowSnackBar(context, const SnackBar(content: Text('导入的章节暂不在当前目录中，请在目录中选择可阅读章节')),);
         return;
       }
       final index = restored ?? 0;
@@ -1858,9 +1936,7 @@ class _DetailPageState extends State<DetailPage> {
       readerStore: widget.readerStore,
     );
     if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('缓存已失效，请联网后重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('缓存已失效，请联网后重试')));
     }
   }
 }

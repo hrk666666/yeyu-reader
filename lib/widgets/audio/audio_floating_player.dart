@@ -9,6 +9,7 @@ import '../../services/audio_page_theme.dart';
 import '../../services/poster_cache.dart';
 import '../../theme/md3.dart';
 import 'audio_floating_glyphs.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// The expanded dk5/hm.xml player; experimental edge folding stays disabled.
 class AudioFloatingPlayer extends StatefulWidget {
@@ -71,7 +72,10 @@ class AudioFloatingPlayer extends StatefulWidget {
 
 class _AudioFloatingPlayerState extends State<AudioFloatingPlayer>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  static const _width = 162.0;
+  // 162 是官方胶囊宽度，但内层四个按钮的固定宽度之和（4+42+2+32+2+26+2+26+2）
+  // 正好 138 = 162 - 24 的内边距，DPR / 字体度量一取整就溢出 1–2px，屏上会
+  // 露出黄黑斜纹。留 6px 余量后不再溢出，胶囊观感不变。
+  static const _width = 168.0;
   static const _height = 50.0;
   late final _rotation = AnimationController(
     vsync: this,
@@ -268,7 +272,7 @@ class _AudioFloatingPlayerState extends State<AudioFloatingPlayer>
       duration: eink || dark ? Duration.zero : Md3Motion.medium2,
       builder: (context, color, child) {
         final tint = color ?? background;
-        return Card(
+        return AdaptiveCard(
           color: tint.withValues(alpha: tint.a * fade),
           surfaceTintColor: Colors.transparent,
           // 浮在页面内容之上：用 M3 level2 高度出层，不再手绘阴影。
@@ -281,7 +285,14 @@ class _AudioFloatingPlayerState extends State<AudioFloatingPlayer>
           child: child,
         );
       },
-      child: Row(
+      // 胶囊内是固定宽度的按钮行（138dp）；关闭动画会把胶囊压到 74dp，
+      // 而 DPR/字体度量取整又可能吃掉几像素，直接排会抛 RenderFlex overflow
+      // 并在屏上漏黄黑斜纹。scaleDown 只在真的放不下时等比微缩，正常态
+      // 完全不放缩。
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
         children: [
           const SizedBox(width: 4),
           _button(
@@ -377,12 +388,18 @@ class _AudioFloatingPlayerState extends State<AudioFloatingPlayer>
           SizedBox(width: more == null ? 10 : 2),
         ],
       ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (widget.inReaderMenu) return _readerMenuPlayer();
+    // 没有任何曲目信息时不画胶囊：否则屏上只剩一颗灰点 + 播放 + 关闭，
+    // 看起来像布局坏掉（详情页、作者页的截图都中招）。
+    if (widget.title.trim().isEmpty && !widget.loading) {
+      return const SizedBox.shrink();
+    }
     final media = MediaQuery.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -487,12 +504,24 @@ class _AudioFloatingPlayerState extends State<AudioFloatingPlayer>
             alignment: Alignment.centerLeft,
             widthFactor: 1 - shrink * (_width - 74) / _width,
             child: RepaintBoundary(
-              child: Padding(
-                // The four-control reader variant keeps the official 138dp
-                // content footprint instead of growing toward the right-hand
-                // f7s listen button.
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: _capsule(context, closeProgress: value),
+              // 关闭动画用 Align(widthFactor) 把胶囊压窄到 74dp，内层固定宽度
+              // 按钮行（138dp）若按被压窄的约束布局会抛 RenderFlex overflow，
+              // 并在边缘漏出黄黑斜纹。UnconstrainedBox 让内部按自身理想宽度
+              // （胶囊满宽）布局、完全忽略压窄约束，裁剪交给外层 ClipRect——
+              // 动画观感不变，但消除布局溢出错误。
+              child: UnconstrainedBox(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: _width,
+                  height: _height,
+                  child: Padding(
+                    // The four-control reader variant keeps the official 138dp
+                    // content footprint instead of growing toward the right-hand
+                    // f7s listen button.
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: _capsule(context, closeProgress: value),
+                  ),
+                ),
               ),
             ),
           ),

@@ -9,6 +9,7 @@ import '../services/chapter_download.dart';
 import '../services/reader_preferences.dart';
 import 'home/home_sheet.dart';
 import 'reader/settings/reader_settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 章节缓存面板的外壳：听书页用通用 HomeSheetFrame，阅读器用阅读设置面板
 /// 那套 ReaderSettingsSheetFrame（配色跟随阅读背景 preset）。
@@ -178,7 +179,7 @@ class _ChapterCacheSheetState extends State<ChapterCacheSheet> {
           runSpacing: 8,
           children: [
             for (final count in choices)
-              OutlinedButton(
+              AdaptiveButton.outlined(
                 onPressed: running
                     ? null
                     : () => unawaited(
@@ -191,7 +192,7 @@ class _ChapterCacheSheetState extends State<ChapterCacheSheet> {
             // The presets already cover a short remainder, so the whole-book
             // action only appears where they leave a gap.
             if (offersWholeBook)
-              FilledButton(
+              AdaptiveButton.filled(
                 key: const Key('chapter_cache_all'),
                 onPressed: running
                     ? null
@@ -212,7 +213,7 @@ class _ChapterCacheSheetState extends State<ChapterCacheSheet> {
         LinearProgressIndicator(value: state.fraction),
         const SizedBox(height: 8),
         Text('正在缓存 ${state.completed} / ${state.total} 章'),
-        TextButton.icon(
+        AdaptiveButton.icon(
           onPressed: _cancel,
           icon: const Icon(LucideIcons.circle_stop),
           label: const Text('停止缓存'),

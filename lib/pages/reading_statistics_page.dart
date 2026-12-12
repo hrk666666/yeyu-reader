@@ -28,6 +28,9 @@ import '../services/book_open_preferences.dart';
 import '../services/library_store.dart';
 import '../services/media_history_store.dart';
 import '../services/shelf_store.dart';
+import '../services/ui_style.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/mine/mine_heatmap.dart';
 import '../widgets/mine/mine_summary.dart';
 import '../widgets/mine/mine_top_books.dart';
@@ -138,6 +141,7 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
   @override
   Widget build(BuildContext context) {
     final today = DateUtils.dateOnly(DateTime.now());
+    if (isGlassUi) return _glassPage(context, today);
     return ArchiveFeaturePage(
       title: '统计',
       code: 'PERSONAL / READING RECORDS',
@@ -162,6 +166,209 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
                 MineTopBooks(rank: _stats.rank, onOpen: _openEntry),
               ],
             ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 玻璃版
+  // ---------------------------------------------------------------------------
+
+  /// iOS 版式：每个统计块是一张白卡，块内用「大数字 + 说明」的层级。
+  ///
+  /// MD3 版是档案纸上的「荧光笔标注」：标签带黄底、数字用强调色。那套语汇
+  /// 在 iOS 里没有对应物——系统「屏幕使用时间」就是白卡 + 大号数字 + 灰说明。
+  Widget _glassPage(BuildContext context, DateTime today) {
+    if (_loading) {
+      return const ApplePage(
+        title: '统计',
+        showBack: true,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final stats = _stats;
+    final activeDays = stats.dayMinutes.values.where((v) => v > 0).length;
+    return ApplePage(
+      title: '统计',
+      showBack: true,
+      body: ListView(
+        padding: EdgeInsets.only(
+          top: 4,
+          bottom: MediaQuery.paddingOf(context).bottom + 28,
+        ),
+        children: [
+          AppleCard(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '本机累计阅读时长',
+                  style: GlassType.footnote.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  formatReadingDuration(stats.totalMinutes),
+                  // 不加 tabularFigures：中文系统字体没有等宽数字表，指定后
+                  // Skia 会退到「合成加粗 + 逐字定位」，屏上是双影。
+                  style: GlassType.largeTitle.copyWith(
+                    fontSize: 40,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AppleCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _glassMetricRow(scheme, [
+                  ('活跃天数', '$activeDays', '天'),
+                  ('连续阅读', '${stats.streakDays(today)}', '天'),
+                ]),
+                Container(
+                  height: GlassMetrics.hairline,
+                  margin: const EdgeInsets.only(left: 18),
+                  color: scheme.outlineVariant,
+                ),
+                _glassMetricRow(scheme, [
+                  ('今日阅读', formatReadingDuration(stats.minutesOn(today)).replaceAll(' ', ''), ''),
+                  ('本周阅读', formatReadingDuration(stats.weekMinutes(today)).replaceAll(' ', ''), ''),
+                ]),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const AppleSectionHeader('当前文库'),
+          AppleCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _glassMetricRow(scheme, [
+                  ('藏书', '$_shelfBooks', '本'),
+                  ('有阅读记录', '${stats.rank.length}', '本'),
+                ]),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const AppleSectionHeader('阅读节律'),
+          _glassRhythm(today),
+          const SizedBox(height: 22),
+          const AppleSectionHeader('阅读日历'),
+          AppleCard(child: MineHeatmap(stats: stats, today: today)),
+          const SizedBox(height: 22),
+          const AppleSectionHeader('读得最多'),
+          MineTopBooks(rank: stats.rank, onOpen: _openEntry),
+        ],
+      ),
+    );
+  }
+
+  Widget _glassMetricRow(ColorScheme scheme, List<(String, String, String)> cells) {
+    return Row(
+      children: [
+        for (final (label, value, unit) in cells)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: GlassType.caption.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        value,
+                        style: GlassType.title2.copyWith(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      if (unit.isNotEmpty) ...[
+                        const SizedBox(width: 2),
+                        Text(
+                          unit,
+                          style: GlassType.footnote.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _glassRhythm(DateTime today) {
+    final scheme = Theme.of(context).colorScheme;
+    final dates = [
+      for (var back = _rhythmDays - 1; back >= 0; back--)
+        DateTime(today.year, today.month, today.day - back),
+    ];
+    final minutes = [for (final day in dates) _stats.minutesOn(day)];
+    final averages = <double?>[
+      for (var i = 0; i < minutes.length; i++)
+        i < 6 ? null : _averageOf(minutes.sublist(i - 6, i + 1)),
+    ];
+    final selected = _rhythmSelected.clamp(0, dates.length - 1);
+    return AppleCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 图表内部固定 204 高（含 X 轴标签），外面再压高度会把轴标签
+          // 顶到下一行。
+          SizedBox(
+            height: 204,
+            child: ReadingRhythmChart(
+              dates: dates,
+              minutes: minutes,
+              averageMinutes: averages,
+              selectedIndex: selected,
+              onSelected: (index) => setState(() => _rhythmSelected = index),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${dates[selected].year}年${dates[selected].month}月'
+                  '${dates[selected].day}日',
+                  style: GlassType.footnote.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Text(
+                formatReadingDuration(minutes[selected]),
+                style: GlassType.subhead.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

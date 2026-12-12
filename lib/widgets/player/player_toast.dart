@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 播放页的轻量提示，替代底部通栏 [SnackBar]。
 ///
@@ -148,7 +149,7 @@ class _PlayerToastViewState extends State<_PlayerToastView>
                 // 让提示拿到正常的 DefaultTextStyle。
                 child: Material(
                   type: MaterialType.transparency,
-                  child: DecoratedBox(
+                  child: AdaptiveDecoratedBox(
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.inverseSurface,
                       borderRadius: Md3Shape.smallRadius,

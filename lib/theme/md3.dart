@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
+
+import '../services/ui_style.dart';
 
 /// Material Design 3 官方规范在 Flutter 里的单一入口。
 ///
@@ -287,30 +290,95 @@ class Md3FadeThroughPageRoute<T> extends MaterialPageRoute<T> {
 // 官方组件封装：统一 state layer / 触摸目标 / 形状
 // ---------------------------------------------------------------------------
 
-/// 官方 modal bottom sheet：28dp 顶圆角、drag handle、surfaceContainerLow。
+/// 风格自适应通用对话框：MD3 走官方 showDialog，Glass 用 GlassDialog 承载
+/// builder 产出的内容（自定义内容、确认框按钮都保留在 content 内，行为等价）。
+Future<T?> adaptiveShowDialog<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+  Color? barrierColor,
+  String? barrierLabel,
+}) {
+  if (isGlassUi) {
+    return glass.GlassDialog.show<T>(
+      context: context,
+      content: Builder(builder: builder),
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor,
+      actions: const [],
+    );
+  }
+  return showDialog<T>(
+    context: context,
+    builder: builder,
+    barrierDismissible: barrierDismissible,
+    barrierColor: barrierColor,
+    barrierLabel: barrierLabel,
+  );
+}
+
+/// 风格自适应 modal bottom sheet：MD3 官方样式 / Glass 玻璃浮层面板。
 Future<T?> md3ShowModalSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
   bool useSafeArea = true,
   bool showDragHandle = true,
+  Color? backgroundColor,
+  ShapeBorder? shape,
+  double? elevation,
+  Clip clipBehavior = Clip.antiAlias,
+  Color? barrierColor,
+  BoxConstraints? constraints,
+  bool isDismissible = true,
+  bool enableDrag = true,
+  AnimationStyle? sheetAnimationStyle,
 }) {
+  if (isGlassUi) {
+    return glass.GlassModalSheet.show<T>(
+      context: context,
+      builder: builder,
+      isDismissible: isDismissible,
+      barrierColor: barrierColor,
+      // 玻璃面板内部控件可能较密，用 solid 表面避免拖动时的双重折射（Rule 2）。
+      surfaceStyle: glass.GlassSurfaceStyle.solid,
+      showDragIndicator: showDragHandle,
+    );
+  }
   final theme = Theme.of(context);
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     showDragHandle: showDragHandle,
-    backgroundColor: theme.colorScheme.surfaceContainerLow,
-    elevation: Md3Elevation.level1,
-    shape: const RoundedRectangleBorder(borderRadius: Md3Shape.sheetTop),
-    clipBehavior: Clip.antiAlias,
+    backgroundColor: backgroundColor ?? theme.colorScheme.surfaceContainerLow,
+    elevation: elevation ?? Md3Elevation.level1,
+    shape: shape ?? const RoundedRectangleBorder(borderRadius: Md3Shape.sheetTop),
+    clipBehavior: clipBehavior,
+    barrierColor: barrierColor,
+    constraints: constraints,
+    isDismissible: isDismissible,
+    enableDrag: enableDrag,
+    sheetAnimationStyle: sheetAnimationStyle,
     builder: builder,
   );
 }
 
-/// 官方 SnackBar：inverseSurface 底色 + onInverseSurface 文案 + 8dp 圆角。
+/// 风格自适应 SnackBar：MD3 官方样式 / Glass 玻璃 HUD。
 void md3ShowSnackBar(BuildContext context, String message, {SnackBarAction? action}) {
+  if (isGlassUi) {
+    glass.GlassToast.show(
+      context,
+      message: message,
+      action: action == null
+          ? null
+          : glass.GlassToastAction(
+              label: action.label,
+              onPressed: action.onPressed,
+            ),
+    );
+    return;
+  }
   final theme = Theme.of(context);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -331,6 +399,52 @@ void md3ShowSnackBar(BuildContext context, String message, {SnackBarAction? acti
     );
 }
 
+/// 风格自适应 SnackBar（接收原生 SnackBar 对象），供保留了
+/// ScaffoldMessenger 调用形态的历史代码使用：玻璃风格下提取文案转 GlassToast。
+void adaptiveShowSnackBar(BuildContext context, SnackBar snack) {
+  if (isGlassUi) {
+    String message = '';
+    final content = snack.content;
+    if (content is Text && content.data != null) {
+      message = content.data!;
+    } else if (content is DefaultTextStyle) {
+      final child = content.child;
+      if (child is Text && child.data != null) message = child.data!;
+    }
+    if (message.isEmpty) message = snack.toStringShort();
+    glass.GlassToast.show(
+      context,
+      message: message,
+      duration: snack.duration,
+    );
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(snack);
+}
+
+/// 风格自适应 SnackBar（自定义时长/行为），供需要短提示的调用点使用。
+void md3ShowSnackBarTimed(BuildContext context, String message, {Duration? duration}) {
+  if (isGlassUi) {
+    glass.GlassToast.show(
+      context,
+      message: message,
+      duration: duration ?? const Duration(seconds: 4),
+    );
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        content: Text(message),
+        duration: duration ?? const Duration(seconds: 4),
+      ),
+    );
+}
+
 /// 官方 AlertDialog：28dp 圆角、headlineSmall 标题、bodyMedium 正文。
 /// 确认返回 `true`，取消 / 点外部返回 `null`（固定 bool，避免泛型强转崩溃）。
 Future<bool?> md3ShowDialog({
@@ -341,6 +455,25 @@ Future<bool?> md3ShowDialog({
   String cancelLabel = '取消',
   bool barrierDismissible = true,
 }) {
+  if (isGlassUi) {
+    return glass.GlassDialog.show<bool>(
+      context: context,
+      title: title,
+      message: content,
+      barrierDismissible: barrierDismissible,
+      actions: [
+        glass.GlassDialogAction(
+          label: cancelLabel,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        glass.GlassDialogAction(
+          label: confirmLabel,
+          isPrimary: true,
+          onPressed: () => Navigator.of(context).pop(true),
+        ),
+      ],
+    );
+  }
   return showDialog<bool>(
     context: context,
     barrierDismissible: barrierDismissible,

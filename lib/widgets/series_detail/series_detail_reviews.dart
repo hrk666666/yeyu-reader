@@ -7,6 +7,7 @@ import '../../services/api_client.dart';
 import '../home/home_cell_blocks.dart' show HomeBlockMore;
 import '../home/home_design.dart';
 import 'series_detail_common.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 剧评：头部 `剧评 · 952` + 右侧「全部 ›」，下面是竖排的评论行。
 ///
@@ -89,7 +90,7 @@ class SeriesDetailReviews extends StatelessWidget {
     HomePalette palette,
     PlayletComment comment, {
     required bool last,
-  }) => Container(
+  }) => AdaptiveContainer(
     padding: const EdgeInsets.symmetric(vertical: 10),
     decoration: BoxDecoration(
       border: last ? null : Border(bottom: BorderSide(color: palette.line)),
@@ -99,7 +100,7 @@ class SeriesDetailReviews extends StatelessWidget {
       children: [
         Row(
           children: [
-            Container(
+            AdaptiveContainer(
               width: 22,
               height: 22,
               decoration: BoxDecoration(

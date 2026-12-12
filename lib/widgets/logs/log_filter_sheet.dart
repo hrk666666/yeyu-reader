@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/app_log.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class LogFilterSelection {
   const LogFilterSelection({this.level, this.timeWindow});
@@ -80,7 +81,7 @@ class _LogFilterSheetState extends State<LogFilterSheet> {
     ],
   );
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) => FilterChip(
+  Widget _chip(String label, bool selected, VoidCallback onTap) => AdaptiveFilterChip(
         label: Text(label),
         selected: selected,
         onSelected: (_) => onTap(),
@@ -88,7 +89,7 @@ class _LogFilterSheetState extends State<LogFilterSheet> {
 
   Widget _buttons() => Row(
     children: [
-      OutlinedButton(
+      AdaptiveButton.outlined(
         onPressed: () => setState(() {
           _level = null;
           _timeWindow = null;
@@ -97,7 +98,7 @@ class _LogFilterSheetState extends State<LogFilterSheet> {
       ),
       const SizedBox(width: 12),
       Expanded(
-        child: FilledButton(
+        child: AdaptiveButton.filled(
           onPressed: () => Navigator.pop(
             context,
             LogFilterSelection(level: _level, timeWindow: _timeWindow),

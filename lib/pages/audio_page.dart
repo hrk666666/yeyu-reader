@@ -41,6 +41,7 @@ import '../services/system_tts.dart';
 import '../widgets/audio/audio_offline_section.dart';
 import '../widgets/audio/audio_floating_player.dart';
 import '../widgets/audio/audio_advance_banner.dart';
+import '../widgets/audio/audio_cover_card.dart';
 import '../widgets/audio/audio_control_rows.dart';
 import '../widgets/audio/audio_quick_rows.dart';
 import '../widgets/audio/audio_real_expanded.dart';
@@ -57,8 +58,13 @@ import '../widgets/home/home_sheet.dart';
 import 'detail_page.dart';
 import 'reader_page.dart';
 import 'system_tts_settings_page.dart';
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive.dart';
+import '../widgets/adaptive/adaptive_progressive_blur.dart';
+import '../widgets/apple/apple_ui.dart';
 
 part 'audio_listening_layout.dart';
+part 'audio_glass_layout.dart';
 part '../services/audio_playback_guard.dart';
 part '../services/audio_playback_controller.dart';
 part '../widgets/audio/audio_playback_scope.dart';
@@ -433,8 +439,12 @@ class _AudioPageState extends State<AudioPage> {
     }
   }
 
+  /// 玻璃版听书页的滚动控制器：顶部渐进模糊按滚动偏移淡入。
+  final ScrollController _glassScroll = ScrollController();
+
   @override
   void dispose() {
+    _glassScroll.dispose();
     final session = _session;
     session?.removeListener(_changed);
     session?._readAlong.removeListener(_onReadAlongChanged);
@@ -488,7 +498,7 @@ class _AudioPageState extends State<AudioPage> {
                     ),
                   ],
                 ),
-                Slider(
+                AdaptiveSlider(
                   key: const ValueKey('audio-speed-slider'),
                   value: draft,
                   min: minRate,
@@ -514,7 +524,7 @@ class _AudioPageState extends State<AudioPage> {
                 ),
                 const SizedBox(height: 4),
                 Center(
-                  child: TextButton(
+                  child: AdaptiveButton.text(
                     onPressed: draft == 1
                         ? null
                         : () {
@@ -647,11 +657,11 @@ class _AudioPageState extends State<AudioPage> {
   @override
   Widget build(BuildContext context) {
     if (_session == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('听书')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(title: const Text('听书')),
         body: Center(
           child: _attachFailed
-              ? TextButton(
+              ? AdaptiveButton.text(
                   onPressed: () {
                     setState(() => _attachFailed = false);
                     unawaited(_attach());
@@ -663,17 +673,17 @@ class _AudioPageState extends State<AudioPage> {
       );
     }
     if (c._closed) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('听书')),
+      return AdaptiveScaffold(
+        appBar: AdaptiveAppBar(title: const Text('听书')),
         body: const Center(child: Text('本次播放已关闭')),
       );
     }
     final palette = HomePalette.of(context);
     if (c._chapters.isEmpty) {
-      return Scaffold(
+      return AdaptiveScaffold(
         key: ValueKey('audio_session_${c._bookId}'),
         backgroundColor: palette.canvas,
-        appBar: AppBar(
+        appBar: AdaptiveAppBar(
           backgroundColor: palette.canvas,
           surfaceTintColor: Colors.transparent,
           title: const Text('听书'),
@@ -691,6 +701,16 @@ class _AudioPageState extends State<AudioPage> {
     final related = c._extras.related.isEmpty ? null : c._extras.related.first;
     // Windows 桌面端用独立版式；它只需要 tones，上面这些局部变量先算好并不吃亏。
     if (isWindowsDesktop) return _desktopAudio(palette, chapter, tones);
+    // 玻璃版：中性画布 + 白卡 + 玻璃工具条，不再按封面取色染整页。
+    if (isGlassUi) {
+      return _glassListening(
+        chapter: chapter,
+        realAudio: realAudio,
+        detail: detail,
+        introSummary: introSummary,
+        related: related,
+      );
+    }
 
     // 官方整页底色/字色都取自封面（见 audio_page_theme.dart）；墨水屏固定
     // 纯黑白，不使用封面取色。
@@ -727,7 +747,7 @@ class _AudioPageState extends State<AudioPage> {
     HomePalette palette,
     Chapter chapter,
     List<AudioTone> tones,
-  ) => Scaffold(
+  ) => AdaptiveScaffold(
     backgroundColor: palette.canvas,
     body: Column(
       children: [
@@ -1089,7 +1109,7 @@ class _AudioPageState extends State<AudioPage> {
                 key: const Key('audio_play'),
                 width: 60,
                 height: 60,
-                child: IconButton(
+                child: AdaptiveIconButton(
                   tooltip: playing ? '暂停' : '播放',
                   onPressed: c._ready ? c._togglePlayback : null,
                   padding: EdgeInsets.zero,
@@ -1156,7 +1176,7 @@ class _AudioPageState extends State<AudioPage> {
             ).textTheme.bodySmall?.copyWith(color: palette.muted),
           ),
           const SizedBox(height: 6),
-          FilledButton.icon(
+          AdaptiveButton.icon(
             key: const ValueKey('audio-retry'),
             onPressed: () => c._openChapter(c._index, restoreHistory: true),
             style: FilledButton.styleFrom(
@@ -1327,7 +1347,7 @@ class _AudioPageState extends State<AudioPage> {
           builder: (sheetContext) {
             final palette = HomePalette.of(sheetContext);
             Widget tile(String label, SleepTimerChoice choice, bool selected) {
-              return ListTile(
+              return AdaptiveListTile(
                 title: Text(label),
                 trailing: selected
                     ? Icon(LucideIcons.check, color: palette.accentText)
@@ -1382,7 +1402,7 @@ class _AudioPageState extends State<AudioPage> {
               color: homeSheetCardColor(palette),
               borderRadius: Md3Shape.largeRadius,
               clipBehavior: Clip.antiAlias,
-              child: Container(
+              child: AdaptiveContainer(
                 decoration: BoxDecoration(
                   borderRadius: Md3Shape.largeRadius,
                   border: Border.all(
@@ -1428,12 +1448,12 @@ class _AudioPageState extends State<AudioPage> {
                             unawaited(c.setSkipPoints(points)),
                       ),
                       md3Divider(context, indent: 68),
-                      ListTile(
+                      AdaptiveListTile(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 2,
                         ),
-                        leading: Container(
+                        leading: AdaptiveContainer(
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
@@ -1464,12 +1484,12 @@ class _AudioPageState extends State<AudioPage> {
                         },
                       ),
                       md3Divider(context, indent: 68),
-                      ListTile(
+                      AdaptiveListTile(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 2,
                         ),
-                        leading: Container(
+                        leading: AdaptiveContainer(
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
@@ -1489,7 +1509,7 @@ class _AudioPageState extends State<AudioPage> {
                             context,
                           ).textTheme.bodySmall?.copyWith(color: palette.muted),
                         ),
-                        trailing: Switch(
+                        trailing: AdaptiveSwitch(
                           key: const ValueKey('audio-auto-next'),
                           value: snapshot.autoAdvance,
                           onChanged: snapshot.loading
@@ -1516,12 +1536,12 @@ class _AudioPageState extends State<AudioPage> {
                       ValueListenableBuilder<bool>(
                         valueListenable:
                             AudioPreferences.instance.backgroundPlayback,
-                        builder: (context, bgEnabled, _) => ListTile(
+                        builder: (context, bgEnabled, _) => AdaptiveListTile(
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 2,
                           ),
-                          leading: Container(
+                          leading: AdaptiveContainer(
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
@@ -1540,7 +1560,7 @@ class _AudioPageState extends State<AudioPage> {
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(color: palette.muted),
                           ),
-                          trailing: Switch(
+                          trailing: AdaptiveSwitch(
                             key: const ValueKey('audio-background-playback'),
                             value: bgEnabled,
                             onChanged: (enabled) {
@@ -1606,9 +1626,7 @@ class _AudioPageState extends State<AudioPage> {
       );
     } catch (_) {
       if (!mounted || c._closed) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('暂时无法切换声音，请稍后重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('暂时无法切换声音，请稍后重试')));
     }
   }
 
@@ -1649,9 +1667,7 @@ class _AudioPageState extends State<AudioPage> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('暂时无法打开作品，请稍后重试')));
+      adaptiveShowSnackBar(context, const SnackBar(content: Text('暂时无法打开作品，请稍后重试')));
     } finally {
       await c._restoreAfterRoute(suspended);
       c._update(() => c._switchingVersion = false);
@@ -1792,7 +1808,7 @@ class _AudioCommentsSheetState extends State<_AudioCommentsSheet> {
                 color: palette.scheme.primary,
               ),
             )
-          : TextButton(
+          : AdaptiveButton.text(
               key: const Key('audio_comments_more'),
               onPressed: _loadMore,
               child: Text(
@@ -1874,7 +1890,7 @@ class _TransportButton extends StatelessWidget {
         : (active ? palette.accentText : palette.ink);
     final caption = label;
     if (caption == null) {
-      return IconButton(
+      return AdaptiveIconButton(
         tooltip: tooltip,
         onPressed: onTap,
         iconSize: 24,
@@ -1964,7 +1980,7 @@ class _AudioCatalogState extends State<_AudioCatalog> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
+          child: AdaptiveTextField(
             decoration: InputDecoration(
               hintText: _hintLabel,
               hintStyle: TextStyle(color: palette.muted),
@@ -2000,7 +2016,7 @@ class _AudioCatalogState extends State<_AudioCatalog> {
   Widget _row(BuildContext context, int index, HomePalette palette) {
     final chapter = widget.chapters[index];
     final current = index == widget.currentIndex;
-    return ListTile(
+    return AdaptiveListTile(
       key: ValueKey('audio-chapter-$index'),
       selected: current,
       leading: Text('${index + 1}'),

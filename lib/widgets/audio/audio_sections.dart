@@ -13,6 +13,7 @@ import '../../services/poster_cache.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'audio_tone_chip.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Listening page header.
 ///
@@ -145,7 +146,7 @@ class _HeaderIconButton extends StatelessWidget {
       padding: fromRight
           ? EdgeInsets.only(right: inset)
           : EdgeInsets.only(left: inset),
-      child: IconButton(
+      child: AdaptiveIconButton(
         tooltip: tooltip,
         onPressed: onPressed,
         iconSize: iconSize,
@@ -280,7 +281,7 @@ class _AudioBookCardState extends State<AudioBookCard> {
                 right: 0,
                 bottom: 0,
                 height: real ? math.max(96, constraints.maxWidth * 0.37) : 150,
-                child: DecoratedBox(
+                child: AdaptiveDecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
@@ -331,7 +332,7 @@ class _AudioBookCardState extends State<AudioBookCard> {
                     semanticLabel: '查看目录',
                     onTap: widget.onOpenBook ?? () {},
                     borderRadius: BorderRadius.zero,
-                    child: Container(
+                    child: AdaptiveContainer(
                       color: Colors.black.withValues(alpha: 0.3),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Row(
@@ -367,7 +368,7 @@ class _AudioBookCardState extends State<AudioBookCard> {
                   semanticLabel: '切换音色',
                   onTap: widget.onSwitch ?? () {},
                   borderRadius: Md3Shape.mediumRadius,
-                  child: Container(
+                  child: AdaptiveContainer(
                     width: 24,
                     height: 24,
                     alignment: Alignment.center,
@@ -494,7 +495,7 @@ class _IntroSide extends StatelessWidget {
               semanticLabel: '返回封面',
               onTap: onBack,
               borderRadius: Md3Shape.mediumRadius,
-              child: Container(
+              child: AdaptiveContainer(
                 width: 24,
                 height: 24,
                 alignment: Alignment.center,
@@ -532,7 +533,7 @@ class _CoverImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (url.isEmpty) {
-      return Container(
+      return AdaptiveContainer(
         color: placeholder,
         alignment: Alignment.center,
         child: Icon(LucideIcons.book_open, color: iconColor, size: 36),
@@ -548,7 +549,7 @@ class _CoverImage extends StatelessWidget {
       fadeInDuration: Duration.zero,
       fadeOutDuration: Duration.zero,
       placeholder: (context, _) => Container(color: placeholder),
-      errorWidget: (context, _, _) => Container(
+      errorWidget: (context, _, _) => AdaptiveContainer(
         color: placeholder,
         alignment: Alignment.center,
         child: Icon(LucideIcons.book_open, color: iconColor, size: 36),
@@ -627,7 +628,7 @@ class AudioRelatedRow extends StatelessWidget {
             semanticLabel: '${work.label}：${work.title}',
             onTap: () => onTap(work),
             borderRadius: Md3Shape.mediumRadius,
-            child: Container(
+            child: AdaptiveContainer(
               width: 218,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
@@ -964,7 +965,7 @@ class _AudioSubtitleListState extends State<AudioSubtitleList> {
                   ),
                 ),
               ),
-              child: ListTile(
+              child: AdaptiveListTile(
                 dense: true,
                 selected: active,
                 title: Text(
@@ -1043,7 +1044,7 @@ class AudioProgressRow extends StatelessWidget {
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 4.5),
             ),
-            child: Slider(
+            child: AdaptiveSlider(
               key: const ValueKey('audio-seek'),
               value: value,
               max: maximum > 0 ? maximum : 1,
@@ -1077,7 +1078,7 @@ class _SkipIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return IconButton(
+    return AdaptiveIconButton(
       tooltip: tooltip,
       onPressed: onTap,
       visualDensity: VisualDensity.compact,
@@ -1208,7 +1209,7 @@ class _AudioSectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = AudioPageThemeScope.of(context);
-    return Container(
+    return AdaptiveContainer(
       height: height,
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       decoration: BoxDecoration(
@@ -1413,7 +1414,7 @@ class AudioVoiceRow extends StatelessWidget {
           semanticLabel: '选择音色',
           onTap: onTap ?? () {},
           borderRadius: Md3Shape.mediumRadius,
-          child: Container(
+          child: AdaptiveContainer(
             constraints: const BoxConstraints(minHeight: 54),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
@@ -1498,7 +1499,7 @@ class _AudioIntroCardState extends State<AudioIntroCard> {
           children: [
             _header(theme),
             const SizedBox(height: 10),
-            Divider(height: 1, color: theme.line.withValues(alpha: 0.7)),
+            AdaptiveDivider(height: 1, color: theme.line.withValues(alpha: 0.7)),
             const SizedBox(height: 10),
             Text(
               '简介',

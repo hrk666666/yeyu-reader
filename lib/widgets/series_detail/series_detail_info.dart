@@ -5,6 +5,7 @@ import '../../models/series_detail.dart' show CastMember;
 import '../../services/api_client.dart';
 import '../home/home_design.dart';
 import 'series_detail_common.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 简介 + 演职人员。
 ///
@@ -94,7 +95,7 @@ class _SeriesDetailIntroSectionState extends State<SeriesDetailIntroSection> {
   Widget _castMember(HomePalette palette, CastMember member) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
+      AdaptiveContainer(
         width: 40,
         height: 40,
         decoration: BoxDecoration(

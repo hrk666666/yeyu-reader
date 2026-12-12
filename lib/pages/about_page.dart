@@ -24,6 +24,7 @@ import '../app_version.dart';
 import '../theme/md3.dart';
 import '../widgets/settings/update_check_ui.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// About page in the Wenku8 archive shell: centered logo/name header, a short
 /// intro paragraph, then archive panel rows (version, updates, licenses,
@@ -81,7 +82,7 @@ class AboutPage extends StatelessWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Badge(
+                      AdaptiveBadge(
                         label: Text(versionText),
                         backgroundColor: scheme.secondaryContainer,
                         textColor: scheme.onSecondaryContainer,
@@ -206,7 +207,7 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ListTile(
+    return AdaptiveListTile(
       leading: Icon(icon, size: 21, color: scheme.onSurfaceVariant),
       title: Text(title, style: theme.textTheme.bodyLarge),
       subtitle: subtitle == null
@@ -239,7 +240,7 @@ class _AboutLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       // M3 不再画自研彩色投影：图版圆角跟随 medium shape，层次由主题表达。
-      child: Container(
+      child: AdaptiveContainer(
         key: const ValueKey('about-logo-plate'),
         decoration: BoxDecoration(borderRadius: Md3Shape.mediumRadius),
         child: ClipRRect(

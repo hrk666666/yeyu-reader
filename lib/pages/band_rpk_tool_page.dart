@@ -7,6 +7,11 @@ import '../services/band_rpk/band_rpk_service.dart';
 import 'band_seed_page.dart';
 import '../services/band_rpk/rpk_repack.dart';
 import '../services/book_txt_export.dart' show ExportTarget, ExportWriteException;
+import '../services/ui_style.dart';
+import '../widgets/adaptive/adaptive.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
+import 'package:fqapp/theme/md3.dart';
 
 /// 手环安装包工具：导入官方 rpk，改包名重签，另存或分享。
 ///
@@ -147,9 +152,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    adaptiveShowSnackBar(context, SnackBar(content: Text(message)));
   }
 
   @override
@@ -157,21 +160,9 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
     final theme = Theme.of(context);
     final source = _source;
     final manifest = _manifest;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('手环安装包工具'),
-        actions: <Widget>[
-          IconButton(
-            tooltip: '内置书安装包',
-            icon: const Icon(Icons.library_add_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandSeedPage()),
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+    final gutter = isGlassUi ? 0.0 : 16.0;
+    final content = ListView(
+        padding: EdgeInsets.fromLTRB(gutter, isGlassUi ? 4 : 12, gutter, 32),
         children: <Widget>[
           _intro(theme),
           const SizedBox(height: 12),
@@ -180,7 +171,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
             const SizedBox(height: 12),
             _renameCard(theme, manifest),
             const SizedBox(height: 16),
-            FilledButton.icon(
+            AdaptiveButton.icon(
               onPressed: _busy ? null : _build,
               icon: _busy
                   ? const SizedBox(
@@ -203,12 +194,42 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
             _resultCard(theme, _artifact!),
           ],
         ],
+      );
+    if (isGlassUi) {
+      return ApplePage(
+        title: '手环安装包工具',
+        showBack: true,
+        actions: [
+          AppleGlassIconButton(
+            icon: Icons.library_add_outlined,
+            tooltip: '内置书安装包',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BandSeedPage()),
+            ),
+          ),
+        ],
+        body: content,
+      );
+    }
+    return AdaptiveScaffold(
+      appBar: AdaptiveAppBar(
+        title: const Text('手环安装包工具'),
+        actions: <Widget>[
+          AdaptiveIconButton(
+            tooltip: '内置书安装包',
+            icon: const Icon(Icons.library_add_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const BandSeedPage()),
+            ),
+          ),
+        ],
       ),
+      body: content,
     );
   }
 
   Widget _intro(ThemeData theme) {
-    return Card(
+    return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.surfaceContainerHighest,
       child: Padding(
@@ -239,12 +260,12 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
   }
 
   Widget _fileCard(ThemeData theme, RpkSource? source, RpkManifest? manifest) {
-    return Card(
+    return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         children: <Widget>[
-          ListTile(
+          AdaptiveListTile(
             leading: const Icon(Icons.folder_zip_outlined),
             title: Text(source?.name ?? '还没有选择安装包'),
             subtitle: Text(
@@ -252,7 +273,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
                   ? '选择手环端 rpk（官方包或内置书版本都可以）'
                   : _formatSize(source.bytes.length),
             ),
-            trailing: TextButton(
+            trailing: AdaptiveButton.text(
               onPressed: _busy ? null : _pick,
               child: Text(source == null ? '选择' : '重选'),
             ),
@@ -279,7 +300,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
   }
 
   Widget _renameCard(ThemeData theme, RpkManifest manifest) {
-    return Card(
+    return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLow,
       child: Column(
@@ -295,7 +316,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
           if (_rename)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: TextField(
+              child: AdaptiveTextField(
                 controller: _packageController,
                 enabled: !_busy,
                 autocorrect: false,
@@ -308,7 +329,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
                   helperText: '只能包含字母、数字、下划线，用点分段',
                   errorText: _packageError,
                   suffixIcon: _packageEdited
-                      ? IconButton(
+                      ? AdaptiveIconButton(
                           tooltip: '恢复默认',
                           icon: const Icon(Icons.restart_alt),
                           onPressed: _busy
@@ -331,7 +352,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
   }
 
   Widget _resultCard(ThemeData theme, RpkArtifact artifact) {
-    return Card(
+    return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.primaryContainer,
       child: Padding(
@@ -368,7 +389,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton.icon(
+                  child: AdaptiveButton.icon(
                     onPressed: _share,
                     icon: const Icon(Icons.ios_share),
                     label: const Text('分享'),
@@ -383,7 +404,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
   }
 
   Widget _errorCard(ThemeData theme, String message) {
-    return Card(
+    return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.errorContainer,
       child: Padding(

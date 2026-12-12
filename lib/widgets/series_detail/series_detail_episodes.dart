@@ -10,6 +10,7 @@ import '../home/home_design.dart';
 import '../player/story_player_panel.dart' show episodeTileLabel;
 import 'series_detail_common.dart';
 import 'series_detail_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 选集：紧贴播放钮下方，50 集一段、可倒序，6 列格子。
 ///
@@ -253,7 +254,7 @@ class _SeriesDetailEpisodesState extends State<SeriesDetailEpisodes> {
         _range = page;
         _expanded = false;
       }),
-      child: Container(
+      child: AdaptiveContainer(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         decoration: BoxDecoration(
           color: selected ? palette.ink : palette.soft,

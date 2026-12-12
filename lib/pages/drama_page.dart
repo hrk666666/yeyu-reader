@@ -1,5 +1,7 @@
+import '../widgets/adaptive/adaptive_progressive_blur.dart';
 import '../widgets/video_player_chrome.dart';
 import '../services/desktop_platform.dart';
+import '../services/ui_style.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -57,6 +59,7 @@ import 'player_page.dart';
 import 'search_page.dart';
 import 'series_detail_page.dart';
 import 'series_pager_physics.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// One entry of the 短剧 tab's channel strip.
 ///
@@ -376,7 +379,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
 
   double _effectiveBottomInset(BuildContext context) {
     if (widget.bottomInset != null) return widget.bottomInset!;
-    // Scaffold(extendBody: true) 已将底栏高度自动合入 MediaQuery.padding.bottom，
+    // AdaptiveScaffold(extendBody: true) 已将底栏高度自动合入 MediaQuery.padding.bottom，
     // 直接使用即可，避免二次叠加导致短剧 feed 控件悬空过高。
     return MediaQuery.paddingOf(context).bottom;
   }
@@ -1195,7 +1198,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
         padding: const EdgeInsets.only(right: 8, bottom: 8),
         child: SizedBox(
           width: 372,
-          child: DecoratedBox(
+          child: AdaptiveDecoratedBox(
             decoration: BoxDecoration(
               color: panelTheme.colorScheme.surfaceContainerLow,
               borderRadius: Md3Shape.largeRadius,
@@ -1208,7 +1211,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
 
     try {
       if (landscape) {
-        await showModalBottomSheet<void>(
+        await md3ShowModalSheet<void>(
           context: context,
           useSafeArea: true,
           backgroundColor: Colors.transparent,
@@ -1501,7 +1504,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
                     ? Brightness.dark
                     : Brightness.light,
               ),
-      child: Scaffold(
+      child: AdaptiveScaffold(
         backgroundColor: lightPage ? palette.canvas : Colors.black,
         body: Stack(
           children: [
@@ -1553,18 +1556,44 @@ class _DramaPageState extends ConsumerState<DramaPage>
                         MediaQuery.paddingOf(context).top +
                         _topChromeHeight +
                         56,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          // 浅色支沿用官方奶白渐变；深色 / OLED 取当前画布色
-                          // 淡出，只负责把海报挡在顶栏后。
-                          colors: _topBackingColors(palette),
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
-                      ),
-                    ),
+                    // 玻璃风格：背板不讲「奶白渐变」而讲「边缘渐进模糊」——
+                    // 海报从顶栏下滚过时先被糊掉再淡出，和 iOS 26 顶栏的
+                    // 做法一致；渐变只留一层很薄的底色压住对比度。
+                    child: isGlassUi
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              const AdaptiveProgressiveBlur(
+                                strongEdge: GlassBlurEdge.top,
+                                maxSigma: 18,
+                                falloff: 2.2,
+                              ),
+                              AdaptiveDecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: _topBackingColors(
+                                      palette,
+                                    ).map((c) => c.withValues(alpha: 0.55)).toList(),
+                                    stops: const [0.0, 0.5, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        : AdaptiveDecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                // 浅色支沿用官方奶白渐变；深色 / OLED 取当前画布色
+                                // 淡出，只负责把海报挡在顶栏后。
+                                colors: _topBackingColors(palette),
+                                stops: const [0.0, 0.5, 1.0],
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -2099,7 +2128,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      TextButton.icon(
+                      AdaptiveButton.icon(
                         onPressed: _screenIndex > 0
                             ? () => _desktopNextDrama(items, -1)
                             : null,
@@ -2112,7 +2141,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
                         style: const TextStyle(color: Colors.white60),
                       ),
                       const SizedBox(width: 24),
-                      TextButton.icon(
+                      AdaptiveButton.icon(
                         onPressed: _screenIndex + 1 < items.length
                             ? () => _desktopNextDrama(items, 1)
                             : null,
@@ -2473,7 +2502,7 @@ class _TopBarState extends State<_TopBar> {
                 // 已有整条搜索框，两处入口重复（2026-10-25 用户要求移除）。
                 // 桌面端不渲染搜索行，搜索只留这一处入口。
                 if (isWindowsDesktop) ...[
-                  IconButton(
+                  AdaptiveIconButton(
                     key: const Key('drama_strip_search_button'),
                     tooltip: '搜索短剧',
                     onPressed: widget.onSearch,
@@ -2747,7 +2776,7 @@ class _DramaFeedCard extends StatelessWidget {
             right: 0,
             bottom: 0,
             height: 280 + bottomInset,
-            child: const DecoratedBox(
+            child: const AdaptiveDecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -2951,7 +2980,7 @@ class _PlayPauseFeedback extends StatelessWidget {
               duration: Md3Motion.short4,
               curve: Md3Motion.emphasized,
               scale: isPaused ? 1.0 : 0.7,
-              child: Container(
+              child: AdaptiveContainer(
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
@@ -3345,7 +3374,7 @@ class _SeekTrackState extends State<_SeekTrack> {
                   left: 0,
                   right: 0,
                   child: Center(
-                    child: Container(
+                    child: AdaptiveContainer(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
@@ -3564,7 +3593,7 @@ class _InfoPanelState extends State<_InfoPanel> {
           Row(
             children: [
               for (final category in item.categories.take(3))
-                Container(
+                AdaptiveContainer(
                   margin: const EdgeInsets.only(right: 8),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -3671,7 +3700,7 @@ class _EpisodePill extends StatelessWidget {
       key: const Key('drama_episode_pill'),
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AdaptiveContainer(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
@@ -3717,7 +3746,7 @@ class _QuickCatalogButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: Container(
+      child: AdaptiveContainer(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         alignment: Alignment.center,
@@ -3774,7 +3803,7 @@ class _FullscreenRoundButton extends StatelessWidget {
         key: const Key('drama_fullscreen_button'),
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
+        child: AdaptiveContainer(
           width: 32,
           height: 32,
           alignment: Alignment.center,
@@ -3848,7 +3877,7 @@ class _FeedMessage extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 16),
-                OutlinedButton(
+                AdaptiveButton.outlined(
                   onPressed: onAction,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
@@ -3886,7 +3915,7 @@ class _SwipeUpHint extends StatelessWidget {
     duration: Md3Motion.medium2,
     opacity: visible ? 1 : 0,
     child: Center(
-      child: DecoratedBox(
+      child: AdaptiveDecoratedBox(
         decoration: BoxDecoration(
           color: const Color(0xCC222222),
           // 与 feed 内的倍速提示同一套圆角，不再是一整块方角黑条。
@@ -4076,7 +4105,7 @@ class _InlineVideoError extends StatelessWidget {
                     ).textTheme.bodyMedium?.copyWith(color: Colors.white),
                   ),
                   const SizedBox(height: 16),
-                  OutlinedButton(
+                  AdaptiveButton.outlined(
                     key: ValueKey('drama_inline_retry_${item.kind}_${item.id}'),
                     onPressed: onRetry,
                     style: OutlinedButton.styleFrom(
@@ -4222,7 +4251,7 @@ class _HistoryCard extends StatelessWidget {
                     ),
                   ),
                   Center(
-                    child: Container(
+                    child: AdaptiveContainer(
                       width: 32,
                       height: 32,
                       decoration: const BoxDecoration(
@@ -4246,7 +4275,7 @@ class _HistoryCard extends StatelessWidget {
                     Positioned(
                       top: 10,
                       left: 10,
-                      child: DecoratedBox(
+                      child: AdaptiveDecoratedBox(
                         decoration: BoxDecoration(
                           color: const Color(0x66000000),
                           borderRadius: Md3Shape.extraSmallRadius,
@@ -4269,7 +4298,7 @@ class _HistoryCard extends StatelessWidget {
                     Positioned(
                       right: 8,
                       bottom: 6,
-                      child: DecoratedBox(
+                      child: AdaptiveDecoratedBox(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: selected
@@ -4390,7 +4419,7 @@ class _BrowseCard extends StatelessWidget {
                       alignment: Alignment.topCenter,
                     ),
                   ),
-                  DecoratedBox(
+                  AdaptiveDecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: Md3Shape.mediumRadius,
                       border: Border.all(color: palette.line, width: 1),
@@ -4453,7 +4482,7 @@ class _HistoryEmpty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          AdaptiveContainer(
             width: 88,
             height: 88,
             decoration: BoxDecoration(
@@ -4478,7 +4507,7 @@ class _HistoryEmpty extends StatelessWidget {
           ),
           if (onFind != null) ...[
             const SizedBox(height: 20),
-            FilledButton(
+            AdaptiveButton.filled(
               key: const Key('drama_history_find'),
               onPressed: onFind,
               child: Text(
@@ -4759,7 +4788,7 @@ class _LocalListState extends State<_LocalList> {
           ),
           const SizedBox(width: 8),
           if (filtered.isNotEmpty)
-            TextButton(
+            AdaptiveButton.text(
               key: const Key('drama_recent_edit'),
               onPressed: () => _setEditing(true),
               style: TextButton.styleFrom(foregroundColor: palette.ink),
@@ -4778,7 +4807,7 @@ class _LocalListState extends State<_LocalList> {
     final allSelected = _selected.length == filtered.length;
     final top = MediaQuery.paddingOf(context).top;
     final palette = HomePalette.of(context);
-    return Container(
+    return AdaptiveContainer(
       key: const Key('drama_recent_edit_header'),
       color: palette.canvas,
       padding: EdgeInsets.fromLTRB(24, top + 4, 24, 4),
@@ -4788,7 +4817,7 @@ class _LocalListState extends State<_LocalList> {
           children: [
             Row(
               children: [
-                TextButton(
+                AdaptiveButton.text(
                   key: const Key('drama_recent_select_all'),
                   onPressed: () => setState(() {
                     if (allSelected) {
@@ -4802,7 +4831,7 @@ class _LocalListState extends State<_LocalList> {
                   child: Text(allSelected ? '取消全选' : '全选'),
                 ),
                 const Spacer(),
-                TextButton(
+                AdaptiveButton.text(
                   onPressed: () => _setEditing(false),
                   child: const Text('完成'),
                 ),
@@ -4845,7 +4874,7 @@ class _LocalListState extends State<_LocalList> {
   Widget _bottomBar(List<MediaItem> filtered) {
     final enabled = _selected.isNotEmpty;
     final palette = HomePalette.of(context);
-    return DecoratedBox(
+    return AdaptiveDecoratedBox(
       key: Key(
         fromShelfEdit ? 'drama_shelf_bottom_bar' : 'drama_recent_bottom_bar',
       ),
@@ -4898,7 +4927,7 @@ class _LocalListState extends State<_LocalList> {
     required bool enabled,
     required VoidCallback? onTap,
   }) {
-    return TextButton(
+    return AdaptiveButton.text(
       key: key,
       onPressed: onTap,
       style: TextButton.styleFrom(
@@ -4947,7 +4976,7 @@ class _LocalListState extends State<_LocalList> {
   Future<void> _confirmDelete() async {
     final fromShelf = fromShelfEdit;
     if (!fromShelf) {
-      final confirmed = await showDialog<bool>(
+      final confirmed = await adaptiveShowDialog<bool>(
         context: context,
         builder: (dialogContext) {
           final scheme = Theme.of(dialogContext).colorScheme;
@@ -4955,12 +4984,12 @@ class _LocalListState extends State<_LocalList> {
             shape: Md3Shape.dialogShape,
             title: const Text('确定删除浏览历史吗？'),
             actions: [
-              TextButton(
+              AdaptiveButton.text(
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('取消'),
               ),
               // 破坏性动作：error 容器色 + FilledButton 层级。
-              FilledButton(
+              AdaptiveButton.filled(
                 key: const Key('drama_recent_delete_confirm'),
                 onPressed: () => Navigator.pop(dialogContext, true),
                 style: FilledButton.styleFrom(
@@ -5018,7 +5047,7 @@ class _LocalListState extends State<_LocalList> {
     final selectedForeground = palette.eink
         ? palette.canvas
         : scheme.onSecondaryContainer;
-    return FilterChip(
+    return AdaptiveFilterChip(
       label: Text(label),
       selected: selected,
       showCheckmark: false,

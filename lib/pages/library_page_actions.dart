@@ -565,8 +565,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    adaptiveShowSnackBar(context, SnackBar(
         content: Text(
           '已移出 ${selected.length} ${fromCollection ? '部' : '本'}，阅读记录会保留',
         ),
@@ -579,8 +578,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
           label: '撤销',
           onPressed: () => _undoRemove(records),
         ),
-      ),
-    );
+      ),);
   }
 
   /// 撤销移出：按原 addedAt 写回。仅内存级——进程死亡即失效（SnackBar 已

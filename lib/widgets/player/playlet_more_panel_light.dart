@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'player_toast.dart';
 import 'quality_icon.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 短剧更多面板的**浅色分支**（官方 `ShortSeriesMorePanelDialogV2` 在
 /// `play_control_panel_style_v681.style` 未下发或为 0 时的形态，
@@ -115,7 +116,7 @@ class PlayletMorePanelLight extends StatelessWidget {
             height: 20,
             width: double.infinity,
             child: Center(
-              child: Container(
+              child: AdaptiveContainer(
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
@@ -254,7 +255,7 @@ class PlayletMorePanelLight extends StatelessWidget {
     );
   }
 
-  Widget _panelCard(BuildContext context, List<Widget> rows) => Container(
+  Widget _panelCard(BuildContext context, List<Widget> rows) => AdaptiveContainer(
     decoration: BoxDecoration(
       color: _cardColor(context),
       borderRadius: Md3Shape.mediumRadius,
@@ -445,7 +446,7 @@ class _LightSwitch extends StatelessWidget {
         duration: Md3Motion.short4,
         curve: Md3Motion.standard,
         alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-        child: const DecoratedBox(
+        child: const AdaptiveDecoratedBox(
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,

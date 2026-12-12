@@ -19,6 +19,7 @@ import '../../../services/reader_preferences.dart';
 import '../../../theme/md3.dart';
 import '../../wenku/wenku_ui.dart';
 import '../reader_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 阅读设置面板里的取色来源：面板本身、点击区域编辑器等子界面共用当前
 /// 阅读预设，避免在浅色面板上残留写死的白色 / 黑色。
@@ -97,7 +98,7 @@ class ReaderSettingsSheetFrame extends StatelessWidget {
               // 官方 modal bottom sheet：28dp 顶圆角 + surfaceContainerLow。
               // 底色与圆角与外层 md3ShowModalSheet 一致，透明路由复用时也能
               // 自行成面；描边交给 surfaceTint，不再自发丝边。
-              return DecoratedBox(
+              return AdaptiveDecoratedBox(
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
                   borderRadius: Md3Shape.sheetTop,
@@ -174,7 +175,7 @@ class ReaderSettingsSheetFrame extends StatelessWidget {
             ),
           ),
           ...actions,
-          IconButton(
+          AdaptiveIconButton(
             tooltip: closeTooltip,
             icon: const Icon(Icons.close),
             onPressed: () {
@@ -329,7 +330,7 @@ class ReaderSettingsSwitchRow extends StatelessWidget {
               ),
             ),
           ),
-          Switch(value: value, onChanged: onChanged),
+          AdaptiveSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );
@@ -362,7 +363,7 @@ class ReaderSettingsStepper extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 168),
-        child: DecoratedBox(
+        child: AdaptiveDecoratedBox(
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(Md3Shape.full),
@@ -370,7 +371,7 @@ class ReaderSettingsStepper extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(
+              AdaptiveIconButton(
                 tooltip: decreaseTooltip,
                 visualDensity: VisualDensity.compact,
                 onPressed: onDecrease,
@@ -389,7 +390,7 @@ class ReaderSettingsStepper extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
+              AdaptiveIconButton(
                 tooltip: increaseTooltip,
                 visualDensity: VisualDensity.compact,
                 onPressed: onIncrease,
@@ -476,7 +477,7 @@ class ReaderSettingsDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-    child: Divider(
+    child: AdaptiveDivider(
       height: 1,
       color: Theme.of(context).colorScheme.outlineVariant,
     ),

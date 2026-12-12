@@ -443,7 +443,7 @@ class _ListeningSourceSheet extends StatelessWidget {
     required String title,
     required String subtitle,
     required int value,
-  }) => ListTile(
+  }) => AdaptiveListTile(
     leading: Icon(icon, color: preset.mutedTextColor),
     title: Text(title, style: TextStyle(color: preset.textColor)),
     subtitle: Text(subtitle, style: TextStyle(color: preset.mutedTextColor)),

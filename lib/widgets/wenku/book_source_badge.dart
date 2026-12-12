@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/md3.dart';
 import 'src/app_text.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 官方 MD3 小型来源标签：surfaceContainerHigh tonal 容器 + extraSmall 形状 +
 /// labelSmall typescale。（M3 的 Badge 需要锚定 child，这里作为独立角标用
@@ -18,7 +19,7 @@ class BookSourceBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return DecoratedBox(
+    return AdaptiveDecoratedBox(
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
         borderRadius: Md3Shape.extraSmallRadius,

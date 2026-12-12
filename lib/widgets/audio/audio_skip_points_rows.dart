@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../services/audio_playback_choice.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 更多面板里的「跳过片头 / 跳过片尾」两行。
 ///
@@ -63,10 +64,10 @@ class AudioSkipPointsRows extends StatelessWidget {
     required int seconds,
     required ValueChanged<int> onPicked,
   }) {
-    return ListTile(
+    return AdaptiveListTile(
       key: key,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-      leading: Container(
+      leading: AdaptiveContainer(
         width: 38,
         height: 38,
         decoration: BoxDecoration(
@@ -108,16 +109,16 @@ class AudioSkipPointsRows extends StatelessWidget {
     int current,
     ValueChanged<int> onPicked,
   ) async {
-    final picked = await showModalBottomSheet<int>(
+    final picked = await md3ShowModalSheet<int>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(title: Text(title)),
+            AdaptiveListTile(title: Text(title)),
             for (final value in options)
-              ListTile(
+              AdaptiveListTile(
                 title: Text(value == 0 ? '关闭（不跳过）' : '$value 秒'),
                 trailing: value == current
                     ? Icon(LucideIcons.check,

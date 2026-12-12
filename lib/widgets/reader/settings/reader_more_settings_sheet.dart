@@ -7,6 +7,7 @@ import '../reader_tap_zone_sheet.dart';
 import 'reader_settings_state.dart';
 import 'reader_typography_settings.dart';
 import 'reader_settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Actions that close both settings sheets before opening their destination.
 enum ReaderMoreSettingsResult { textReplacement, listeningSource }
@@ -325,7 +326,7 @@ class _ReaderMoreSettingsSheetState
                 ? current.copyWith(autoNarrationHighlightColor: true)
                 : current.copyWith(narrationHighlightColor: argb),
           ),
-          child: Container(
+          child: AdaptiveContainer(
             width: 26,
             height: 26,
             alignment: Alignment.center,

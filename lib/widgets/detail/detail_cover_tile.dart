@@ -5,6 +5,7 @@ import '../../models/media_item.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../home/home_media_card.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 3:4-ish detail cover, tappable to open the zoomable viewer.
 ///
@@ -32,7 +33,7 @@ class DetailCoverTile extends StatelessWidget {
     return SizedBox(
       width: width,
       height: height,
-      child: Card(
+      child: AdaptiveCard(
         margin: EdgeInsets.zero,
         elevation: Md3Elevation.level1,
         shape: const RoundedRectangleBorder(
@@ -82,7 +83,7 @@ Future<void> showDetailCover(BuildContext context, MediaItem item) =>
                 alignment: Alignment.centerRight,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: IconButton(
+                  child: AdaptiveIconButton(
                     tooltip: '关闭封面',
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(LucideIcons.x, color: Colors.white),

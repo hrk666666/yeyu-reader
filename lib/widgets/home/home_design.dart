@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/app_theme.dart';
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 
 /// The home surface keeps its warm paper / tomato identity in both themes.
@@ -63,7 +64,11 @@ class HomePalette {
   }
 
   /// 书架背景的方格纸。浅色是极淡的黑格，深色是极淡的白格，墨水屏不画。
-  Color get grid => eink
+  ///
+  /// 玻璃风格也不画：Apple 原生界面的底层是**一块干净的灰度底**，没有纹理。
+  /// 方格纸属于 MD3 这一套「档案纸」外观，留着会让玻璃页看起来像贴着
+  /// 网格纸的玻璃板，与参考截图完全对不上。
+  Color get grid => (eink || isGlassUi)
       ? Colors.transparent
       : (dark ? const Color(0x06FFFFFF) : const Color(0x06000000));
 

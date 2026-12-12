@@ -4,6 +4,7 @@ import '../../services/episode_source_cache.dart';
 import '../../theme/md3.dart';
 import '../../services/playback_format.dart';
 import '../../services/player_preferences.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 竖屏底栏「倍速」「清晰度」的档位弹层。
 ///
@@ -60,7 +61,7 @@ Future<T?> _showOptionSheet<T>(
   BuildContext context, {
   required bool dark,
   required Widget child,
-}) => showModalBottomSheet<T>(
+}) => md3ShowModalSheet<T>(
   context: context,
   useSafeArea: true,
   showDragHandle: true,
@@ -132,7 +133,7 @@ class PlayletOptionSheet<T> extends StatelessWidget {
               itemBuilder: (context, index) {
                 final option = options[index];
                 final selected = isSelected(option.value);
-                return ListTile(
+                return AdaptiveListTile(
                   key: ValueKey('$sheetKey-$index'),
                   dense: true,
                   selected: selected,

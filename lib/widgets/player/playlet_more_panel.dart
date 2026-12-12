@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 // Note: 官方分支、档位动画和关闭边界见
 // .agents/notes/implemented/feature/2026-09-26-playlet-more-panel.md
@@ -89,7 +90,7 @@ class _PlayletMorePanelState extends State<PlayletMorePanel> {
               height: 20,
               width: double.infinity,
               child: Center(
-                child: Container(
+                child: AdaptiveContainer(
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
@@ -260,7 +261,7 @@ class _PlayletMorePanelState extends State<PlayletMorePanel> {
                       alignment: value
                           ? Alignment.centerRight
                           : Alignment.centerLeft,
-                      child: const DecoratedBox(
+                      child: const AdaptiveDecoratedBox(
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,

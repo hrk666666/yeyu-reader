@@ -7,6 +7,7 @@ import '../../services/api_client.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'series_detail_common.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 原著小说：15sp 区块头 + 一张 surface 卡（40×54 封面、书名、
 /// `完结 · 186万字` 灰字、右侧小号「立即阅读」胶囊）。
@@ -33,7 +34,7 @@ class SeriesDetailBookSection extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onOpen,
-            child: Container(
+            child: AdaptiveContainer(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: palette.surface,
@@ -71,7 +72,7 @@ class SeriesDetailBookSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Container(
+                  AdaptiveContainer(
                     height: 30,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     alignment: Alignment.center,

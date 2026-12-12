@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
+import '../../theme/glass_theme.dart';
 import '../../theme/md3.dart';
 import 'src/app_text.dart';
 import 'src/archive_motion.dart';
@@ -44,7 +46,11 @@ abstract final class ArchiveDesign {
       : milk;
 
   static TextStyle codeStyle(BuildContext context, {Color? color}) => TextStyle(
-    fontFamily: 'monospace',
+    // 用打包在 assets 里的等宽字面（Home Mono = Roboto Mono），而不是
+    // 笼统的 `monospace`：桌面 Linux / 部分精简系统没有注册该族名，
+    // Skia 找不到字形时会把文字画成红字 + 黄底（截图里整块标签变黄）。
+    fontFamily: 'Home Mono',
+    fontFamilyFallback: const ['Roboto Mono', 'Noto Sans Mono', 'monospace'],
     fontSize: 9,
     height: 1.35,
     letterSpacing: 1.05,
@@ -67,66 +73,100 @@ class ArchiveMasthead extends StatelessWidget {
   final bool brand;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      if (brand) ...[
-        ExcludeSemantics(
-          child: SizedBox(
-            width: 30,
-            height: 34,
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(5),
-                child: Image.asset(
-                  'assets/images/app_logo.webp',
-                  key: const ValueKey('discovery-app-icon'),
-                  width: 30,
-                  height: 30,
-                  fit: BoxFit.contain,
-                  cacheWidth: (30 * MediaQuery.devicePixelRatioOf(context))
-                      .ceil(),
-                  excludeFromSemantics: true,
+  Widget build(BuildContext context) {
+    if (isGlassUi) {
+      // 玻璃版头部：iOS 导航标题——22pt 半粗，**不显示**档案编号
+      // （`04 / SYSTEM PROFILE` 是 MD3「档案纸」外观的装饰件，
+      // 原生 iOS 导航栏没有这种小标）。品牌图保留在首页。
+      return Row(
+        children: [
+          if (brand) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/app_logo.webp',
+                width: 26,
+                height: 26,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GlassType.title2.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        if (brand) ...[
+          ExcludeSemantics(
+            child: SizedBox(
+              width: 30,
+              height: 34,
+              child: Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: Image.asset(
+                    'assets/images/app_logo.webp',
+                    key: const ValueKey('discovery-app-icon'),
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.contain,
+                    cacheWidth: (30 * MediaQuery.devicePixelRatioOf(context))
+                        .ceil(),
+                    excludeFromSemantics: true,
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-      ],
-      Expanded(
-        // Keep the fixed 56 px toolbar usable with large system text, without
-        // shrinking any reading content or enlarging its pinned hitbox plane.
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
+          const SizedBox(width: 10),
+        ],
+        Expanded(
+          // Keep the fixed 56 px toolbar usable with large system text, without
+          // shrinking any reading content or enlarging its pinned hitbox plane.
+          child: Align(
             alignment: Alignment.centerLeft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Keep the navigation landmark immediately readable; the
-                // archive address below it performs the terminal assembly.
-                AppText(
-                  title,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 23,
-                    height: 1.18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -.7,
-                    shadows: [],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Keep the navigation landmark immediately readable; the
+                  // archive address below it performs the terminal assembly.
+                  AppText(
+                    title,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 23,
+                      height: 1.18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.7,
+                      shadows: [],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                ArchivePart(start: .16, end: .88, child: ArchiveCode(code)),
-              ],
+                  const SizedBox(height: 3),
+                  ArchivePart(start: .16, end: .88, child: ArchiveCode(code)),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 class ArchiveCode extends StatelessWidget {
@@ -137,6 +177,12 @@ class ArchiveCode extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 玻璃版不画「文件编号」。`WK-00001`、`01 / RANKING` 这类代码位在
+    // iOS 界面里没有对应物；但版本号、API 地址这类信息必须留着，所以只
+    // 按「编号形状」过滤，不做整类隐藏。
+    final isFileCode =
+        RegExp(r'^[A-Z]{2,}-\d+$').hasMatch(text) || text.contains(' / ');
+    if (isGlassUi && isFileCode) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
     final label = AppText(
       text,
@@ -174,74 +220,106 @@ class ArchiveSection extends StatelessWidget {
   final String subtitle;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      LayoutBuilder(
-        builder: (context, constraints) => Row(
-          children: [
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: math.max(0, constraints.maxWidth - 17),
-              ),
-              child: ArchivePart(start: .1, end: .68, child: ArchiveCode(code)),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: ArchivePart(
-                start: 0,
-                end: .46,
-                child: ExcludeSemantics(
-                  // 官方 MD3 分割线：outlineVariant / 1dp，去掉自研 0.6px 发丝。
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            ExcludeSemantics(
-              child: SizedBox(
-                width: 3,
-                height: 3,
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
+  Widget build(BuildContext context) {
+    if (isGlassUi) {
+      // 玻璃版区块头：只有标题（22pt 粗体）+ 可选说明，没有编号、
+      // 没有「细线 + 定位方块」的档案纸装饰。
+      final scheme = Theme.of(context).colorScheme;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GlassType.title2.copyWith(color: scheme.onSurface),
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: GlassType.footnote.copyWith(
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ],
-        ),
-      ),
-      const SizedBox(height: 7),
-      ArchivePart(
-        start: .16,
-        end: .82,
-        child: AppText(
-          title,
-          style: const TextStyle(
-            fontSize: 18,
-            height: 1.25,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -.3,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.max(0, constraints.maxWidth - 17),
+                ),
+                child: ArchivePart(
+                  start: .1,
+                  end: .68,
+                  child: ArchiveCode(code),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: ArchivePart(
+                  start: 0,
+                  end: .46,
+                  child: ExcludeSemantics(
+                    // 官方 MD3 分割线：outlineVariant / 1dp，去掉自研 0.6px 发丝。
+                    child: Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              ExcludeSemantics(
+                child: SizedBox(
+                  width: 3,
+                  height: 3,
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ),
-      if (subtitle.isNotEmpty) ...[
-        const SizedBox(height: 5),
-        AppText(
-          subtitle,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.5,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        const SizedBox(height: 7),
+        ArchivePart(
+          start: .16,
+          end: .82,
+          child: AppText(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.3,
+            ),
           ),
         ),
+        if (subtitle.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          AppText(
+            subtitle,
+            style: TextStyle(
+              fontSize: 12,
+              height: 1.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
 /// Readable route title plus a restrained archive address below it.

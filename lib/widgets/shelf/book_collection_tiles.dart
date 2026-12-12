@@ -35,6 +35,7 @@ import '../wenku/wenku_archive.dart';
 import '../wenku/wenku_glass.dart';
 import '../wenku/wenku_icons.dart';
 import 'shelf_cover_image.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// FQ-/SQ- archive file code, matching the search result tiles.
 ///
@@ -71,7 +72,7 @@ class ShelfSelectionMark extends StatelessWidget {
         padding: const EdgeInsets.all(Md3Shape.extraSmall),
         child: Semantics(
           selected: selected,
-          child: Container(
+          child: AdaptiveContainer(
             width: 20,
             height: 20,
             decoration: BoxDecoration(
@@ -105,7 +106,7 @@ class ShelfCoverBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return DecoratedBox(
+    return AdaptiveDecoratedBox(
       decoration: BoxDecoration(
         color: inverse ? scheme.inverseSurface : scheme.surfaceContainerHigh,
         borderRadius: Md3Shape.extraSmallRadius,
@@ -175,7 +176,7 @@ class ShelfNovelRow extends StatelessWidget {
         borderRadius: Md3Shape.mediumRadius,
         child: JellyTapSurface(
           onTap: onTap,
-          child: Container(
+          child: AdaptiveContainer(
             padding: const EdgeInsets.symmetric(vertical: 13),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: scheme.outlineVariant)),

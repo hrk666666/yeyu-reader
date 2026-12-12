@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../models/search_discovery.dart';
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 const double _searchGutter = 24;
 
@@ -27,7 +30,7 @@ class SearchSuggestionList extends StatelessWidget {
       key: const Key('search_suggestions'),
       padding: EdgeInsets.only(top: topInset),
       itemCount: suggestions.length,
-      separatorBuilder: (context, _) => Divider(
+      separatorBuilder: (context, _) => AdaptiveDivider(
         height: 1,
         thickness: .7,
         indent: _searchGutter,
@@ -35,7 +38,7 @@ class SearchSuggestionList extends StatelessWidget {
       ),
       itemBuilder: (context, index) {
         final suggestion = suggestions[index];
-        return ListTile(
+        return AdaptiveListTile(
           key: ValueKey('search_suggestion_${suggestion.text}'),
           onTap: () => onSelect(suggestion.text),
           dense: true,
@@ -168,7 +171,8 @@ class _HotRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final top = rank <= 3;
-    return ListTile(
+    if (isGlassUi) return _glass(context);
+    return AdaptiveListTile(
       key: ValueKey('search_hot_${entry.title}'),
       onTap: onTap,
       dense: true,
@@ -200,7 +204,7 @@ class _HotRow extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (entry.badge.isNotEmpty)
-            Container(
+            AdaptiveContainer(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
                 color: scheme.secondaryContainer,
@@ -224,6 +228,99 @@ class _HotRow extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+extension _GlassHotRow on _HotRow {
+  /// iOS 热搜行：名次 + 词条 + 右对齐热度，标签作为词条后的小灰标。
+  ///
+  /// 原来的 MD3 行把「标签 + 热度串」整块塞进 trailing，宽度不受约束，
+  /// 窄屏上会把热度值挤出屏幕，标题也被压到只剩几个字。
+  Widget _glass(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final top = rank <= 3;
+    return GestureDetector(
+      key: ValueKey('search_hot_${entry.title}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: scheme.outlineVariant.withValues(alpha: 0.45),
+              width: 0.5,
+            ),
+          ),
+        ),
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 26,
+              child: Text(
+                '$rank',
+                style: GlassType.headline.copyWith(
+                  fontSize: 15,
+                  fontWeight: top ? FontWeight.w700 : FontWeight.w500,
+                  color: top ? scheme.primary : scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      entry.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GlassType.subhead.copyWith(
+                        fontWeight: top ? FontWeight.w600 : FontWeight.w400,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (entry.badge.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        entry.badge,
+                        style: GlassType.caption.copyWith(
+                          fontSize: 10.5,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (entry.hotValue.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Text(
+                entry.hotValue,
+                style: GlassType.caption.copyWith(
+                  fontSize: 11.5,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.85),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -322,7 +419,7 @@ class _RecentSearches extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-            IconButton(
+            AdaptiveIconButton(
               tooltip: '清空最近搜索',
               onPressed: onClear,
               icon: const Icon(Icons.delete_outline, size: 20),

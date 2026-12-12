@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/md3.dart';
 import 'home_archive.dart';
 import 'home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 紧凑版空 / 错态：图标砖 + 标题 + 说明 + 可选动作。
 ///
@@ -45,7 +46,7 @@ class HomeStateView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
+          AdaptiveContainer(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
@@ -93,9 +94,9 @@ class HomeStateView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
     );
     if (icon == null) {
-      return TextButton(onPressed: onAction, style: style, child: Text(label));
+      return AdaptiveButton.text(onPressed: onAction, style: style, child: Text(label));
     }
-    return TextButton.icon(
+    return AdaptiveButton.icon(
       onPressed: onAction,
       style: style,
       icon: Icon(icon, size: 16),
@@ -151,7 +152,7 @@ class HomeFeedEmpty extends StatelessWidget {
             ).textTheme.bodyMedium?.copyWith(color: palette.muted),
           ),
           const SizedBox(height: 22),
-          OutlinedButton.icon(
+          AdaptiveButton.icon(
             onPressed: onRefresh,
             icon: const Icon(Icons.refresh, size: 16),
             label: Text(actionLabel),
@@ -191,7 +192,7 @@ class HomeFeedError extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          AdaptiveContainer(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -220,7 +221,7 @@ class HomeFeedError extends StatelessWidget {
             ).textTheme.bodyMedium?.copyWith(color: palette.muted),
           ),
           const SizedBox(height: 24),
-          Container(
+          AdaptiveContainer(
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -237,7 +238,7 @@ class HomeFeedError extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          FilledButton.icon(
+          AdaptiveButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, size: 16),
             label: const Text('重试'),

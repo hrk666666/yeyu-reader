@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../services/reader_preferences.dart';
 import 'reader_settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 「更多设置 · 排版」分组：字重、行距、段距、边距、字距、标题与恢复默认。
 ///
@@ -270,7 +271,7 @@ class ReaderTypographySettings extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Center(
-        child: FilledButton.tonal(
+        child: AdaptiveButton.tonal(
           key: const ValueKey('reader-restore-defaults'),
           onPressed: _restoreDefaults,
           child: const Text('恢复默认排版'),

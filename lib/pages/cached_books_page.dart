@@ -27,6 +27,7 @@ import '../widgets/home/home_design.dart';
 import '../widgets/settings/settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'cached_book_reader.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class CachedBooksPage extends StatefulWidget {
   final ChapterCacheStore? cacheStore;
@@ -477,7 +478,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                   )
                 else ...[
                 if (epubProgress != null)
-                  IconButton(
+                  AdaptiveIconButton(
                     key: Key('cached_book_epub_$bookId'),
                     tooltip: '取消 EPUB 导出',
                     onPressed: _cancelEpub,
@@ -492,7 +493,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                     ),
                   )
                 else
-                  IconButton(
+                  AdaptiveIconButton(
                     key: Key('cached_book_epub_$bookId'),
                     tooltip: '导出 EPUB 到系统「下载」（含封面与完整元数据）',
                     onPressed: _export == null && _epubExport == null
@@ -505,7 +506,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                     ),
                   ),
                 if (progress != null)
-                  IconButton(
+                  AdaptiveIconButton(
                     key: Key('cached_book_export_$bookId'),
                     tooltip: '取消导出',
                     onPressed: _cancelExport,
@@ -518,7 +519,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                     ),
                   )
                 else
-                  IconButton(
+                  AdaptiveIconButton(
                     key: Key('cached_book_export_$bookId'),
                     tooltip: '导出 TXT 到系统「下载」',
                     onPressed: _export == null && _epubExport == null
@@ -531,7 +532,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                     ),
                   ),
                 if (_updates[bookId] != null)
-                  IconButton(
+                  AdaptiveIconButton(
                     key: Key('cached_book_update_$bookId'),
                     tooltip: _updatingBookId == bookId
                         ? (_updateHint ?? '下载中')
@@ -550,7 +551,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                             color: scheme.primary,
                           ),
                   ),
-                IconButton(
+                AdaptiveIconButton(
                   tooltip: '删除《${item.book.title}》缓存',
                   onPressed: () => _clear(item.book),
                   icon: Icon(LucideIcons.trash, size: 20, color: deleteColor),
@@ -601,7 +602,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
           FeatureError(error),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton(
+            child: AdaptiveButton.text(
               onPressed: _reload,
               child: const AppText('重试'),
             ),
@@ -663,26 +664,26 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
       code: 'ARCHIVE / LOCAL STORAGE',
       actions: [
         if (_selecting) ...[
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('cached-books-select-all'),
             tooltip: _allSelected ? '取消全选' : '全选',
             icon: Icon(_allSelected ? Icons.deselect : Icons.select_all),
             onPressed: _books.isEmpty ? null : _toggleSelectAll,
           ),
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('cached-books-delete-selected'),
             tooltip: '删除选中的缓存（${_selected.length}）',
             onPressed: _selected.isEmpty ? null : _deleteSelected,
             icon: Icon(Icons.delete, color: _deleteColor(context)),
           ),
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('cached-books-select-done'),
             tooltip: '完成',
             icon: const Icon(Icons.check),
             onPressed: _exitSelect,
           ),
         ] else ...[
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('cached-books-check-updates'),
             tooltip: '检查更新（对照网络目录补齐新章节）',
             icon: _checkingUpdates
@@ -694,13 +695,13 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
             onPressed: _books.isEmpty || _checkingUpdates ? null : _checkUpdates,
           ),
           if (_updates.isNotEmpty)
-            IconButton(
+            AdaptiveIconButton(
               key: const Key('cached-books-update-all'),
               tooltip: '下载全部待补章节（${_updates.length} 本）',
               onPressed: _updatingBookId == null ? _downloadAllUpdates : null,
               icon: const Icon(Icons.download_for_offline_outlined),
             ),
-          IconButton(
+          AdaptiveIconButton(
             key: const Key('cached-books-select'),
             tooltip: '多选删除',
             icon: const Icon(Icons.checklist),
@@ -708,7 +709,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                 ? null
                 : () => setState(() => _selecting = true),
           ),
-          IconButton(
+          AdaptiveIconButton(
             icon: const Icon(Icons.delete),
             tooltip: '清空全部缓存',
             onPressed: _books.isEmpty ? null : () => _clear(),

@@ -17,9 +17,13 @@ import '../theme/md3.dart';
 import '../widgets/search/search_discovery.dart';
 import '../widgets/search/search_media_tile.dart';
 import '../widgets/search/search_score_filter.dart';
+import '../services/ui_style.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'detail_page.dart';
 import 'search_shuqi.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 typedef SearchPageLoader =
     Future<List<SearchTab>> Function(
@@ -450,19 +454,19 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _confirmClearHistory() async {
     final scheme = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await adaptiveShowDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         shape: Md3Shape.dialogShape,
         title: const Text('清空搜索历史'),
         content: const Text('确定清空全部搜索记录吗？'),
         actions: [
-          TextButton(
+          AdaptiveButton.text(
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
           // 破坏性动作：errorContainer 填充，与「取消」拉开层级。
-          FilledButton(
+          AdaptiveButton.filled(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
               backgroundColor: scheme.errorContainer,
@@ -649,6 +653,26 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final feed = _feeds[_tabIndex];
+    if (isGlassUi) {
+      // 玻璃版：iOS 搜索页——大标题「搜索」+ 常驻搜索框 + 分段来源 +
+      // 结果列表。不再有 56pt 固定工具条、面包屑与档案编号。
+      return ApplePage(
+        title: '搜索',
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: GlassMetrics.pagePadding,
+              ),
+              child: _searchBar(context),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(height: 40, child: _tabs(context)),
+            Expanded(child: _content(context, feed)),
+          ],
+        ),
+      );
+    }
     return Builder(
       builder: (context) => WenkuPage(
         extraHeight: _tabsHeight(context),
@@ -680,8 +704,9 @@ class _SearchPageState extends State<SearchPage> {
       math.max(48, MediaQuery.textScalerOf(context).scale(14) * 1.4 + 12) + 16;
 
   /// Upstream body inset inside the padded plane (status bar + toolbar + 20).
-  double _bodyTopInset(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20;
+  double _bodyTopInset(BuildContext context) => isGlassUi
+      ? 10
+      : MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20;
 
   Widget _header(BuildContext context) => Align(
     alignment: Alignment.topCenter,
@@ -701,28 +726,27 @@ class _SearchPageState extends State<SearchPage> {
     ),
   );
 
-  /// 官方 MD3 搜索框（[SearchBar]）：56dp 高、StadiumBorder、
-  /// surfaceContainerHigh 底色、bodyLarge 字号，leading 搜索图标、
-  /// trailing 清空 / 收起。控制器、onChanged / onSubmitted、autofocus
-  /// 与 key 全部保持。
+  /// 风格自适应搜索框：MD3 走官方 [SearchBar]，玻璃走官方 GlassSearchBar。
+  /// 控制器、onChanged / onSubmitted、autofocus 与 key 全部保持。
   Widget _searchBar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       key: const ValueKey('expanded-search-bar'),
       height: FrostedHeader.toolbarHeight,
-      child: SearchBar(
+      child: AdaptiveSearchBar(
         key: const Key('search-input'),
         controller: _ctrl,
-        autoFocus: widget.initialQuery == null,
+        autofocus: widget.initialQuery == null,
         textInputAction: TextInputAction.search,
-        // 官方默认 constraints 的 minWidth 是 360dp，窄屏会溢出；
-        // 高度仍取官方的 56dp。
+        // 官方默认 constraints 的 minWidth 是 360dp，窄屏会溢出。
         constraints: const BoxConstraints(minHeight: 56),
+        height: FrostedHeader.toolbarHeight,
         hintText: _shuqiSource ? '搜索书旗书名或作者' : '搜索名称或作品 ID',
         leading: Icon(Icons.search, size: 20, color: scheme.onSurfaceVariant),
+        // 玻璃分支忽略 trailing，改用 GlassSearchBar 内置 clear / cancel。
         trailing: [
           if (_ctrl.text.isNotEmpty)
-            IconButton(
+            AdaptiveIconButton(
               tooltip: '清空',
               onPressed: () {
                 _ctrl.clear();
@@ -730,13 +754,14 @@ class _SearchPageState extends State<SearchPage> {
               },
               icon: const Icon(Icons.cancel, size: 18),
             ),
-          IconButton(
+          AdaptiveIconButton(
             key: const ValueKey('inline-search-close'),
             tooltip: '收起搜索',
             onPressed: () => Navigator.maybePop(context),
             icon: const Icon(Icons.close, size: 18),
           ),
         ],
+        onCancel: () => Navigator.maybePop(context),
         onChanged: _onQueryChanged,
         onSubmitted: _search,
       ),
@@ -863,12 +888,12 @@ class _SearchPageState extends State<SearchPage> {
         actionLabel: '清除评分筛选',
         secondaryAction: _idQuery != null
             // A missing ID can still be searched as a keyword.
-            ? TextButton(
+            ? AdaptiveButton.text(
                 onPressed: () => _search(_ctrl.text, asKeyword: true),
                 child: const AppText('按关键词搜索'),
               )
             : feed.hasMore
-            ? TextButton(
+            ? AdaptiveButton.text(
                 onPressed: feed.loading ? null : _loadMore,
                 child: AppText(feed.loading ? '正在加载…' : '加载更多'),
               )
@@ -1038,7 +1063,7 @@ class _SearchPageState extends State<SearchPage> {
             Row(
               children: [
                 Expanded(child: AppText('按作品 ID 查找', style: secondary)),
-                TextButton(
+                AdaptiveButton.text(
                   onPressed: () => _search(_ctrl.text, asKeyword: true),
                   child: const AppText('按关键词搜索'),
                 ),
@@ -1067,9 +1092,9 @@ class _SearchPageState extends State<SearchPage> {
             BookCollectionSkeleton(rows: 2, label: '正在加载更多结果', grid: !_listView)
           else if (feed.error != null) ...[
             AppText('加载下一页失败', style: style),
-            TextButton(onPressed: _loadMore, child: const AppText('重试')),
+            AdaptiveButton.text(onPressed: _loadMore, child: const AppText('重试')),
           ] else if (_idQuery == null && feed.hasMore)
-            TextButton(onPressed: _loadMore, child: const AppText('加载更多'))
+            AdaptiveButton.text(onPressed: _loadMore, child: const AppText('加载更多'))
           else
             AppText('已经到底了', style: style),
         ],

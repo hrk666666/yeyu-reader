@@ -4,6 +4,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../pages/settings_category_page.dart';
 import 'home/home_design.dart';
 import 'settings/settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class DesktopSettingsBody extends StatefulWidget {
   const DesktopSettingsBody({super.key, required this.categories});
@@ -26,7 +27,7 @@ class _DesktopSettingsBodyState extends State<DesktopSettingsBody> {
             padding: const EdgeInsets.all(12),
             children: [
               for (var i = 0; i < widget.categories.length; i++)
-                DecoratedBox(
+                AdaptiveDecoratedBox(
                   decoration: BoxDecoration(
                     color: _selected == i ? palette.soft : null,
                     borderRadius: BorderRadius.circular(12),

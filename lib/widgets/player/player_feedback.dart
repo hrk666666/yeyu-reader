@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/playback_issue.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class PlayerErrorFeedback extends StatelessWidget {
   final PlaybackIssue issue;
@@ -137,7 +138,7 @@ class _FeedbackCard extends StatelessWidget {
     builder: (context, constraints) {
       final retryButton = onRetry == null
           ? null
-          : FilledButton.tonal(
+          : AdaptiveButton.tonal(
               onPressed: onRetry,
               child: const Text('重试'),
             );
@@ -167,7 +168,7 @@ class _FeedbackCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
-            child: Card(
+            child: AdaptiveCard(
               color: Theme.of(context).colorScheme.inverseSurface,
               elevation: Md3Elevation.level3,
               shape: const RoundedRectangleBorder(

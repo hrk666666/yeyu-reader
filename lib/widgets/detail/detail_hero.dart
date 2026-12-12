@@ -5,6 +5,7 @@ import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'detail_cover_tile.dart';
 import 'detail_style.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Detail-page masthead: the cover on the left with the title, the author /
 /// category meta line, the single rating, the rank pill, the update line and
@@ -157,7 +158,7 @@ class _RankPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Card(
+      child: AdaptiveCard(
         key: const Key('detail_rank_pill'),
         color: detailRankFill(palette),
         elevation: Md3Elevation.level0,
@@ -190,7 +191,7 @@ class _HeroTags extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    Widget pill(String tag) => Card(
+    Widget pill(String tag) => AdaptiveCard(
       color: palette.soft,
       elevation: Md3Elevation.level0,
       margin: EdgeInsets.zero,

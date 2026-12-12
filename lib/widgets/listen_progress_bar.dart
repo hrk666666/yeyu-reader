@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 听书页的进度区：时间文案 + 进度条。
 ///
@@ -57,7 +58,7 @@ class _ListenProgressBarState extends State<ListenProgressBar> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
-              Slider(
+              AdaptiveSlider(
                 key: const ValueKey('listen-seek'),
                 value: seekable ? _dragFraction ?? fraction : 0,
                 onChanged: seekable

@@ -5,6 +5,7 @@ import '../../models/chapter_media.dart';
 import '../../services/app_theme.dart';
 import '../home/home_design.dart';
 import '../reader/eink_image_provider.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Default provider for one comic page: memory-only.
 ///
@@ -235,7 +236,7 @@ class _ComicImageTileState extends State<ComicImageTile> {
                 style: TextStyle(color: palette.ink),
               ),
               const SizedBox(height: 8),
-              TextButton.icon(
+              AdaptiveButton.icon(
                 onPressed: _retrying ? null : _retry,
                 style: TextButton.styleFrom(
                   foregroundColor: palette.accentText,

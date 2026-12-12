@@ -3,6 +3,8 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:webview_windows/webview_windows.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/theme/md3.dart';
 
 class DesktopLogin extends StatefulWidget {
   const DesktopLogin({super.key});
@@ -26,7 +28,7 @@ class DesktopLogin extends StatefulWidget {
   static Future<String?> open(BuildContext context) async {
     await _initialize();
     if (!context.mounted) return null;
-    return showDialog<String>(
+    return adaptiveShowDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const DesktopLogin(),
@@ -139,7 +141,7 @@ class _DesktopLoginState extends State<DesktopLogin> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
-                IconButton(
+                AdaptiveIconButton(
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),
                 ),
@@ -159,7 +161,7 @@ class _DesktopLoginState extends State<DesktopLogin> {
               children: [
                 Expanded(child: Text(_hint)),
                 const SizedBox(width: 16),
-                FilledButton(
+                AdaptiveButton.filled(
                   onPressed: _reading ? null : _read,
                   child: Text(_reading ? '正在读取…' : '读取书架'),
                 ),

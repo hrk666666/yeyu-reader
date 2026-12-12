@@ -5,6 +5,7 @@ import '../../models/audio_extra.dart';
 import '../../services/audio_page_theme.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 官方音色片（`bj1.xml` 里 `x6` 那个横向 RecyclerView 的 item）。
 ///
@@ -121,7 +122,7 @@ class AudioMultiRoleRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = AudioPageThemeScope.of(context);
-    return Container(
+    return AdaptiveContainer(
       padding: const EdgeInsets.fromLTRB(8, 3, 9, 3),
       decoration: BoxDecoration(
         // 比画布略压一点，正好落在选中片与卡片之间的一档。

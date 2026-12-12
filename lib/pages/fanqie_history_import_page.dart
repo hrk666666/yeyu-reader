@@ -26,6 +26,7 @@ import '../services/fanqie_library_import_service.dart';
 import '../theme/md3.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class FanqieHistoryImportPage extends StatefulWidget {
   const FanqieHistoryImportPage({super.key});
@@ -355,7 +356,7 @@ class _FanqieHistoryImportPageState extends State<FanqieHistoryImportPage> {
                       onPressed: enabled ? _prepareLibrary : null,
                       child: const AppText('使用已保存的书架数据'),
                     ),
-                    ExpansionTile(
+                    AdaptiveExpansionTile(
                       title: AppText(
                         '采集详情与文件',
                         style: textTheme.bodyMedium?.copyWith(

@@ -17,6 +17,7 @@ import 'settings/reader_font_picker_sheet.dart';
 import 'settings/reader_more_settings_sheet.dart';
 import 'settings/reader_settings_state.dart';
 import 'settings/reader_settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 打开阅读设置面板。
 Future<void> showReaderSettingsSheet({
@@ -259,7 +260,7 @@ class _ReaderAppearanceSheetState
     label: '亮度',
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final slider = Slider(
+        final slider = AdaptiveSlider(
           key: const ValueKey('reader-brightness'),
           value: _brightnessLevel.clamp(0.02, 1),
           min: 0.02,
@@ -268,7 +269,7 @@ class _ReaderAppearanceSheetState
           onChangeEnd: (_) => widget.onBrightnessEnd(),
           semanticFormatterCallback: (level) => '亮度 ${(level * 100).round()}%',
         );
-        final follow = FilterChip(
+        final follow = AdaptiveFilterChip(
           key: const ValueKey('reader-follow-system'),
           label: const Text('跟随系统'),
           selected: value.followSystemBrightness,
@@ -406,7 +407,7 @@ class _ReaderAppearanceSheetState
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           )
         : null;
-    return FilledButton.tonal(
+    return AdaptiveButton.tonal(
       key: key,
       onPressed: onTap,
       child: Row(

@@ -9,6 +9,7 @@ import '../../models/media_item.dart';
 import '../home/home_design.dart';
 import 'player_toast.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 选集格子的官方状态（`hj3/r0.java:217-235,539-554`）。
 ///
@@ -102,7 +103,7 @@ class _HeaderCoverFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return AdaptiveContainer(
       width: 64,
       height: 86,
       decoration: BoxDecoration(
@@ -337,7 +338,7 @@ class _StoryPlayerPanelState extends State<StoryPlayerPanel> {
                 Row(
                   children: [
                     if (widget.freeWatch)
-                      Container(
+                      AdaptiveContainer(
                         key: const ValueKey('story-panel-free-badge'),
                         margin: const EdgeInsets.only(right: 6),
                         padding: const EdgeInsets.symmetric(
@@ -534,7 +535,7 @@ class _StoryPlayerPanelState extends State<StoryPlayerPanel> {
                     SizedBox(
                       height: 12,
                       child: Center(
-                        child: Container(
+                        child: AdaptiveContainer(
                           // 官方 grabber：36×4dp、圆角 2（`aa8.xml:6`）；
                           // M3 规范的 32×4 见 [Md3Dimens.dragHandleSize]，
                           // 颜色走 outlineVariant 而不是手调 alpha。
@@ -583,7 +584,7 @@ class _StoryPlayerPanelState extends State<StoryPlayerPanel> {
                           ),
                           const Spacer(),
                           if (widget.onOpenRelatedSeries != null)
-                            TextButton(
+                            AdaptiveButton.text(
                               key: const ValueKey('story-panel-related-series'),
                               onPressed: widget.onOpenRelatedSeries,
                               // 按钮色走 palette：原来面板自建 ThemeData 丢掉
@@ -627,7 +628,7 @@ class _StoryPlayerPanelState extends State<StoryPlayerPanel> {
       InkWell(
         borderRadius: Md3Shape.smallRadius,
         onTap: widget.onOpenRelateBook,
-        child: Container(
+        child: AdaptiveContainer(
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
@@ -804,7 +805,7 @@ class _StoryPlayerPanelState extends State<StoryPlayerPanel> {
                 Positioned(
                   top: 2,
                   right: 2,
-                  child: Container(
+                  child: AdaptiveContainer(
                     key: ValueKey('story-episode-new-$index'),
                     width: 18,
                     height: 18,
@@ -917,7 +918,7 @@ class _StoryEpisodeDrawerState extends State<StoryEpisodeDrawer> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: IconButton(
+                    child: AdaptiveIconButton(
                       key: const ValueKey('story-drawer-close'),
                       tooltip: '关闭',
                       onPressed: widget.onClose,
@@ -936,7 +937,7 @@ class _StoryEpisodeDrawerState extends State<StoryEpisodeDrawer> {
                   if (widget.onOpenRelatedSeries != null)
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton(
+                      child: AdaptiveButton.text(
                         key: const ValueKey('story-drawer-related-series'),
                         onPressed: widget.onOpenRelatedSeries,
                         style: TextButton.styleFrom(

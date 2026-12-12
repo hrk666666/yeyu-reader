@@ -23,6 +23,7 @@ import '../services/text_replacement_store.dart';
 import '../theme/md3.dart';
 import '../widgets/settings/settings_archive_rows.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import '../widgets/adaptive/adaptive.dart';
 
 class TextReplacementPage extends StatefulWidget {
   const TextReplacementPage({super.key, this.store});
@@ -84,7 +85,7 @@ class _TextReplacementPageState extends State<TextReplacementPage> {
 
   Future<void> _edit([int? index]) async {
     final existing = index == null ? null : _store.snapshot.rules[index];
-    await showDialog<void>(
+    await adaptiveShowDialog<void>(
       context: context,
       builder: (_) => _RuleEditor(
         rule: existing,
@@ -234,7 +235,7 @@ class _TextReplacementPageState extends State<TextReplacementPage> {
                 const SizedBox(width: 12),
                 Semantics(
                   label: '第 ${i + 1} 条规则启用',
-                  child: Switch(
+                  child: AdaptiveSwitch(
                     value: rule.enabled,
                     onChanged: _saving
                         ? null
@@ -391,14 +392,14 @@ class _RuleEditorState extends State<_RuleEditor> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
+            AdaptiveTextField(
               key: const ValueKey('replacement-pattern'),
               controller: _pattern,
               enabled: !_busy,
               maxLength: 2048,
               decoration: const InputDecoration(labelText: '匹配内容'),
             ),
-            TextField(
+            AdaptiveTextField(
               key: const ValueKey('replacement-value'),
               controller: _value,
               enabled: !_busy,
@@ -411,14 +412,14 @@ class _RuleEditorState extends State<_RuleEditor> {
             _regexToggle(context),
             if (_regex)
               const Text(r'使用 Dart 正则语法，仅匹配当前段落。替换支持 $0、$1…$99 和 $$。'),
-            TextField(
+            AdaptiveTextField(
               controller: _sample,
               enabled: !_busy,
               maxLines: 3,
               maxLength: 10000,
               decoration: const InputDecoration(labelText: '测试文本'),
             ),
-            TextButton(
+            AdaptiveButton.text(
               onPressed: _busy ? null : () => _run(preview: true),
               child: const Text('预览本条规则'),
             ),
@@ -438,11 +439,11 @@ class _RuleEditorState extends State<_RuleEditor> {
       ),
     ),
     actions: [
-      TextButton(
+      AdaptiveButton.text(
         onPressed: () => Navigator.pop(context),
         child: const Text('取消'),
       ),
-      FilledButton(
+      AdaptiveButton.filled(
         onPressed: _busy ? null : () => _run(preview: false),
         child: const Text('保存'),
       ),
@@ -462,7 +463,7 @@ class _RuleEditorState extends State<_RuleEditor> {
       ),
       Semantics(
         label: '使用正则表达式',
-        child: Switch(
+        child: AdaptiveSwitch(
           value: _regex,
           onChanged: _busy ? null : (v) => setState(() => _regex = v),
         ),

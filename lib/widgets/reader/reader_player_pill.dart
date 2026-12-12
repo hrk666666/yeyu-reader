@@ -257,9 +257,10 @@ class _ReaderPlayerPillHostState extends State<ReaderPlayerPillHost> {
 
   void _togglePlayback() {
     if (!AudioPlaybackScope.togglePlayback(context, widget.bookId)) {
-      ScaffoldMessenger.maybeOf(
+      adaptiveShowSnackBar(
         context,
-      )?.showSnackBar(const SnackBar(content: Text('当前播放尚未就绪，请稍后重试')));
+        const SnackBar(content: Text('当前播放尚未就绪，请稍后重试')),
+      );
     }
   }
 

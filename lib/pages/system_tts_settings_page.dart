@@ -22,6 +22,7 @@ import '../services/system_tts.dart';
 import '../theme/md3.dart';
 import '../widgets/settings/settings_archive_rows.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class SystemTtsSettingsPage extends StatefulWidget {
   const SystemTtsSettingsPage({super.key});
@@ -179,7 +180,7 @@ class _SystemTtsSettingsPageState extends State<SystemTtsSettingsPage>
                     ],
                     const SizedBox(height: 20),
                     Center(
-                      child: TextButton.icon(
+                      child: AdaptiveButton.icon(
                         onPressed: _openSettings,
                         icon: const Icon(CupertinoIcons.settings, size: 17),
                         label: const Text('打开系统语音设置'),
@@ -244,7 +245,7 @@ class _SystemTtsSettingsPageState extends State<SystemTtsSettingsPage>
           ],
         ),
         const SizedBox(height: 4),
-        Slider(
+        AdaptiveSlider(
           value: rate,
           min: .5,
           max: 3,

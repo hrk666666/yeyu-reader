@@ -5,6 +5,7 @@ import '../../theme/md3.dart';
 import '../home/home_chip.dart';
 import '../home/home_design.dart';
 import 'log_filter_sheet.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 日志来源：应用内环形缓冲，或核心落盘文件。
 enum LogSource {
@@ -79,7 +80,7 @@ class LogToolbar extends StatelessWidget {
           ? BorderSide(color: palette.line)
           : BorderSide.none,
     );
-    return TextField(
+    return AdaptiveTextField(
       controller: controller,
       onChanged: onQueryChanged,
       style: TextStyle(color: palette.ink, fontSize: 14),
@@ -92,7 +93,7 @@ class LogToolbar extends StatelessWidget {
         prefixIcon: Icon(LucideIcons.search, size: 20, color: palette.muted),
         suffixIcon: query.isEmpty
             ? null
-            : IconButton(
+            : AdaptiveIconButton(
                 tooltip: '清除搜索',
                 icon: Icon(LucideIcons.x, size: 18, color: palette.muted),
                 onPressed: () {
@@ -111,7 +112,7 @@ class LogToolbar extends StatelessWidget {
     return IconButton.filledTonal(
       tooltip: '筛选日志',
       onPressed: onPickFilters,
-      icon: Badge(
+      icon: AdaptiveBadge(
         isLabelVisible: _filterCount > 0,
         label: Text('$_filterCount'),
         child: const Icon(LucideIcons.sliders_horizontal, size: 20),
@@ -189,7 +190,7 @@ class LogFollowBar extends StatelessWidget {
                 ),
               ),
             ),
-            TextButton.icon(
+            AdaptiveButton.icon(
               onPressed: onToggle,
               icon: Icon(
                 following ? Icons.pause : Icons.arrow_downward,

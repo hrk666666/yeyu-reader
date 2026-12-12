@@ -1,7 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_page.dart';
+import '../apple/apple_ui.dart';
 import 'src/app_text.dart';
 import 'wenku_archive.dart';
 import 'wenku_glass.dart';
@@ -24,23 +27,37 @@ class ArchiveFeaturePage extends StatelessWidget {
   final bool canPop;
 
   @override
-  Widget build(BuildContext context) => WenkuPage(
-    header: ArchiveHeaderBar(
-      leading: GlassIconButton(
-        icon: CupertinoIcons.back,
-        label: '返回',
-        onPressed: canPop ? () => Navigator.pop(context) : null,
+  Widget build(BuildContext context) {
+    if (isGlassUi) {
+      // 玻璃版：统一换成 iOS 页面骨架（大标题 + 玻璃工具条 + 灰度底），
+      // 不再有档案编号、面包屑与 56pt 固定工具条占位。
+      return ApplePage(
+        title: title,
+        body: child,
+        actions: actions,
+        showBack: canPop,
+      );
+    }
+    return WenkuPage(
+      header: ArchiveHeaderBar(
+        leading: GlassIconButton(
+          icon: CupertinoIcons.back,
+          label: '返回',
+          onPressed: canPop ? () => Navigator.pop(context) : null,
+        ),
+        title: ArchiveRouteTitle(title: title, code: code),
+        actions: actions,
       ),
-      title: ArchiveRouteTitle(title: title, code: code),
-      actions: actions,
-    ),
-    child: child,
-  );
+      child: child,
+    );
+  }
 }
 
 EdgeInsets featurePadding(BuildContext context) => EdgeInsets.fromLTRB(
   md3ContentMargin(context), // 官方 M3 自适应内容边距（compact 16 / medium+ 24）
-  MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20,
+  // 玻璃版的顶栏占位（状态栏 + 44 工具条 + 大标题）由 ApplePage 承担，
+  // 页面自身不再留 56+20 —— 否则大标题下方会出现一大块空白。
+  isGlassUi ? 0 : MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20,
   md3ContentMargin(context),
   MediaQuery.paddingOf(context).bottom + 32,
 );
@@ -62,6 +79,24 @@ class FeatureEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (isGlassUi) {
+      // 玻璃版：白卡里的一行 iOS 导航行（彩色图标砖 + 17pt 标题 +
+      // 13pt 副标题 + chevron），不再是「档案纸图标 + 灰字」。
+      return AppleGroup(
+        children: [
+          AppleRow(
+            title: title,
+            subtitle: subtitle,
+            leading: AppleIconBadge(
+              icon: icon,
+              color: glassIconColor(title),
+            ),
+            showChevron: true,
+            onTap: onTap,
+          ),
+        ],
+      );
+    }
     return ContentPanel(
     onTap: onTap,
     child: ArchivePart(

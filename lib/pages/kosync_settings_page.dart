@@ -7,6 +7,7 @@ import '../services/kosync/kosync_preferences.dart';
 import '../services/kosync/kosync_sync_service.dart';
 import '../theme/md3.dart';
 import '../widgets/settings/settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 阅读进度同步（kosync）设置页。
 ///
@@ -201,7 +202,7 @@ class _KosyncSettingsPageState extends State<KosyncSettingsPage> {
                 label: '口令',
                 hint: '只保存 MD5，明文不会留在设备上',
                 obscure: _obscurePassword,
-                suffix: IconButton(
+                suffix: AdaptiveIconButton(
                   icon: Icon(
                     _obscurePassword
                         ? Icons.visibility_outlined
@@ -255,7 +256,7 @@ class _KosyncSettingsPageState extends State<KosyncSettingsPage> {
           ),
           if (_status.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Container(
+            AdaptiveContainer(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: _statusOk
@@ -300,7 +301,7 @@ class _KosyncSettingsPageState extends State<KosyncSettingsPage> {
   }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: TextField(
+      child: AdaptiveTextField(
         controller: controller,
         obscureText: obscure,
         keyboardType: keyboardType,

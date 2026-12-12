@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/md3.dart';
 import 'home_archive.dart';
 import 'home_shelf.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// First-load skeleton, shaped like the shelf it is standing in for.
 ///
@@ -87,7 +88,7 @@ class _ContinueSkeleton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(homeGutter, 10, homeGutter, 10),
-      child: Container(
+      child: AdaptiveContainer(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerLow,
@@ -177,7 +178,7 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    return AdaptiveContainer(
       width: width,
       height: height,
       decoration: BoxDecoration(

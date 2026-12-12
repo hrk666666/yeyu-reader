@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.7.12+244
+version: 1.7.14+246
 
 environment:
   sdk: ^3.12.2
@@ -41,6 +41,11 @@ dependencies:
   shared_preferences: ^2.3.0
   url_launcher: ^6.3.0
   flutter_markdown: ^0.7.7
+  # 第二套可切换 UI 风格：iOS 26/27 Liquid Glass 控件（Material-free，
+  # 通过 wrap 的 brightnessResolver 桥接现有 MaterialApp 的明暗主题）。
+  liquid_glass_widgets: 1.28.0
+  # M3E（Material 3 Expressive）token 按官方规范以本地 ThemeExtension 实现，
+  # 见 lib/theme/m3e.dart；避免外部包引入无法解析的 Android 旧依赖。
   # hive_ce is the maintained Hive fork; all boxes open encrypted via
   # EncryptedHive (P1-3). Keys live in flutter_secure_storage (Keystore).
   hive_ce: ^2.0.0

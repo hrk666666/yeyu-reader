@@ -249,7 +249,7 @@ extension _ReaderPageSelectionOverlay on _ReaderPageState {
             ),
             const SizedBox(height: 20),
             if (commentCount > 0 && endBucket != null)
-              FilledButton.tonal(
+              AdaptiveButton.tonal(
                 key: const ValueKey('reader-chapter-comments'),
                 onPressed: () =>
                     unawaited(_showIdeas(focusParaIndex: endBucket)),

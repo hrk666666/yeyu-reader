@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../models/media_item.dart';
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../apple/apple_ui.dart';
 import 'home_design.dart';
 
 // 档案风格的最小零件：等宽编号、带定位方块的分区标签、一元化的圆角。
@@ -123,6 +125,27 @@ class HomeSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
+    if (isGlassUi) {
+      // 玻璃版：不画「编号 + 细线 + 定位方块」这套档案纸装饰，只留标题，
+      // 版式对齐 iOS 分组标题（标题 22pt 粗体 + 右侧动作）。
+      return Padding(
+        padding: EdgeInsets.fromLTRB(gutter, 22, gutter, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GlassType.title2.copyWith(color: palette.ink),
+              ),
+            ),
+            if (action != null) ...[const SizedBox(width: 12), action!],
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 8),
       child: Column(

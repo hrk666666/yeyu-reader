@@ -12,6 +12,7 @@ import '../widgets/detail/detail_archive.dart';
 import '../widgets/detail/detail_states.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'reader_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 书旗书籍详情 + 目录。
 ///
@@ -162,7 +163,7 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
   @override
   Widget build(BuildContext context) => WenkuPage(
     header: ArchiveHeaderBar(
-      leading: IconButton(
+      leading: AdaptiveIconButton(
         tooltip: '返回',
         onPressed: () => Navigator.maybePop(context),
         icon: const Icon(CupertinoIcons.back),
@@ -434,7 +435,7 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
   Widget _chapterRow(BuildContext context, ShuqiChapter chapter, int index) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ListTile(
+    return AdaptiveListTile(
       key: ValueKey('shuqi-chapter-$index'),
       onTap: () => unawaited(_openChapter(index)),
       leading: SizedBox(

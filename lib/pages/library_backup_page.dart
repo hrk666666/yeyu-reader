@@ -22,6 +22,7 @@ import '../services/library_backup_service.dart';
 import '../services/shelf_group_store.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'fanqie_history_import_page.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 class LibraryBackupPage extends StatefulWidget {
   const LibraryBackupPage({super.key});
@@ -175,12 +176,12 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FilledButton.tonal(
+                  AdaptiveButton.tonal(
                     key: const ValueKey('backup-export'),
                     onPressed: enabled ? _export : null,
                     child: const AppText('导出备份'),
                   ),
-                  FilledButton.tonal(
+                  AdaptiveButton.tonal(
                     key: const ValueKey('backup-import'),
                     onPressed: enabled ? _pick : null,
                     child: AppText(preview == null ? '从备份文件恢复' : '重新选择其他备份文件'),
@@ -242,7 +243,7 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    FilledButton(
+                    AdaptiveButton.filled(
                       key: const ValueKey('backup-restore'),
                       onPressed: enabled ? _restore : null,
                       child: const AppText('确认恢复到本机'),
@@ -273,7 +274,7 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
             ],
             const SizedBox(height: 24),
             ContentPanel(
-              child: ExpansionTile(
+              child: AdaptiveExpansionTile(
                 title: AppText(
                   '备份包含哪些内容？',
                   style: theme.textTheme.titleMedium?.copyWith(

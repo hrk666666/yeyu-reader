@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../comment_images.dart';
 import '../home/home_design.dart';
 import '../../theme/md3.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 剧评与回复共用官方的头像、昵称、正文和计数布局；账号写操作不在本页提供。
 class PlayletDiscussionTile extends StatelessWidget {
@@ -32,7 +33,7 @@ class PlayletDiscussionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    return Container(
+    return AdaptiveContainer(
       color: highlighted
           ? Theme.of(context)
               .colorScheme
@@ -115,7 +116,7 @@ class PlayletDiscussionTile extends StatelessWidget {
                       ),
                     ),
                     if (replyCount != null)
-                      TextButton(
+                      AdaptiveButton.text(
                         onPressed: onReplies,
                         style: TextButton.styleFrom(
                           foregroundColor: palette.muted,

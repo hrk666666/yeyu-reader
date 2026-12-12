@@ -5,6 +5,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import 'series_detail_theme.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 头部：封面、标题、`全80集 · 8.7万次播放`、分类标签，紧接播放 / 收藏。
 ///
@@ -106,7 +107,7 @@ class SeriesDetailHero extends StatelessWidget {
     ],
   );
 
-  Widget _tag(HomePalette palette, String name) => Container(
+  Widget _tag(HomePalette palette, String name) => AdaptiveContainer(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
     decoration: BoxDecoration(
       color: palette.soft,
@@ -118,7 +119,7 @@ class SeriesDetailHero extends StatelessWidget {
     ),
   );
 
-  Widget _cover(HomePalette palette) => Container(
+  Widget _cover(HomePalette palette) => AdaptiveContainer(
     width: 96,
     height: 136,
     clipBehavior: Clip.antiAlias,
@@ -145,7 +146,7 @@ class SeriesDetailHero extends StatelessWidget {
     key: const ValueKey('series-detail-actions'),
     children: [
       Expanded(
-        child: FilledButton(
+        child: AdaptiveButton.filled(
           key: const ValueKey('series-detail-play-button'),
           onPressed: playEnabled ? onPlay : null,
           style: FilledButton.styleFrom(
@@ -174,7 +175,7 @@ class SeriesDetailHero extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 8),
-      OutlinedButton(
+      AdaptiveButton.outlined(
         key: const ValueKey('series-detail-fav-button'),
         onPressed: shelfBusy || !shelfEnabled ? null : onToggleShelf,
         style: OutlinedButton.styleFrom(

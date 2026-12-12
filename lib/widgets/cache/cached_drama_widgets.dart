@@ -6,6 +6,7 @@ import '../../services/drama_downloader.dart';
 import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../settings/settings_widgets.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 下载状态的中文标签（管理页与任务行共用）。
 String dramaTaskLabel(DramaDownloadStatus status) => switch (status) {
@@ -19,7 +20,7 @@ String dramaTaskLabel(DramaDownloadStatus status) => switch (status) {
 Color _deleteColor(HomePalette palette) =>
     palette.eink ? Colors.black : palette.scheme.error;
 
-Widget _rowDivider(HomePalette palette) => Divider(
+Widget _rowDivider(HomePalette palette) => AdaptiveDivider(
   height: 1,
   thickness: 1,
   indent: Md3Dimens.compactMargin,
@@ -43,14 +44,14 @@ class TaskTrailing extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('失败', style: TextStyle(color: _deleteColor(palette))),
-          IconButton(
+          AdaptiveIconButton(
             tooltip: '重试',
             onPressed: onRetry,
             icon: Icon(Icons.refresh, size: 20, color: palette.ink),
           ),
         ],
       ),
-      DramaDownloadStatus.paused => IconButton(
+      DramaDownloadStatus.paused => AdaptiveIconButton(
         tooltip: '继续下载',
         onPressed: onRetry,
         icon: Icon(Icons.play_arrow, size: 20, color: palette.ink),
@@ -159,7 +160,7 @@ class _CachedDramaCardState extends State<CachedDramaCard> {
       subtitle:
           '${formatCacheBytes(episode.bytes)} · '
           '${episode.variantName.isEmpty ? '默认画质' : episode.variantName}',
-      trailing: IconButton(
+      trailing: AdaptiveIconButton(
         key: ValueKey('drama-episode-delete-${episode.itemId}'),
         tooltip: '删除该集',
         onPressed: () => widget.onDeleteEpisode(episode),
@@ -206,7 +207,7 @@ class _CachedDramaCardState extends State<CachedDramaCard> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                IconButton(
+                AdaptiveIconButton(
                   tooltip: '删除《${summary.drama.title}》缓存',
                   onPressed: widget.onDeleteDrama,
                   icon: Icon(

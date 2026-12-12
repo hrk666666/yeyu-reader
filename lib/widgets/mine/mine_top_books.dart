@@ -11,6 +11,7 @@
 //   not part of this slice).
 // - The full-list sheet stays fqapp's `showHomeSheet`; the row and its
 //   duration formatting are shared between the preview and the sheet.
+import '../../services/ui_style.dart';
 import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -23,6 +24,7 @@ import '../../services/poster_cache.dart';
 import '../home/home_media_card.dart';
 import '../home/home_sheet.dart';
 import '../wenku/wenku_ui.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 typedef MineOpenEntry = void Function(Map<String, dynamic> entry);
 
@@ -41,11 +43,12 @@ class MineTopBooks extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ArchiveSection(
-          title: '读得最多',
-          code: '05 / MOST READ',
-          subtitle: rank.isEmpty ? '' : '累计 ${rank.length} 本',
-        ),
+        if (!isGlassUi)
+          ArchiveSection(
+            title: '读得最多',
+            code: '05 / MOST READ',
+            subtitle: rank.isEmpty ? '' : '累计 ${rank.length} 本',
+          ),
         if (rank.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 16),
@@ -64,7 +67,7 @@ class MineTopBooks extends StatelessWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Align(
                 alignment: Alignment.centerRight,
-                child: TextButton(
+                child: AdaptiveButton.text(
                   onPressed: () => showMineRankSheet(context, rank, onOpen),
                   child: const Text('全部'),
                 ),
@@ -126,7 +129,7 @@ class MineRankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return ListTile(
+    return AdaptiveListTile(
       onTap: onTap,
       leading: Row(
         mainAxisSize: MainAxisSize.min,
@@ -195,7 +198,7 @@ class _Cover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final placeholder = Container(
+    final placeholder = AdaptiveContainer(
       width: _width,
       height: _height,
       color: scheme.surfaceContainerHighest,

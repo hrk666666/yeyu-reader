@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../models/chapter_ideas.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Keep each chapter's comments with its divider, including inactive neighbours.
 class ReaderJoinedChapterEnd extends StatelessWidget {
@@ -30,7 +31,7 @@ class ReaderJoinedChapterEnd extends StatelessWidget {
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       if (ideas.isNotEmpty)
-        TextButton.icon(
+        AdaptiveButton.icon(
           key: ValueKey('reader-joined-chapter-comments-$index'),
           onPressed: onComments,
           icon: const Icon(LucideIcons.message_square, size: 18),
@@ -43,12 +44,12 @@ class ReaderJoinedChapterEnd extends StatelessWidget {
         ),
       Row(
         children: [
-          const Expanded(child: Divider()),
+          const Expanded(child: AdaptiveDivider()),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: Text('本章完', style: TextStyle(fontSize: 12, height: 1.4)),
           ),
-          const Expanded(child: Divider()),
+          const Expanded(child: AdaptiveDivider()),
         ],
       ),
     ],

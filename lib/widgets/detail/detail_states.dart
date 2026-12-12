@@ -5,6 +5,7 @@ import '../../theme/md3.dart';
 import '../home/home_design.dart';
 import '../home/home_shelf.dart';
 import 'detail_style.dart';
+import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// A section title for the detail page.
 ///
@@ -82,7 +83,7 @@ class DetailShelfPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: inShelf ? '已在书架' : '加入书架',
-      child: FilledButton.tonal(
+      child: AdaptiveButton.tonal(
         key: Key(keyName),
         onPressed: enabled ? onTap : null,
         style: FilledButton.styleFrom(
@@ -127,7 +128,7 @@ class DetailInlineError extends StatelessWidget {
             ).textTheme.bodyMedium?.copyWith(color: palette.muted),
           ),
           const SizedBox(height: 10),
-          OutlinedButton.icon(
+          AdaptiveButton.icon(
             onPressed: onRetry,
             style: detailOutlineButtonStyle(
               palette,
@@ -155,7 +156,7 @@ class DetailSkeleton extends StatelessWidget {
     Widget bar(double widthFactor, double height) => FractionallySizedBox(
       alignment: Alignment.centerLeft,
       widthFactor: widthFactor,
-      child: Container(
+      child: AdaptiveContainer(
         height: height,
         decoration: BoxDecoration(
           color: palette.soft,
@@ -219,7 +220,7 @@ class DetailSheetOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       label: title,
-      child: ListTile(
+      child: AdaptiveListTile(
         enabled: enabled,
         onTap: enabled ? onTap : null,
         shape: const RoundedRectangleBorder(

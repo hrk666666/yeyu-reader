@@ -1,7 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../services/ui_style.dart';
 import '../theme/md3.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/mine/mine_entries.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'reading_statistics_page.dart';
@@ -15,6 +18,7 @@ class MinePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isGlassUi) return _buildGlass(context);
     return WenkuPage(
       header: const Align(
         alignment: Alignment.centerLeft,
@@ -50,6 +54,78 @@ class MinePage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// 玻璃版「我的」：iOS 账户页结构。
+  ///
+  /// MD3 版是「档案纸 + 大身份面板 + 一张张功能卡」；这里换成
+  /// 账户卡（logo + 名称 + 一句说明）→ 阅读分组 → 管理分组，
+  /// 与原生「设置 / 账户」页的信息层级一致。
+  Widget _buildGlass(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ApplePage(
+      title: '我的',
+      showBack: false,
+      slivers: [
+        AppleCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.asset(
+                  'assets/images/app_logo.webp',
+                  width: 52,
+                  height: 52,
+                  fit: BoxFit.cover,
+                  excludeFromSemantics: true,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '页屿',
+                      style: GlassType.title3.copyWith(color: scheme.onSurface),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '本地阅读档案 · 小说、短剧、漫画与听书',
+                      style: GlassType.footnote
+                          .copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const AppleSectionHeader('阅读'),
+        AppleGroup(
+          children: [
+            AppleRow(
+              title: '统计',
+              subtitle: '阅读记录、藏书与阅读时长',
+              leading: const AppleIconBadge(
+                icon: CupertinoIcons.chart_bar_alt_fill,
+                color: Color(0xFF34C759),
+              ),
+              showChevron: true,
+              onTap: () => Navigator.push(
+                context,
+                Md3SharedAxisPageRoute<void>(
+                  builder: (_) => const ReadingStatisticsPage(),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const AppleSectionHeader('管理'),
+        const MineEntries(),
+      ],
     );
   }
 }
