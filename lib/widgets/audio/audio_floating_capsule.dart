@@ -75,7 +75,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
       final navigator = widget.navigatorKey.currentState;
       if (open && navigator != null) {
         unawaited(
-          navigator.push<void>(MaterialPageRoute(builder: (_) => request)),
+          navigator.push<void>(appPageRoute(builder: (_) => request)),
         );
       } else {
         await acquire(request);
@@ -126,7 +126,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
     unawaited(
       navigator
           .push<void>(
-            MaterialPageRoute<void>(
+            appPageRoute<void>(
               builder: (_) => AudioPage(
                 bookId: session._bookId,
                 title: session._title,
@@ -291,7 +291,7 @@ extension _AudioCapsule on _AudioPlaybackScopeState {
 
   void _openTtsSettings(BuildContext context) {
     Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const SystemTtsSettingsPage()),
+      appPageRoute(builder: (_) => const SystemTtsSettingsPage()),
     );
   }
 

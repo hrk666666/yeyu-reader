@@ -125,50 +125,62 @@ extension _AudioGlassLayout on _AudioPageState {
   Widget _glassAudioBar(bool realAudio, ColorScheme scheme) {
     // 手写工具条：中间是模式分段控件，两侧各一枚玻璃圆钮。AppleGlassBar
     // 的标题位只收字符串，塞不下分段控件。
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 44,
-            child: Center(
-              child: AppleGlassIconButton(
-                icon: Icons.keyboard_arrow_down_rounded,
-                onPressed: () => Navigator.maybePop(context),
-                tooltip: '收起',
-              ),
+    //
+    // 官方 pinned 栏：两侧的玻璃圆钮交给导航壳托管，push/pop 时留在原地
+    // 不动；中间的分段控件是普通内容，仍随页面滑动（与 iOS 一致）。
+    final collapse = AppleGlassIconButton(
+      icon: Icons.keyboard_arrow_down_rounded,
+      onPressed: () => Navigator.maybePop(context),
+      tooltip: '收起',
+    );
+    final more = AppleGlassIconButton(
+      icon: Icons.more_horiz_rounded,
+      onPressed: _showMore,
+      tooltip: '更多',
+    );
+    return GlassPinnedBar(
+      routeTitle: '听书',
+      leading: collapse,
+      actions: [more],
+      // 圆形玻璃按钮自带形状：壳把胶囊交还给按钮自己画。
+      background: glass.GlassBarItemBackground.own,
+      builder: (context, chrome) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: Center(child: chrome.leading ?? const SizedBox.shrink()),
             ),
-          ),
-          Expanded(
-            child: Center(
-              child: SizedBox(
-                width: 208,
-                child: AppleSegmented(
-                  labels: const ['智能朗读', '真人讲书'],
-                  selectedIndex: realAudio ? 1 : 0,
-                  onSelected: (i) {
-                    if (c._switchingVersion) return;
-                    if (i == 1 && c._narratorTones.isNotEmpty) {
-                      _onToneSelected(c._narratorTones.first);
-                    } else if (i == 0 && c._ttsTones.isNotEmpty) {
-                      _onToneSelected(c._ttsTones.first);
-                    }
-                  },
+            Expanded(
+              child: Center(
+                child: SizedBox(
+                  width: 208,
+                  child: AppleSegmented(
+                    labels: const ['智能朗读', '真人讲书'],
+                    selectedIndex: realAudio ? 1 : 0,
+                    onSelected: (i) {
+                      if (c._switchingVersion) return;
+                      if (i == 1 && c._narratorTones.isNotEmpty) {
+                        _onToneSelected(c._narratorTones.first);
+                      } else if (i == 0 && c._ttsTones.isNotEmpty) {
+                        _onToneSelected(c._ttsTones.first);
+                      }
+                    },
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(
-            width: 44,
-            child: Center(
-              child: AppleGlassIconButton(
-                icon: Icons.more_horiz_rounded,
-                onPressed: _showMore,
-                tooltip: '更多',
+            SizedBox(
+              width: 44,
+              child: Center(
+                child: chrome.actions.isEmpty
+                    ? const SizedBox.shrink()
+                    : chrome.actions.first,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

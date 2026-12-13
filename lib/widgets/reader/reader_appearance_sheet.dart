@@ -11,13 +11,13 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import '../../services/reader_device.dart';
 import '../../services/reader_preferences.dart';
 import '../../theme/md3.dart';
+import '../wenku/wenku_ui.dart';
 import 'reader_theme.dart';
 import 'settings/reader_turn_settings.dart';
 import 'settings/reader_font_picker_sheet.dart';
 import 'settings/reader_more_settings_sheet.dart';
 import 'settings/reader_settings_state.dart';
 import 'settings/reader_settings_widgets.dart';
-import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// 打开阅读设置面板。
 Future<void> showReaderSettingsSheet({
@@ -260,7 +260,7 @@ class _ReaderAppearanceSheetState
     label: '亮度',
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final slider = AdaptiveSlider(
+        final slider = Slider(
           key: const ValueKey('reader-brightness'),
           value: _brightnessLevel.clamp(0.02, 1),
           min: 0.02,
@@ -269,7 +269,7 @@ class _ReaderAppearanceSheetState
           onChangeEnd: (_) => widget.onBrightnessEnd(),
           semanticFormatterCallback: (level) => '亮度 ${(level * 100).round()}%',
         );
-        final follow = AdaptiveFilterChip(
+        final follow = FilterChip(
           key: const ValueKey('reader-follow-system'),
           label: const Text('跟随系统'),
           selected: value.followSystemBrightness,
@@ -407,7 +407,7 @@ class _ReaderAppearanceSheetState
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           )
         : null;
-    return AdaptiveButton.tonal(
+    return GlassTextButton(
       key: key,
       onPressed: onTap,
       child: Row(
@@ -490,21 +490,17 @@ class _FontSizeStepper extends StatelessWidget {
     }) {
       final next = value + delta;
       return Expanded(
-        // 官方 IconButton 自带 48dp 触摸目标；Tooltip 仍包在按钮本身上，
-        // 让可访问性定位落在真实可点目标上。
         child: Center(
-          child: Tooltip(
-            message: tooltip,
-            child: IconButton.filledTonal(
-              onPressed: next < _min || next > _max
-                  ? null
-                  : () => onChanged(next.clamp(_min, _max).toDouble()),
-              icon: Text(
-                glyph,
-                style: TextStyle(
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w600,
-                ),
+          child: GlassIconButton.custom(
+            label: tooltip,
+            onPressed: next < _min || next > _max
+                ? null
+                : () => onChanged(next.clamp(_min, _max).toDouble()),
+            child: Text(
+              glyph,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

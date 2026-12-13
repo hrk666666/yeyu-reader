@@ -1,17 +1,17 @@
-// 阅读器底部控制栏（官方 Material 3）。
-// 进度胶囊用 Card.filled + 官方 Slider，动作坞用 Card.filled + InkWell，
-// 翻页按钮用官方 IconButton，取色走 Theme.colorScheme / Md3Shape。
-// 去掉 LiquidGlass / 玻璃按钮 / 玻璃滑条 / 果冻点击与自研阴影。
+// 阅读器底部控制栏。玻璃模式下进度胶囊与动作坞走 GlassContainer（真玻璃，
+// 左右高光），章节行下垫顶部渐进模糊防正文叠字；墨水屏/M3 回退 Card.filled。
 // DockLayout 仅保留几何常量；跨章 seek 的回调契约保持不变。
 // 听书与视频胶囊在 reader_page_menu_players.dart，不属此坞。
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import '../../services/reader_preferences.dart';
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
+import '../adaptive/adaptive_progressive_blur.dart';
 import '../wenku/wenku_ui.dart';
 import 'reader_theme.dart';
-import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Reading menu. Listening starts from the separate round entry above this bar.
 class ReaderControls extends StatelessWidget {
@@ -62,7 +62,8 @@ class ReaderControls extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 620),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-              child: Column(
+              child: _GlassBasePanel(
+                child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -91,6 +92,7 @@ class ReaderControls extends StatelessWidget {
                   ),
                 ],
               ),
+              ),
             ),
           ),
         ),
@@ -109,7 +111,8 @@ class ReaderControls extends StatelessWidget {
 
   /// Chapter title and ordinal stay visible above the capsule; upstream only
   /// shows them in the drag hint, but fqapp readers rely on the chapter name.
-  Widget _chapterLine(ReaderThemePreset preset) => Padding(
+  Widget _chapterLine(ReaderThemePreset preset) {
+    final row = Padding(
     padding: const EdgeInsets.symmetric(horizontal: 6),
     child: Row(
       children: [
@@ -132,7 +135,9 @@ class ReaderControls extends StatelessWidget {
         ),
       ],
     ),
-  );
+    );
+    return row;
+  }
 
   /// Upstream `ReaderChapterProgress(compact: true)`: one glass capsule with
   /// chapter-step icon actions on both ends and the shared glass slider inside.
@@ -144,6 +149,97 @@ class ReaderControls extends StatelessWidget {
   ) {
     final value = seekValue.clamp(0, upper).toDouble();
     final scheme = Theme.of(context).colorScheme;
+
+    // 玻璃态：章节按钮用官方 GlassIconButton（自带左右边缘高光），
+    // 进度条用 GlassSlider（拖动时拇指才升起玻璃层，静止零 shader）。
+    // 这两个控件都放在胶囊自己的玻璃层里，所以外层胶囊用 solid 表面，
+    // 避免「玻璃套玻璃」的双重折射（skill Rule 2）。
+    Widget chapterButton({
+      required Key key,
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback? onPressed,
+    }) {
+      if (isGlassUi) {
+        return glass.GlassIconButton(
+          key: key,
+          icon: Icon(icon),
+          iconSize: 20,
+          semanticLabel: tooltip,
+          onPressed: onPressed,
+        );
+      }
+      return IconButton(
+        key: key,
+        tooltip: tooltip,
+        icon: Icon(icon),
+        onPressed: onPressed,
+      );
+    }
+
+    Widget seekSlider() {
+      if (isGlassUi) {
+        return glass.GlassSlider(
+          key: const ValueKey('reader-chapter-seek'),
+          value: value,
+          min: 0,
+          max: upper,
+          divisions: chapterCount > 1 ? chapterCount - 1 : null,
+          semanticFormatterCallback: (v) => '第 ${v.round() + 1} 章',
+          onChanged: chapterCount > 1 ? onSeek : null,
+          onChangeEnd: chapterCount > 1 ? onSeekEnd : null,
+        );
+      }
+      return Slider(
+        key: const ValueKey('reader-chapter-seek'),
+        value: value,
+        min: 0,
+        max: upper,
+        divisions: chapterCount > 1 ? chapterCount - 1 : null,
+        semanticFormatterCallback: (v) => '第 ${v.round() + 1} 章',
+        onChanged: chapterCount > 1 ? onSeek : null,
+        onChangeEnd: chapterCount > 1 ? onSeekEnd : null,
+      );
+    }
+
+    final capsuleBody = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Row(
+          children: [
+            chapterButton(
+              key: const ValueKey('reader-previous-chapter'),
+              icon: CupertinoIcons.backward_end,
+              tooltip: '上一章',
+              onPressed: onPrevious,
+            ),
+            const SizedBox(width: 4),
+            Expanded(child: seekSlider()),
+            const SizedBox(width: 4),
+            chapterButton(
+              key: const ValueKey('reader-next-chapter'),
+              icon: CupertinoIcons.forward_end,
+              tooltip: '下一章',
+              onPressed: onNext,
+            ),
+          ],
+        ),
+    );
+    if (isGlassUi) {
+      return glass.GlassContainer(
+        key: const ValueKey('reader-progress-capsule'),
+        padding: EdgeInsets.zero,
+        margin: EdgeInsets.zero,
+        shape: const glass.LiquidRoundedSuperellipse(borderRadius: 20),
+        useOwnLayer: true,
+        settings: const glass.LiquidGlassSettings(
+          blur: 50,
+          frost: 0.6,
+          thickness: 12,
+          saturation: 1.2,
+        ),
+        child: capsuleBody,
+      );
+    }
     return Card.filled(
       key: const ValueKey('reader-progress-capsule'),
       color: scheme.surfaceContainerHigh,
@@ -152,39 +248,7 @@ class ReaderControls extends StatelessWidget {
         borderRadius: BorderRadius.circular(Md3Shape.extraLarge),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(
-          children: [
-            AdaptiveIconButton(
-              key: const ValueKey('reader-previous-chapter'),
-              tooltip: '上一章',
-              icon: const Icon(CupertinoIcons.backward_end),
-              onPressed: onPrevious,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: AdaptiveSlider(
-                key: const ValueKey('reader-chapter-seek'),
-                value: value,
-                min: 0,
-                max: upper,
-                divisions: chapterCount > 1 ? chapterCount - 1 : null,
-                semanticFormatterCallback: (v) => '第 ${v.round() + 1} 章',
-                onChanged: chapterCount > 1 ? onSeek : null,
-                onChangeEnd: chapterCount > 1 ? onSeekEnd : null,
-              ),
-            ),
-            const SizedBox(width: 4),
-            AdaptiveIconButton(
-              key: const ValueKey('reader-next-chapter'),
-              tooltip: '下一章',
-              icon: const Icon(CupertinoIcons.forward_end),
-              onPressed: onNext,
-            ),
-          ],
-        ),
-      ),
+      child: capsuleBody,
     );
   }
 
@@ -195,15 +259,8 @@ class ReaderControls extends StatelessWidget {
     ReaderThemePreset preset,
     Color tint,
     bool night,
-  ) => Card.filled(
-    key: const ValueKey('reader-liquid-dock'),
-    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-    margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(Md3Shape.full),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(
+  ) {
+    final dockBody = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: DockLayout.horizontalInset,
       ),
@@ -229,8 +286,78 @@ class ReaderControls extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
+    );
+    if (isGlassUi) {
+      return glass.GlassContainer(
+        key: const ValueKey('reader-liquid-dock'),
+        padding: EdgeInsets.zero,
+        margin: EdgeInsets.zero,
+        shape: const glass.LiquidRoundedSuperellipse(borderRadius: 28),
+        useOwnLayer: true,
+        settings: const glass.LiquidGlassSettings(
+          blur: 50,
+          frost: 0.6,
+          thickness: 12,
+          saturation: 1.2,
+        ),
+        child: dockBody,
+      );
+    }
+    return Card.filled(
+      key: const ValueKey('reader-liquid-dock'),
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Md3Shape.full),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: dockBody,
+    );
+  }
+}
+
+/// 底部玻璃底：官方 GlassContainer 玻璃面板托住整组控件（章节行/胶囊/坞），
+/// 后垫底部渐进模糊让正文自然淡出，无硬分割、无透字。
+class _GlassBasePanel extends StatelessWidget {
+  const _GlassBasePanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isGlassUi) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // 渐进模糊垫层：底部最强向上渐隐，正文滚入控制区自然模糊
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AdaptiveProgressiveBlur(
+              strongEdge: GlassBlurEdge.bottom,
+              maxSigma: 32,
+              falloff: 2.0,
+            ),
+          ),
+        ),
+        // 官方玻璃底：整块 GlassContainer 托住所有控件，自带左右高光
+        // useOwnLayer + 加大 blur/frost 压住正文透字，保持玻璃折射
+        glass.GlassContainer(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          margin: EdgeInsets.zero,
+          shape: const glass.LiquidRoundedSuperellipse(borderRadius: 32),
+          useOwnLayer: true,
+          settings: const glass.LiquidGlassSettings(
+            blur: 60,
+            frost: 0.75,
+            frostOpacity: 1.0,
+            thickness: 16,
+            saturation: 1.2,
+          ),
+          child: child,
+        ),
+      ],
+    );
+  }
 }
 
 /// One dock item; geometry from upstream `_readerAction` / `DockLayout`.
@@ -307,10 +434,10 @@ class ReaderCacheButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => AdaptiveIconButton(
+  Widget build(BuildContext context) => GlassIconButton(
     key: const ValueKey('reader-cache'),
-    tooltip: '缓存',
-    icon: const Icon(CupertinoIcons.tray_arrow_down),
+    icon: CupertinoIcons.tray_arrow_down,
+    label: '缓存',
     onPressed: onTap,
   );
 }

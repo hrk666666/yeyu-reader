@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/band_book/band_book_catalog.dart';
@@ -11,6 +12,8 @@ import '../theme/md3.dart';
 import '../widgets/wenku/src/app_haptics.dart';
 import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
+import '../widgets/adaptive/adaptive_switch_tile.dart';
+import '../widgets/apple/apple_page.dart';
 
 /// 设置项键：断线后是否自动重连续传。
 const String _autoRetryKey = 'band_transfer_auto_retry';
@@ -179,7 +182,8 @@ class BandTransferSession extends ChangeNotifier {
           await BookUpdateService().downloadPending(info);
           final books = await BandBookCatalog().load();
           // 目录刷新后重取条目：loadChapter 闭包绑定的是旧目录下标。
-          current = books.where((b) => b.id == current.id).firstOrNull ?? current;
+          current =
+              books.where((b) => b.id == current.id).firstOrNull ?? current;
         }
       } catch (_) {
         // 保持原条目继续传书。
@@ -405,14 +409,18 @@ class _BandTransferPageState extends State<BandTransferPage> {
     setState(() {
       _selected
         ..clear()
-        ..addAll([for (final b in _books) if (!current.contains(b.id)) b.id]);
+        ..addAll([
+          for (final b in _books)
+            if (!current.contains(b.id)) b.id,
+        ]);
     });
   }
 
   /// 开始传输：按列表顺序逐本进队列（不弹确认框，按设置自动决策）。
   Future<void> _start() async {
     final books = [
-      for (final b in _books) if (_selected.contains(b.id)) b,
+      for (final b in _books)
+        if (_selected.contains(b.id)) b,
     ];
     if (books.isEmpty) return;
     AppHaptics.play(context, HapticCue.action);
@@ -442,30 +450,37 @@ class _BandTransferPageState extends State<BandTransferPage> {
       listenable: _live,
       builder: (context, _) {
         final theme = Theme.of(context);
-        final session = _session;
-        final state = _transfer.state;
-        final busy = state.busy;
+
+        if (isGlassUi) {
+          return ApplePage(
+            title: '传书传输',
+            actions: [
+              if (_selected.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Text(
+                    '已选 ${_selected.length} 本',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+            ],
+            body: _content(context),
+            bottomBar: _actionBar(context),
+          );
+        }
 
         return AdaptiveScaffold(
-          // 这一页保留原骨架（底栏是自定义的传输动作栏，拆开得不偿失），
-          // 但玻璃下必须走系统灰底 + 玻璃返回键，否则和相邻两页判若两套。
-          backgroundColor: isGlassUi
-              ? Theme.of(context).colorScheme.surface
-              : null,
           appBar: AdaptiveAppBar(
-            leading: isGlassUi
-                ? IconButton(
-                    tooltip: '返回',
-                    icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-                    onPressed: () => Navigator.maybePop(context),
-                  )
-                : null,
             title: const Text('传书传输'),
             actions: [
               if (_selected.isNotEmpty)
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.only(right: Md3Dimens.compactMargin),
+                    padding: const EdgeInsets.only(
+                      right: Md3Dimens.compactMargin,
+                    ),
                     child: Text(
                       '已选 ${_selected.length} 本',
                       style: theme.textTheme.labelLarge?.copyWith(
@@ -476,127 +491,156 @@ class _BandTransferPageState extends State<BandTransferPage> {
                 ),
             ],
           ),
-          body: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    Md3Dimens.compactMargin,
-                    Md3Dimens.gutter,
-                    Md3Dimens.compactMargin,
-                    Md3Dimens.compactMargin + 24,
-                  ),
-                  children: [
-                    _buildSettings(context),
-                    const SizedBox(height: Md3Dimens.gutter * 2),
-                    md3SectionHeader(
-                      context,
-                      '选择书目',
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AdaptiveButton.text(
-                            onPressed: _books.isEmpty ? null : _selectAll,
-                            child: const Text('全选'),
-                          ),
-                          AdaptiveButton.text(
-                            onPressed: _books.isEmpty ? null : _invertSelection,
-                            child: const Text('反选'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: Md3Dimens.gutter),
-                    if (_books.isEmpty)
-                      const _EmptyHint(
-                        text: '还没有可传的书。\n先在小说的详情页下载章节，或导入本地 TXT / EPUB。',
-                      )
-                    else
-                      for (final entry in _books)
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: Md3Dimens.gutter,
-                          ),
-                          child: _BookSelectTile(
-                            entry: entry,
-                            status: _bandStatus[entry.id],
-                            checked: _selected.contains(entry.id),
-                            onChanged: (value) => _toggle(entry, value),
-                          ),
-                        ),
-                    const SizedBox(height: Md3Dimens.gutter),
-                    md3SectionHeader(context, '传输进度'),
-                    const SizedBox(height: Md3Dimens.gutter),
-                    _buildProgress(context),
-                    if (session.results.isNotEmpty) ...[
-                      const SizedBox(height: Md3Dimens.gutter * 2),
-                      md3SectionHeader(
-                        context,
-                        '传输结果',
-                        trailing: Text(
-                          '${session.results.length} 本',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: Md3Dimens.gutter),
-                      Card.outlined(
-                        margin: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < session.results.length; i++) ...[
-                              if (i > 0) const AdaptiveDivider(height: 1),
-                              _ResultTile(result: session.results[i]),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Md3Dimens.compactMargin,
-                Md3Dimens.gutter,
-                Md3Dimens.compactMargin,
-                Md3Dimens.compactMargin,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _selected.isEmpty ? '未选择书目' : '已选 ${_selected.length} 本',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  AdaptiveButton.icon(
-                    onPressed: session.running
-                        ? _cancelTransfer
-                        : (busy || _selected.isEmpty ? null : _start),
-                    icon: session.running || busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.send),
-                    label: Text(
-                      session.running
-                          ? '取消传输'
-                          : busy
-                          ? '传输中'
-                          : '开始传输',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          body: _content(context),
+          bottomNavigationBar: _actionBar(context),
         );
       },
+    );
+  }
+
+  /// 主体内容：设置卡 → 选择书目 → 传输进度 → 传输结果。
+  /// 玻璃与 MD3 共用一份结构，卡片/开关/进度由 Adaptive* 与 isGlassUi 分流。
+  Widget _content(BuildContext context) {
+    final theme = Theme.of(context);
+    final session = _session;
+    return _loading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.fromLTRB(
+              Md3Dimens.compactMargin,
+              Md3Dimens.gutter,
+              Md3Dimens.compactMargin,
+              Md3Dimens.compactMargin + 24,
+            ),
+            children: [
+              _buildSettings(context),
+              const SizedBox(height: Md3Dimens.gutter * 2),
+              md3SectionHeader(
+                context,
+                '选择书目',
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AdaptiveButton.text(
+                      onPressed: _books.isEmpty ? null : _selectAll,
+                      child: const Text('全选'),
+                    ),
+                    AdaptiveButton.text(
+                      onPressed: _books.isEmpty ? null : _invertSelection,
+                      child: const Text('反选'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Md3Dimens.gutter),
+              if (_books.isEmpty)
+                const _EmptyHint(
+                  text: '还没有可传的书。\n先在小说的详情页下载章节，或导入本地 TXT / EPUB。',
+                )
+              else
+                for (final entry in _books)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Md3Dimens.gutter),
+                    child: _BookSelectTile(
+                      entry: entry,
+                      status: _bandStatus[entry.id],
+                      checked: _selected.contains(entry.id),
+                      onChanged: (value) => _toggle(entry, value),
+                    ),
+                  ),
+              const SizedBox(height: Md3Dimens.gutter),
+              md3SectionHeader(context, '传输进度'),
+              const SizedBox(height: Md3Dimens.gutter),
+              _buildProgress(context),
+              if (session.results.isNotEmpty) ...[
+                const SizedBox(height: Md3Dimens.gutter * 2),
+                md3SectionHeader(
+                  context,
+                  '传输结果',
+                  trailing: Text(
+                    '${session.results.length} 本',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Md3Dimens.gutter),
+                Card.outlined(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < session.results.length; i++) ...[
+                        if (i > 0) const AdaptiveDivider(height: 1),
+                        _ResultTile(result: session.results[i]),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          );
+  }
+
+  /// 底部传输动作栏。玻璃下装进 GlassContainer：底栏是 L3 浮层，靠折射与
+  /// 滚动内容过渡，不压实色条；MD3 保持原样。
+  Widget _actionBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final session = _session;
+    final state = _transfer.state;
+    final busy = state.busy;
+    final bar = SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Md3Dimens.compactMargin,
+          Md3Dimens.gutter,
+          Md3Dimens.compactMargin,
+          Md3Dimens.compactMargin,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                _selected.isEmpty ? '未选择书目' : '已选 ${_selected.length} 本',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            AdaptiveButton.icon(
+              onPressed: session.running
+                  ? _cancelTransfer
+                  : (busy || _selected.isEmpty ? null : _start),
+              icon: session.running || busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.send),
+              label: Text(
+                session.running
+                    ? '取消传输'
+                    : busy
+                    ? '传输中'
+                    : '开始传输',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+        child: isGlassUi
+            ? glass.GlassContainer(
+                padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                shape: const glass.LiquidRoundedSuperellipse(borderRadius: 30),
+                child: bar,
+              )
+            : Padding(padding: const EdgeInsets.all(8), child: bar),
+      ),
     );
   }
 
@@ -606,20 +650,20 @@ class _BandTransferPageState extends State<BandTransferPage> {
       margin: EdgeInsets.zero,
       child: Column(
         children: [
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: _autoRetry,
             onChanged: _setAutoRetry,
-            secondary: const Icon(Icons.restart_alt),
-            title: const Text('自动重试断线续传'),
-            subtitle: const Text('连接中断后自动重连，从断点接着传'),
+            secondary: Icons.restart_alt,
+            title: '自动重试断线续传',
+            subtitle: '连接中断后自动重连，从断点接着传',
           ),
           const AdaptiveDivider(height: 1),
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: _updateFirst,
             onChanged: _setUpdateFirst,
-            secondary: const Icon(Icons.download_for_offline_outlined),
-            title: const Text('有更新先下载再传'),
-            subtitle: const Text('传书前先把网络新章节补到手机'),
+            secondary: Icons.download_for_offline_outlined,
+            title: '有更新先下载再传',
+            subtitle: '传书前先把网络新章节补到手机',
           ),
           const AdaptiveDivider(height: 1),
           Padding(
@@ -634,26 +678,47 @@ class _BandTransferPageState extends State<BandTransferPage> {
               children: [
                 Text('传书范围', style: theme.textTheme.titleSmall),
                 const SizedBox(height: Md3Dimens.gutter),
-                SegmentedButton<BandPushMode>(
-                  segments: const [
-                    ButtonSegment(value: BandPushMode.auto, label: Text('自动')),
-                    ButtonSegment(
-                      value: BandPushMode.increment,
-                      label: Text('仅增量'),
-                    ),
-                    ButtonSegment(value: BandPushMode.full, label: Text('整本')),
-                  ],
-                  selected: {_mode},
-                  onSelectionChanged: (selection) =>
-                      _setMode(selection.first),
-                ),
+                // 玻璃下用官方 GlassSegmentedControl：选中片带折射/jelly，
+                // 且默认 SegmentDragBehavior.selectIndicator —— 在选中段上
+                // 拖动即可拖动滑块换选（UISegmentedControl 手势），不是只
+                // 支持点按。MD3 保持 Material SegmentedButton。
+                if (isGlassUi)
+                  glass.GlassSegmentedControl(
+                    segments: const [
+                      glass.GlassSegment(id: 'auto', label: '自动'),
+                      glass.GlassSegment(id: 'increment', label: '仅增量'),
+                      glass.GlassSegment(id: 'full', label: '整本'),
+                    ],
+                    selectedIndex: _mode.index,
+                    onSegmentSelected: (i) =>
+                        _setMode(BandPushMode.values[i]),
+                    dragBehavior: glass.SegmentDragBehavior.selectIndicator,
+                  )
+                else
+                  SegmentedButton<BandPushMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: BandPushMode.auto,
+                        label: Text('自动'),
+                      ),
+                      ButtonSegment(
+                        value: BandPushMode.increment,
+                        label: Text('仅增量'),
+                      ),
+                      ButtonSegment(
+                        value: BandPushMode.full,
+                        label: Text('整本'),
+                      ),
+                    ],
+                    selected: {_mode},
+                    onSelectionChanged: (selection) =>
+                        _setMode(selection.first),
+                  ),
                 const SizedBox(height: 6),
                 Text(
                   switch (_mode) {
-                    BandPushMode.auto =>
-                      '自动：手环上没传过就整本传，传过就只补缺的章节。',
-                    BandPushMode.increment =>
-                      '仅增量：只传手环缺失的章节，不重传已有章节。',
+                    BandPushMode.auto => '自动：手环上没传过就整本传，传过就只补缺的章节。',
+                    BandPushMode.increment => '仅增量：只传手环缺失的章节，不重传已有章节。',
                     BandPushMode.full => '整本：忽略手环状态，整本重传全部章节。',
                   },
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -728,18 +793,30 @@ class _BandTransferPageState extends State<BandTransferPage> {
               ],
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: const BorderRadius.all(
-                Radius.circular(Md3Shape.full),
-              ),
-              child: LinearProgressIndicator(
+            // 进度条是 L1 内容，不需要玻璃外壳；玻璃分支直接用库的线性
+            // 指示器（管状玻璃 + 高光流动），比给 MD3 进度条套一层模糊更
+            // 干净，也补上了此前完全没用到的 GlassProgressIndicator。
+            if (isGlassUi)
+              glass.GlassProgressIndicator.linear(
                 value: busy
-                    ? state.fraction.clamp(0, 1)
-                    : (running ? null : 0),
-                minHeight: 8,
-                backgroundColor: scheme.surfaceContainerHighest,
+                    ? state.fraction.clamp(0.0, 1.0)
+                    : (running ? null : 0.0),
+                height: 8,
+                minWidth: 0,
+              )
+            else
+              ClipRRect(
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(Md3Shape.full),
+                ),
+                child: LinearProgressIndicator(
+                  value: busy
+                      ? state.fraction.clamp(0, 1)
+                      : (running ? null : 0),
+                  minHeight: 8,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                ),
               ),
-            ),
             if (running) ...[
               const SizedBox(height: 8),
               Row(
@@ -858,11 +935,7 @@ class _ResultTile extends StatelessWidget {
         scheme.primary,
         '成功',
       ),
-      BandTransferOutcome.failed => (
-        Icons.error_outline,
-        scheme.error,
-        '失败',
-      ),
+      BandTransferOutcome.failed => (Icons.error_outline, scheme.error, '失败'),
       BandTransferOutcome.skipped => (
         Icons.skip_next_outlined,
         scheme.onSurfaceVariant,

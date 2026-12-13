@@ -513,7 +513,7 @@ class _AudioPlaybackScopeState extends State<AudioPlaybackScope> {
     unawaited(
       navigator
           .push<void>(
-            MaterialPageRoute<void>(
+            appPageRoute<void>(
               builder: (_) => ReaderPage(
                 bookId: book.bookId,
                 title: book.title,

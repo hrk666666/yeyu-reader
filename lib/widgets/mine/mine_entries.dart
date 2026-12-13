@@ -10,6 +10,7 @@ import '../../services/ui_style.dart';
 import '../apple/apple_ui.dart';
 import '../home/home_sheet.dart';
 import '../wenku/wenku_ui.dart';
+import '../../theme/page_route.dart';
 
 /// “我的”页的入口卡片，顺序沿用 Wenku8 Flutter 的设置／数据分层。
 class MineEntries extends StatelessWidget {
@@ -107,7 +108,7 @@ class MineEntries extends StatelessWidget {
 }
 
 void _push(BuildContext context, Widget page) =>
-    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.push(context, appPageRoute<void>(builder: (_) => page));
 
 /// 小说与短剧使用两套缓存存储，入口仍先让用户选择要管理的类型。
 Future<void> _showCacheChoices(BuildContext context) async {

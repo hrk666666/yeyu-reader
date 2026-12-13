@@ -286,7 +286,7 @@ extension _ReaderPagePreferences on _ReaderPageState {
 
   Future<void> _showTextReplacement() => Navigator.push<void>(
     context,
-    MaterialPageRoute(
+    appPageRoute(
       builder: (_) => TextReplacementPage(store: _replacementStore),
     ),
   );

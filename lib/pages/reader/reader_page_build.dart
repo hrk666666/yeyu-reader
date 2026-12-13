@@ -96,7 +96,7 @@ extension _ReaderPageBuild on _ReaderPageState {
         ),
         child: Theme(
           data: preset.theme(Theme.of(context)),
-          child: AdaptiveScaffold(
+          child: Scaffold(
             // 正文纸张色 / 纯黑 OLED 沉浸：阅读器语义色，不交 app theme。
             backgroundColor: preset.backgroundColor,
             body: Stack(
@@ -269,14 +269,11 @@ extension _ReaderPageBuild on _ReaderPageState {
 
   /// 上游阅读页顶栏：左右玻璃圆钮夹一条居中的书名。fqapp 的缓存 / 本章评论 /
   /// 书架 / 收起动作都保留成右侧玻璃钮。
-  Widget _buildToolbar(ReaderThemePreset preset) => Material(
-    key: const ValueKey('reader-toolbar'),
-    color: preset.panelColor,
-    elevation: 0,
-    child: AdaptiveDecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: preset.borderColor)),
-      ),
+  Widget _buildToolbar(ReaderThemePreset preset) {
+    final toolbar = Material(
+      key: const ValueKey('reader-toolbar'),
+      color: isGlassUi ? Colors.transparent : preset.panelColor,
+      elevation: 0,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -287,10 +284,10 @@ extension _ReaderPageBuild on _ReaderPageState {
                 width: 46,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: AdaptiveIconButton(
+                  child: GlassIconButton(
                     key: const ValueKey('reader-back-entry'),
-                    tooltip: '返回书籍',
-                    icon: const Icon(CupertinoIcons.back),
+                    icon: CupertinoIcons.back,
+                    label: '返回书籍',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
@@ -319,10 +316,10 @@ extension _ReaderPageBuild on _ReaderPageState {
                   _error == null &&
                   _ideas.total > 0 &&
                   _chapterEndParagraph() != null)
-                AdaptiveIconButton(
+                GlassIconButton(
                   key: const ValueKey('reader-toolbar-chapter-comments'),
-                  tooltip: '本章评论',
-                  icon: const Icon(CupertinoIcons.chat_bubble),
+                  icon: CupertinoIcons.chat_bubble,
+                  label: '本章评论',
                   onPressed: () => unawaited(
                     _showIdeas(focusParaIndex: _chapterEndParagraph()),
                   ),
@@ -331,31 +328,52 @@ extension _ReaderPageBuild on _ReaderPageState {
                 valueListenable: ShelfStore.instance.listenable,
                 builder: (context, _, _) {
                   final inShelfNow = inShelf(_shelfEntry);
-                  return AdaptiveIconButton(
+                  return GlassIconButton(
                     key: const ValueKey('reader-shelf-button'),
-                    tooltip: inShelfNow ? '已在书架' : '加入书架',
-                    icon: Icon(
-                      inShelfNow
-                          ? CupertinoIcons.bookmark_fill
-                          : CupertinoIcons.bookmark,
-                    ),
+                    icon: inShelfNow
+                        ? CupertinoIcons.bookmark_fill
+                        : CupertinoIcons.bookmark,
+                    label: inShelfNow ? '已在书架' : '加入书架',
                     onPressed: () =>
                         unawaited(toggleShelf(context, _shelfEntry)),
                   );
                 },
               ),
-              AdaptiveIconButton(
+              GlassIconButton(
                 key: const ValueKey('reader-collapse-menu'),
-                tooltip: '收起阅读菜单',
-                icon: const Icon(CupertinoIcons.chevron_up),
+                icon: CupertinoIcons.chevron_up,
+                label: '收起阅读菜单',
                 onPressed: _toggleControls,
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
+    );
+    if (!isGlassUi) return toolbar;
+    // 顶部渐进模糊：正文上滚至顶栏区域自然淡出，无硬分割线。
+    // 幅度要克制——糊太多会把顶栏玻璃钮背后的正文吃掉，玻璃反而读不出来，
+    // 只保留刚好能压住正文第一行的过渡带。
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 96,
+          child: IgnorePointer(
+            child: AdaptiveProgressiveBlur(
+              strongEdge: GlassBlurEdge.top,
+              maxSigma: 20,
+              falloff: 1.6,
+            ),
+          ),
+        ),
+        toolbar,
+      ],
+    );
+  }
 
   Widget _buildReaderControls(ReaderThemePreset preset) {
     final seekValue = _chapterSeekValue ?? _index.toDouble();
@@ -401,7 +419,7 @@ extension _ReaderPageBuild on _ReaderPageState {
             ),
           ),
           const SizedBox(height: 12),
-          AdaptiveButton.outlined(
+          OutlinedButton(
             onPressed: () => _load(startAtEnd: _requestedStartAtEnd),
             child: const Text('重试'),
           ),
@@ -411,10 +429,10 @@ extension _ReaderPageBuild on _ReaderPageState {
             spacing: 12,
             children: [
               if (_index > 0)
-                AdaptiveButton.text(onPressed: _prev, child: const Text('上一章')),
-              AdaptiveButton.text(onPressed: _showDirectory, child: const Text('目录')),
+                TextButton(onPressed: _prev, child: const Text('上一章')),
+              TextButton(onPressed: _showDirectory, child: const Text('目录')),
               if (_index < widget.chapters.length - 1)
-                AdaptiveButton.text(onPressed: _next, child: const Text('下一章')),
+                TextButton(onPressed: _next, child: const Text('下一章')),
             ],
           ),
         ],

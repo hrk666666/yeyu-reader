@@ -32,6 +32,8 @@ import 'band_book_page.dart';
 import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive_progressive_blur.dart';
 import '../widgets/apple/apple_ui.dart';
+import '../widgets/adaptive/glass_pinned_bar.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import '../widgets/detail/detail_archive.dart';
 import '../widgets/detail/detail_description.dart';
 import '../widgets/detail/detail_directory_sheet.dart';
@@ -55,6 +57,7 @@ import 'player_page.dart';
 import 'reader_page.dart';
 import 'shuqi_detail_page.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 /// Optional decorations for the detail page (currently the review block).
 /// Kept as one injected bundle so callers that already stub the detail and
@@ -578,49 +581,70 @@ class _DetailPageState extends State<DetailPage> {
   /// 固定 44 高、标题居中且不随滚动放大缩小，大标题属于内容层。
   Widget _glassToolbar(BuildContext context, EdgeInsets safe) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: EdgeInsets.only(top: safe.top, left: 14, right: 14),
-      child: SizedBox(
-        height: GlassMetrics.toolbarHeight,
-        child: Row(
-          children: [
-            AppleGlassBackButton(onPressed: () => Navigator.maybePop(context)),
-            Expanded(
-              child: Center(
-                child: Text(
-                  _pageTitle,
-                  key: const Key('detail_page_title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GlassType.headline.copyWith(color: scheme.onSurface),
+    // 官方 pinned 栏：玻璃按钮交给导航壳托管，push/pop 时留在原地不动。
+    final back = AppleGlassBackButton(onPressed: () => Navigator.maybePop(context));
+    final actions = <Widget>[
+      if (_isBook) ...[
+        AppleGlassIconButton(
+          key: const Key('detail_action_听书'),
+          icon: CupertinoIcons.headphones,
+          tooltip: '听书',
+          onPressed: _openListening,
+        ),
+        const SizedBox(width: 8),
+        AppleGlassIconButton(
+          key: const Key('detail_action_send_to_band'),
+          icon: Icons.watch_outlined,
+          tooltip: '传到手环',
+          onPressed: _allChapters.isEmpty ? null : _sendToBand,
+        ),
+        const SizedBox(width: 8),
+        AppleGlassIconButton(
+          key: const Key('detail_action_下载'),
+          icon: _downloadProgress == null
+              ? CupertinoIcons.cloud_download
+              : CupertinoIcons.arrow_down_circle,
+          tooltip: '缓存图书',
+          onPressed: _showDownloadSheet,
+        ),
+      ],
+    ];
+    return GlassPinnedBar(
+      routeTitle: _pageTitle,
+      leading: back,
+      actions: actions,
+      // 圆形玻璃按钮自带形状：壳把胶囊交还给按钮自己画。
+      background: glass.GlassBarItemBackground.own,
+      builder: (context, chrome) => Padding(
+        padding: EdgeInsets.only(top: safe.top, left: 14, right: 14),
+        child: SizedBox(
+          height: GlassMetrics.toolbarHeight,
+          child: Row(
+            children: [
+              chrome.leading ?? const SizedBox.shrink(),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    _pageTitle,
+                    key: const Key('detail_page_title'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GlassType.headline.copyWith(color: scheme.onSurface),
+                  ),
                 ),
               ),
-            ),
-            if (_isBook) ...[
-              AppleGlassIconButton(
-                key: const Key('detail_action_听书'),
-                icon: CupertinoIcons.headphones,
-                tooltip: '听书',
-                onPressed: _openListening,
-              ),
-              const SizedBox(width: 8),
-              AppleGlassIconButton(
-                key: const Key('detail_action_send_to_band'),
-                icon: Icons.watch_outlined,
-                tooltip: '传到手环',
-                onPressed: _allChapters.isEmpty ? null : _sendToBand,
-              ),
-              const SizedBox(width: 8),
-              AppleGlassIconButton(
-                key: const Key('detail_action_下载'),
-                icon: _downloadProgress == null
-                    ? CupertinoIcons.cloud_download
-                    : CupertinoIcons.arrow_down_circle,
-                tooltip: '缓存图书',
-                onPressed: _showDownloadSheet,
+              // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
+              AppleGlassButtonGroup(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final a in chrome.actions)
+                      Padding(padding: const EdgeInsets.only(left: 8), child: a),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -1474,7 +1498,7 @@ class _DetailPageState extends State<DetailPage> {
     );
     Navigator.push(
       context,
-      Md3SharedAxisPageRoute<void>(builder: (_) => BandBookPage(focus: entry)),
+      appSharedAxisRoute<void>(builder: (_) => BandBookPage(focus: entry)),
     );
   }
 
@@ -1892,12 +1916,12 @@ class _DetailPageState extends State<DetailPage> {
       // 直接进入阅读：顶掉详情页，阅读器返回时回到点书的页面，而不是详情页。
       await Navigator.pushReplacement(
         context,
-        MaterialPageRoute<void>(builder: (_) => page),
+        appPageRoute<void>(builder: (_) => page),
       );
     } else {
       await Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => page),
+        appPageRoute<void>(builder: (_) => page),
       );
     }
     if (mounted) unawaited(_refreshResume());
@@ -1958,7 +1982,7 @@ Future<void> openBookDetail(
   if (isShuqiItem(item)) {
     await Navigator.push(
       context,
-      Md3SharedAxisPageRoute<void>(
+      appSharedAxisRoute<void>(
         builder: (_) => ShuqiDetailPage(
           bookId: item.id,
           initialTitle: item.title,
@@ -1973,7 +1997,7 @@ Future<void> openBookDetail(
   if (!context.mounted) return;
   await Navigator.push(
     context,
-    Md3SharedAxisPageRoute<void>(
+    appSharedAxisRoute<void>(
       builder: (_) => DetailPage(
         item: item,
         autoOpenReader: preferences.directReaderFor(entry),

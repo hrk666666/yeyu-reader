@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
+import '../../services/ui_style.dart';
+import '../adaptive/glass_pinned_bar.dart';
+import '../wenku/wenku_glass.dart';
 import '../../theme/glass_theme.dart';
 
 // 让调用页只 import apple_ui 就能拿到 GlassType / GlassMetrics / GlassPalette。
@@ -55,10 +58,19 @@ class AppleCanvas extends StatelessWidget {
                 stops: const [0, 0.28],
               ),
       ),
-      child: child,
+      // Material 不只是为了 InkWell：它同时下发 DefaultTextStyle。
+      // 缺了它，凡是没有显式 style 的 Text 会退回 Flutter 的
+      // `_errorTextStyle`——48pt 红色、黄色双下划线的调试样式。
+      // 之前「最近搜索」「53 条评论」「正在加载插图」就是被这条缺省样式
+      // 抓走的，表现为「字特大 + 荧光笔」。
+      child: Material(
+        type: MaterialType.transparency,
+        child: child,
+      ),
     );
   }
 }
+
 
 // ---------------------------------------------------------------------------
 // 标题
@@ -188,6 +200,25 @@ class AppleGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
+    // 玻璃下分组卡交给官方 GlassGroupedSection。**列表卡用 solid 表面**：
+    // 官方 skill 明确「卡片、开关、徽章等滚动列表内的元素用
+    // GlassSurfaceStyle.solid」，设置页每一行都是列表项，不该是折射玻璃
+    // （否则 11 处分组全部变成玻璃块，行内控件还会玻璃套玻璃）。
+    // 行间自动注入 GlassDivider（发丝线带缩进），行圆角/裁切由
+    // InheritedGlassSectionRow 处理。MD3 保持实色卡 + 手绘发丝线。
+    if (isGlassUi) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: GlassMetrics.pagePadding,
+        ),
+        child: glass.GlassGroupedSection(
+          margin: EdgeInsets.zero,
+          dividerIndent: dividerIndent,
+          surfaceStyle: glass.GlassSurfaceStyle.solid,
+          children: children,
+        ),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
@@ -541,64 +572,25 @@ class AppleSegmented extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // iOS 26 的分段控件：外层是白色胶囊，选中项是一枚**玻璃胶囊**
-    // （半透明白 + 一圈高光 + 柔和投影），而不是 MD3 的实心色块。
-    // 高度 36 与系统一致；圆角取高度一半，形成全圆。
-    return Container(
+    // iOS 26 的分段控件：外层玻璃胶囊 + 内部一枚会「流动」的玻璃指示器
+    // （选中项切换时带 jelly / 形变），比自绘的实心滑块更接近系统行为。
+    return glass.GlassSegmentedControl(
+      segments: [
+        for (final label in labels) glass.GlassSegment(label: label),
+      ],
+      selectedIndex: selectedIndex,
+      onSegmentSelected: onSelected,
       height: 36,
       padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
+      selectedTextStyle: GlassType.footnote.copyWith(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+        color: scheme.onSurface,
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    // 容器已是最亮的白，选中项若也用白就看不出边界。
-                    // 官方参考（ios27 parity）里选中 pill 是**略灰的玻璃片**
-                    // 压在白色槽里：靠明度差、一圈高光与极轻投影界定。
-                    color: i == selectedIndex
-                        ? scheme.surfaceContainerHighest.withValues(alpha: 0.92)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
-                    border: i == selectedIndex
-                        ? Border.all(
-                            color: Colors.white.withValues(alpha: 0.75),
-                          )
-                        : null,
-                    boxShadow: i == selectedIndex
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x1F000000),
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: GlassType.footnote.copyWith(
-                      fontSize: 13.5,
-                      fontWeight: i == selectedIndex
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
+      unselectedTextStyle: GlassType.footnote.copyWith(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+        color: scheme.onSurface,
       ),
     );
   }
@@ -626,6 +618,46 @@ class AppleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 玻璃态：走官方玻璃按钮（透光 + 左右高光），保留原有的蓝色语义
+    // （filled = 染色玻璃、前景由官方按染色亮度自动选黑/白）。
+    if (isGlassUi) {
+      // 官方玻璃按钮：透光 + 左右高光 + 按压 jelly。
+      // filled = 染色玻璃、前景由官方按染色亮度自动选黑/白。
+      return glass.GlassButton.custom(
+        onTap: onPressed ?? () {},
+        enabled: onPressed != null,
+        height: small ? 30 : 40,
+        shape: glass.LiquidRoundedSuperellipse(
+          borderRadius: small ? 10 : 14,
+        ),
+        style: filled
+            ? glass.GlassButtonStyle.prominent
+            : glass.GlassButtonStyle.filled,
+        tintColor: filled ? scheme.primary : null,
+        useOwnLayer: true,
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: small ? 15 : 17,
+                color: filled ? scheme.onPrimary : scheme.primary,
+              ),
+              const SizedBox(width: 5),
+            ],
+            Text(
+              label,
+              style: GlassType.callout.copyWith(
+                fontWeight: FontWeight.w600,
+                color: filled ? scheme.onPrimary : scheme.primary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final fg = filled ? scheme.onPrimary : scheme.primary;
     final bg = filled ? scheme.primary : scheme.surfaceContainerHigh;
     final child = Row(
@@ -681,6 +713,7 @@ class AppleGlassBar extends StatelessWidget implements PreferredSizeWidget {
     this.showTitle = true,
     this.titleOpacity = 1,
     this.backgroundColor = Colors.transparent,
+    this.routeTitle,
   });
 
   final String? title;
@@ -694,6 +727,9 @@ class AppleGlassBar extends StatelessWidget implements PreferredSizeWidget {
   /// 工具条底色。默认全透明——模糊只由 [ApplePage] 的渐进带负责。
   final Color backgroundColor;
 
+  /// 纯文本标题，给官方导航壳的「长按返回钮 → 路由历史菜单」用。
+  final String? routeTitle;
+
   @override
   Size get preferredSize =>
       const Size.fromHeight(GlassMetrics.toolbarHeight + 4);
@@ -701,40 +737,111 @@ class AppleGlassBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 官方 pinned 栏：把玻璃按钮注册给导航壳（装在 Navigator 之外），
+    // 于是 push/pop 时按钮留在原地不动，只有页面内容在滑 —— iOS 26 的
+    // 「栏按钮属于导航栈」模型。壳不存在时官方自动退回路由内渲染。
+    return GlassPinnedBar(
+      routeTitle: routeTitle ?? title,
+      // 自定义 leading 会替换官方的自动返回钮（UIKit 语义）；没给时
+      // 由官方提供那个圆形玻璃返回钮。
+      leading: leading,
+      actions: actions,
+      // 玻璃按钮自带形状：用 own，壳把胶囊交还给按钮自己画。
+      // 普通内容（Material 按钮、文字）用 none，壳不画底衬。
+      backgroundFor: (child) => child is AppleGlassIconButton
+          ? glass.GlassBarItemBackground.own
+          : glass.GlassBarItemBackground.none,
+      builder: (context, chrome) => _buildBar(
+        context,
+        scheme: scheme,
+        // 官方把按钮画好放进 chrome；交接完成前是真按钮，之后是等大
+        // 占位，布局不会跳。
+        leading: chrome.leading,
+        actions: chrome.actions,
+      ),
+    );
+  }
+
+  Widget _buildBar(
+    BuildContext context, {
+    required ColorScheme scheme,
+    required Widget? leading,
+    required List<Widget> actions,
+  }) {
+    final hasLeading = leading != null;
+    final titleText = AnimatedOpacity(
+      opacity: showTitle && title != null ? titleOpacity.clamp(0.0, 1.0) : 0,
+      duration: const Duration(milliseconds: 140),
+      child: Text(
+        title ?? '',
+        textAlign: hasLeading ? TextAlign.center : TextAlign.start,
+        style: GlassType.headline.copyWith(color: scheme.onSurface),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
     return ColoredBox(
       color: backgroundColor,
       child: SizedBox(
         height: preferredSize.height,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              SizedBox(width: 44, child: Center(child: leading)),
-              Expanded(
-                child: AnimatedOpacity(
-                  opacity: showTitle && title != null
-                      ? titleOpacity.clamp(0.0, 1.0)
-                      : 0,
-                  duration: const Duration(milliseconds: 140),
-                  child: Text(
-                    title ?? '',
-                    textAlign: TextAlign.center,
-                    style: GlassType.headline.copyWith(color: scheme.onSurface),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        child: hasLeading
+            // 有返回键：标题**绝对居中**，不被两侧按钮宽度带偏。
+            ? Stack(
+                children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 60),
+                      child: Center(child: titleText),
+                    ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        SizedBox(width: 44, child: Center(child: leading)),
+                        const Spacer(),
+                        // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
+                        AppleGlassButtonGroup(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final a in actions)
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: a,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            // 无返回键（tab 根页）：标题左对齐，与内容左缘对齐。
+            : Padding(
+                padding: const EdgeInsets.only(left: 16, right: 12),
+                child: Row(
+                  children: [
+                    Expanded(child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: titleText,
+                    )),
+                    AppleGlassButtonGroup(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final a in actions)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: a,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final a in actions)
-                    Padding(padding: const EdgeInsets.only(left: 8), child: a),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -748,6 +855,9 @@ class AppleGlassIconButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.color,
+    this.tintColor,
+    this.iconSize = 18,
+    this.size,
   });
 
   final IconData icon;
@@ -755,16 +865,55 @@ class AppleGlassIconButton extends StatelessWidget {
   final String? tooltip;
   final Color? color;
 
+  /// 玻璃染色（SwiftUI `.tint(...)`）。给玻璃面加一层色相，用来区分
+  /// 主次动作；不传则保持中性玻璃。
+  final Color? tintColor;
+
+  final double iconSize;
+
+  /// 玻璃圆的绘制直径（不含命中区）。不传时官方默认 44。
+  final double? size;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final btn = glass.GlassIconButton(
-      icon: Icon(icon, size: 18),
+      icon: Icon(icon, size: iconSize),
       onPressed: onPressed,
-      iconSize: 18,
+      iconSize: iconSize,
       iconColor: color ?? scheme.onSurface,
+      tintColor: tintColor,
+      size: size,
     );
     return tooltip == null ? btn : Tooltip(message: tooltip!, child: btn);
+  }
+}
+
+/// 顶栏玻璃按钮组的官方渲染层。
+///
+/// 官方 `AdaptiveLiquidGlassLayer` 在 premium 质量下会：
+/// 1. 建立 `LiquidGlassBlendGroup`——**同层相邻的玻璃形状会互相融合**
+///    （iOS 26 的招牌行为：两个靠得近的玻璃圆钮会像水银一样连成一片）；
+/// 2. 用完整的 LiquidGlass shader 管线渲染（色散、折射、高光），
+///    而非 standard 的单 pass 轻量 shader。
+///
+/// premium 需要 Impeller（`ui.ImageFilter.isShaderFilterSupported`）。
+/// 非 Impeller 后端（Linux 桌面 Skia）会自动退回轻量路径，不影响功能。
+///
+/// 官方提醒：导航栏里挤在一起的按钮在 blend group 内拖动会互相牵动，
+/// 建议把 `GlassButton.stretch` 降到 0.15。圆形图标按钮
+/// （`GlassIconButton`）不暴露该参数，拖动耦合由层自身限制。
+class AppleGlassButtonGroup extends StatelessWidget {
+  const AppleGlassButtonGroup({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return glass.AdaptiveLiquidGlassLayer(
+      quality: glass.GlassQuality.premium,
+      child: child,
+    );
   }
 }
 

@@ -1,5 +1,8 @@
 part of 'library_page.dart';
 
+/// 书架长按玻璃上下文菜单的动作。
+enum _ShelfAction { open, multiSelect, category, remove }
+
 /// 官方 MD3 底部弹层：showDragHandle + 28dp 顶圆角 + surfaceContainerLow，
 /// 取代自研玻璃 jelly sheet（版式 / 筛选选项弹层）。保留 reduceMotion /
 /// heightFactor 语义，让 builder 的 `Navigator.pop(sheet, ...)` 结果不变。
@@ -172,6 +175,29 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     if (mounted && _tab == 2) setState(() => _collectionFilter = null);
   }
 
+  /// 玻璃下「更多」下拉菜单条目（GlassPullDownButton 用）。
+  /// 动作与 [_openMoreMenu] 的 MD3 菜单一一对应，禁用规则相同。
+  List<Widget> _moreMenuItems() => [
+    for (final value in _MenuAction.values)
+      glass.GlassMenuItem(
+        key: Key('library-menu-${value.name}'),
+        title: value.label,
+        icon: Icon(value.icon, size: 20),
+        enabled:
+            value != _MenuAction.clearHistory || _browseHistory.isNotEmpty,
+        onTap: () async {
+          switch (value) {
+            case _MenuAction.importBook:
+              await _importLocalBook();
+            case _MenuAction.cachedBooks:
+              _openCachedBooks();
+            case _MenuAction.clearHistory:
+              await _confirmClear();
+          }
+        },
+      ),
+  ];
+
   Future<void> _openMoreMenu(BuildContext anchor) async {
     final action = await showGlassMenu<_MenuAction>(
       context: anchor,
@@ -261,7 +287,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     if (importedResume) {
       await Navigator.push(
         context,
-        Md3SharedAxisPageRoute<void>(
+        appSharedAxisRoute<void>(
           builder: (_) => DetailPage(
             item: item,
             readerStore: widget.readerStore,
@@ -299,7 +325,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
     }
     await Navigator.push<void>(
       context,
-      Md3SharedAxisPageRoute<void>(
+      appSharedAxisRoute<void>(
         builder: (_) => ReaderPage(
           bookId: book.id,
           title: book.title,
@@ -335,7 +361,7 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
   /// 空书架上的「查看离线缓存」入口：书架空不等于本地没内容。
   void _openCachedBooks() => Navigator.push(
     context,
-    Md3SharedAxisPageRoute<void>(builder: (_) => const CachedBooksPage()),
+    appSharedAxisRoute<void>(builder: (_) => const CachedBooksPage()),
   );
 
   List<_ShelfEntry> _entriesForScope(ShelfTabScope scope) => switch (scope) {
@@ -435,6 +461,62 @@ mixin _LibraryPageActions on _LibraryPageStateBase {
   void _longPress(_ShelfEntry entry) {
     HapticFeedback.mediumImpact();
     _enterEdit(entry);
+  }
+
+  /// 非编辑态长按：玻璃下弹出 iOS 上下文菜单（目标高亮 + 菜单从锚点长出），
+  /// MD3 保持「长按进编辑态」。菜单里保留多选/分类/移出/置顶/打开，
+  /// 让长按不只一个动作，且全部走玻璃（GlassContextMenuAction）。
+  Future<void> _longPressStart(_ShelfEntry entry, Offset globalPos) async {
+    HapticFeedback.mediumImpact();
+    if (!isGlassUi) {
+      _enterEdit(entry);
+      return;
+    }
+    if (!mounted) return;
+    final action = await glass.showGlassContextMenu<_ShelfAction>(
+      context: context,
+      targetRect: Rect.fromCenter(
+        center: globalPos,
+        width: 112,
+        height: 44,
+      ),
+      actions: [
+        glass.GlassContextMenuAction(
+          icon: const Icon(Icons.open_in_new_rounded, size: 18),
+          child: const Text('打开'),
+          onPressed: () => Navigator.pop(context, _ShelfAction.open),
+        ),
+        glass.GlassContextMenuAction(
+          icon: const Icon(Icons.select_all_rounded, size: 18),
+          child: const Text('多选'),
+          onPressed: () => Navigator.pop(context, _ShelfAction.multiSelect),
+        ),
+        glass.GlassContextMenuAction(
+          icon: const Icon(Icons.folder_outlined, size: 18),
+          child: const Text('移入分类'),
+          onPressed: () => Navigator.pop(context, _ShelfAction.category),
+        ),
+        glass.GlassContextMenuAction(
+          icon: const Icon(Icons.delete_outline_rounded, size: 18),
+          isDestructive: true,
+          child: const Text('移出书架'),
+          onPressed: () => Navigator.pop(context, _ShelfAction.remove),
+        ),
+      ],
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case _ShelfAction.open:
+        await _open(entry.item, importedResume: entry.importedResume);
+      case _ShelfAction.multiSelect:
+        _enterEdit(entry);
+      case _ShelfAction.category:
+        _enterEdit(entry);
+        await _moveToCategory();
+      case _ShelfAction.remove:
+        _enterEdit(entry);
+        await _removeFromShelf();
+    }
   }
 
   _ShelfEntry? _entryForItem(MediaItem item) {

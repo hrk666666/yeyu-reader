@@ -13,6 +13,7 @@ import '../services/reader_history.dart';
 import '../theme/md3.dart';
 import 'comic_reader_page.dart';
 import 'reader_page.dart';
+import '../theme/page_route.dart';
 
 /// 最近读过且本地还留着目录时直接续读，不等待详情页或网络探测。
 ///
@@ -71,7 +72,7 @@ Future<bool> openRecentBook(
   final cover = item.cover.isNotEmpty ? item.cover : cachedBook.cover;
   await Navigator.push<void>(
     context,
-    Md3SharedAxisPageRoute<void>(
+    appSharedAxisRoute<void>(
       builder: (_) => isManga
           ? ComicReaderPage(
               bookId: item.id,
@@ -211,7 +212,7 @@ Future<bool> openCachedBook(
   if (index < 0) return false;
   await Navigator.push(
     context,
-    Md3SharedAxisPageRoute<void>(
+    appSharedAxisRoute<void>(
       builder: (_) => ReaderPage(
         bookId: book.id,
         title: book.title,

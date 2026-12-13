@@ -31,14 +31,14 @@ enum UiStyle {
 const String uiStyleKey = 'ui_style';
 
 /// 全局风格状态。默认 MD3——老用户升级后界面零变化。
-final ValueNotifier<UiStyle> uiStyleNotifier = ValueNotifier(UiStyle.md3);
+final ValueNotifier<UiStyle> uiStyleNotifier = ValueNotifier(UiStyle.glass);
 
 /// 从持久化字符串还原；未知值回退到 [UiStyle.md3]，保证升级安全。
 UiStyle uiStyleFromName(String? name) {
   for (final style in UiStyle.values) {
     if (style.name == name) return style;
   }
-  return UiStyle.md3;
+  return UiStyle.glass;
 }
 
 /// 当前是否处于玻璃风格。供不方便订阅 notifier 的普通函数读取。

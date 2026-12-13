@@ -12,6 +12,7 @@ import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
 import '../widgets/apple/apple_page.dart';
 import 'package:fqapp/theme/md3.dart';
+import '../widgets/adaptive/adaptive_switch_tile.dart';
 
 /// 内置书安装包：把书架里的本地书塞进手环 rpk，装完打开就有书。
 ///
@@ -407,13 +408,13 @@ class _BandSeedPageState extends State<BandSeedPage> {
       color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         children: <Widget>[
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: _rename,
             onChanged: _busy
                 ? null
                 : (value) => setState(() => _rename = value),
-            title: const Text('改包名，与原版共存'),
-            subtitle: const Text('不改就只能顶掉手环上的原版页屿'),
+            title: '改包名，与原版共存',
+            subtitle: '不改就只能顶掉手环上的原版页屿',
           ),
           if (_rename)
             Padding(

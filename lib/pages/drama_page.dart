@@ -60,6 +60,7 @@ import 'search_page.dart';
 import 'series_detail_page.dart';
 import 'series_pager_physics.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 /// One entry of the 短剧 tab's channel strip.
 ///
@@ -1281,7 +1282,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
       await _inline.disposePlayer();
       if (!mounted) return;
       result = await Navigator.of(context).push<(int, Duration)>(
-        Md3SharedAxisPageRoute<(int, Duration)>(
+        appSharedAxisRoute<(int, Duration)>(
           builder: (_) => ListenModePage(
             seriesTitle: series.title,
             coverUrl: series.cover,
@@ -2216,7 +2217,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
       if (!mounted) return;
       await Navigator.push(
         context,
-        Md3SharedAxisPageRoute<void>(
+        appSharedAxisRoute<void>(
           builder: (_) => PlayerPage(
             bookId: contentId,
             kind: item.kind,
@@ -2269,7 +2270,7 @@ class _DramaPageState extends ConsumerState<DramaPage>
       _pushOverFeed(
         () => Navigator.push(
           context,
-          Md3SharedAxisPageRoute<void>(
+          appSharedAxisRoute<void>(
             builder: (_) => SeriesDetailPage(
               seriesId: item.seriesId ?? item.id,
               kind: item.kind,

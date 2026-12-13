@@ -353,7 +353,7 @@ extension _ComicReaderSession on _ComicReaderPageState {
   }
 
   Future<void> _showImage(int index) => Navigator.of(context).push<void>(
-    MaterialPageRoute(
+    appPageRoute(
       builder: (_) => ComicImageViewer(
         image: _images[index],
         pageNumber: index + 1,

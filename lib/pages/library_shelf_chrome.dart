@@ -28,35 +28,46 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
         tooltip: '手环传书',
         onPressed: () => Navigator.push(
           context,
-          Md3SharedAxisPageRoute<void>(
+          appSharedAxisRoute<void>(
             builder: (_) => const BandBookPage(),
           ),
         ),
       ),
-      GlassMenuAnchor(
-        child: Builder(
-          builder: (anchor) => AdaptiveIconButton(
-            key: const Key('library-more-button'),
-            icon: const Icon(Icons.more_horiz),
-            tooltip: '更多',
-            onPressed: () => _openMoreMenu(anchor),
+      // 「更多」菜单用官方 `GlassPullDownButton`：菜单从按钮 morph 长出，
+      // 支持按下即开 + 滑到项上松手的连续滑选。
+      if (isGlassUi)
+        glass.GlassPullDownButton(
+          key: const Key('library-more-button'),
+          icon: const Icon(Icons.more_horiz),
+          semanticLabel: '更多',
+          items: _moreMenuItems(),
+        )
+      else
+        GlassMenuAnchor(
+          child: Builder(
+            builder: (anchor) => AdaptiveIconButton(
+              key: const Key('library-more-button'),
+              icon: const Icon(Icons.more_horiz),
+              tooltip: '更多',
+              onPressed: () => _openMoreMenu(anchor),
+            ),
           ),
         ),
-      ),
     ],
   );
 
   /// 一级 tab：上游 `WenkuControls.segments` 三段（书架 / 浏览历史 / 收藏）。
-  Widget _tabSegments(BuildContext context) => SegmentedButton<int>(
+  Widget _tabSegments(BuildContext context) => WenkuControls.segments<int>(
+    context,
     key: const Key('library-tabs'),
-    segments: const <ButtonSegment<int>>[
-      ButtonSegment<int>(value: 0, label: Text('书架')),
-      ButtonSegment<int>(value: 1, label: Text('浏览历史')),
-      ButtonSegment<int>(value: 2, label: Text('收藏')),
-    ],
-    selected: <int>{_tab},
-    onSelectionChanged: (selection) {
-      if (selection.isNotEmpty) _selectTab(selection.first);
+    groupValue: _tab,
+    children: const {
+      0: Text('书架'),
+      1: Text('浏览历史'),
+      2: Text('收藏'),
+    },
+    onValueChanged: (v) {
+      if (v != null) _selectTab(v);
     },
   );
 

@@ -5,6 +5,7 @@ import '../pages/settings_category_page.dart';
 import 'home/home_design.dart';
 import 'settings/settings_widgets.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 class DesktopSettingsBody extends StatefulWidget {
   const DesktopSettingsBody({super.key, required this.categories});
@@ -55,7 +56,7 @@ class _DesktopSettingsBodyState extends State<DesktopSettingsBody> {
           child: KeyedSubtree(
             key: ValueKey(_selected),
             child: Navigator(
-              onGenerateRoute: (_) => MaterialPageRoute<void>(
+              onGenerateRoute: (_) => appPageRoute<void>(
                 builder:
                     category.pageBuilder ??
                     (_) => SettingsCategoryPage(

@@ -15,6 +15,7 @@ import '../widgets/home/home_chip.dart';
 import '../widgets/home/home_design.dart';
 import 'cached_dramas_page.dart';
 import '../widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 /// 选集下载弹窗（官方 `lm3.q0`/ShortSeriesDownloadDialog 形态）：30 集一组
 /// 的区间 tab + 集数网格复选 + 全选 + 下载按钮；已缓存集置灰打勾，任务
@@ -272,7 +273,7 @@ class _DramaDownloadSheetState extends State<DramaDownloadSheet> {
           key: const ValueKey('download-open-management'),
           onPressed: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(builder: (_) => const CachedDramasPage()),
+            appPageRoute<void>(builder: (_) => const CachedDramasPage()),
           ),
           child: const Text('管理'),
         ),

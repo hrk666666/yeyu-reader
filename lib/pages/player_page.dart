@@ -45,6 +45,7 @@ import '../widgets/player/player_feedback.dart';
 import '../widgets/player/player_split_panel.dart';
 import '../widgets/player/player_toast.dart';
 import '../widgets/video_player_chrome.dart';
+import '../theme/page_route.dart';
 
 part 'player_page_preload.dart';
 part 'player_page_progress.dart';
@@ -450,7 +451,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
         () => _pauseWhileRouteOnTop(
           () => Navigator.push(
             context,
-            MaterialPageRoute<void>(
+            appPageRoute<void>(
               builder: (_) => SeriesDetailPage(
                 seriesId: widget.bookId,
                 kind: widget.kind,
@@ -518,7 +519,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       await saved;
       if (!mounted) return;
       await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
+        appPageRoute<void>(
           builder: (_) => SeriesDetailPage(
             seriesId: entry.id,
             kind: entry.kind,
@@ -1924,7 +1925,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     await stopped;
     if (!mounted) return;
     final result = await Navigator.of(context).push<(int, Duration)>(
-      MaterialPageRoute<(int, Duration)>(
+      appPageRoute<(int, Duration)>(
         builder: (_) => ListenModePage(
           seriesTitle: _seriesTitle,
           coverUrl: widget.cover,

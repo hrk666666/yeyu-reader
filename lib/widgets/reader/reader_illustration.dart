@@ -7,6 +7,7 @@ import '../../services/chapter_text_formatter.dart';
 import '../../services/poster_cache.dart';
 import 'eink_image_provider.dart';
 import '../adaptive/adaptive.dart';
+import '../../theme/page_route.dart';
 
 typedef ReaderImageProviderFactory =
     ImageProvider<Object> Function(ChapterImage image);
@@ -115,7 +116,7 @@ class _ReaderIllustrationState extends State<ReaderIllustration> {
     final chrome = eink ? Colors.white : Colors.black;
     final onChrome = eink ? Colors.black : Colors.white;
     navigator.push<void>(
-      MaterialPageRoute(
+      appPageRoute(
         builder: (_) => Scaffold(
           backgroundColor: chrome,
           appBar: AdaptiveAppBar(

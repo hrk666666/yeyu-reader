@@ -1,5 +1,8 @@
 fn main() {
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    // Android 由 jniLibs 里预置的 libsp_crypto_core.so 提供这些符号，
+    // 不再重复编译；桌面（windows/linux/macos）必须把 C 源链进 cdylib，
+    // 否则 dlopen 时出现 undefined symbol: sp_stream_seek。
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
         return;
     }
     let sources = [

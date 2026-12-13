@@ -6,6 +6,9 @@ import 'dart:async';
 import 'dart:collection';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
+
+import '../services/ui_style.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -73,6 +76,8 @@ import '../widgets/wenku/wenku_ui.dart';
 import 'audio_page.dart';
 import 'text_replacement_page.dart';
 import '../widgets/adaptive/adaptive.dart';
+import '../widgets/adaptive/adaptive_progressive_blur.dart';
+import '../theme/page_route.dart';
 
 part 'reader/reader_page_fields.dart';
 part 'reader/reader_page_listening.dart';

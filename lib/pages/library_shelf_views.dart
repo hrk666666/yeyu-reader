@@ -78,6 +78,7 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
             selected: selected,
             onTap: () => _tap(entry),
             onLongPress: () => _longPress(entry),
+            onLongPressStart: (d) => _longPressStart(entry, d.globalPosition),
           )
         : ShelfNovelRow(
             key: ValueKey('shelf-book-${entry.contentKey}'),
@@ -91,6 +92,7 @@ mixin _LibraryShelfViews on _LibraryShelfChrome {
             selected: selected,
             onTap: () => _tap(entry),
             onLongPress: () => _longPress(entry),
+            onLongPressStart: (d) => _longPressStart(entry, d.globalPosition),
           );
     return LoadedContentItem(
       key: ValueKey('shelf-entrance-${entry.contentKey}'),

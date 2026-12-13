@@ -29,6 +29,7 @@ import '../widgets/settings/settings_widgets.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'log_viewer_page.dart';
 import '../widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 /// Local API service console.
 ///
@@ -451,7 +452,7 @@ class _ApiServicePageState extends State<ApiServicePage> {
                     title: '运行日志',
                     onTap: () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const LogViewerPage()),
+                      appPageRoute(builder: (_) => const LogViewerPage()),
                     ),
                   ),
                 ),

@@ -34,7 +34,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
+import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 import 'src/app_text.dart';
 import 'src/glass_morph.dart';
@@ -941,8 +943,36 @@ Future<bool> confirmArchiveAction(
   bool destructive = true,
   Key? confirmKey,
   Key? cancelKey,
-}) async =>
-    await showJellySheet<bool>(
+}) async {
+  // 玻璃风格的确认框：库官方 `showGlassConfirmationDialog`（iOS 26 玻璃
+  // 告示牌，居中 320pt、动作胶囊、取消独立一行）。此前是自研 sheet 里竖排
+  // 两个 GlassTextButton——那是白面板上两块灰字，既不像 alert 也不像
+  // action sheet，而且面板本身没有玻璃。这里只在玻璃分支换掉，MD3 分支
+  // 保持原样，调用点的返回值契约（true=确认）不变。
+  if (isGlassUi) {
+    var confirmed = false;
+    // 官方玻璃确认框：iOS 26 玻璃告示牌，居中 320pt、动作胶囊、取消独立
+    // 一行。破坏性动作用 isDestructive（官方保留中性胶囊 + systemRed 字）。
+    await glass.showGlassConfirmationDialog<void>(
+      context: context,
+      title: title,
+      message: message,
+      cancelLabel: '取消',
+      // 上下层之间不做硬分割：barrier 只留一层几乎看不见的压暗，
+      // 过渡交给玻璃自身的模糊与折射。
+      barrierColor: const Color(0x14000000),
+      actions: [
+        glass.GlassConfirmationDialogAction(
+          label: confirmLabel,
+          isDestructive: destructive,
+          isPrimary: !destructive,
+          onPressed: () => confirmed = true,
+        ),
+      ],
+    );
+    return confirmed;
+  }
+  return await showJellySheet<bool>(
       context: context,
       reduceMotion: reduceMotion,
       builder: (sheet) => Semantics(
@@ -980,3 +1010,4 @@ Future<bool> confirmArchiveAction(
       ),
     ) ==
     true;
+}

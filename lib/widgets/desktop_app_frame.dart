@@ -4,6 +4,7 @@ import '../pages/settings_page.dart';
 import '../services/desktop_platform.dart';
 import '../theme/md3.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 final desktopTab = ValueNotifier<int>(0);
 
@@ -55,7 +56,7 @@ class DesktopAppFrame extends StatelessWidget {
                       icon: const Icon(Icons.settings_outlined),
                       onPressed: () =>
                           DesktopPlatform.navigatorKey.currentState?.push(
-                            MaterialPageRoute<void>(
+                            appPageRoute<void>(
                               builder: (_) => const SettingsPage(),
                             ),
                           ),

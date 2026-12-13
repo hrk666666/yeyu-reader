@@ -134,6 +134,7 @@ class ShelfNovelRow extends StatelessWidget {
     required this.item,
     required this.onTap,
     this.onLongPress,
+    this.onLongPressStart,
     this.trailing,
     this.badge,
     this.progress,
@@ -147,6 +148,9 @@ class ShelfNovelRow extends StatelessWidget {
   final MediaItem item;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+
+  /// 长按起点（玻璃上下文菜单的锚点来源）。
+  final GestureLongPressStartCallback? onLongPressStart;
   final Widget? trailing;
   final String? badge, progress, meta;
   final bool cached, fanqieImported, editing, selected;
@@ -169,10 +173,13 @@ class ShelfNovelRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: editing ? selected : null,
-      child: InkWell(
-        // 长按进编辑态：走 official InkWell（长按高亮 = M3 state layer），
-        // 点击仍由内层 JellyTapSurface 承接。
+      child: GestureDetector(
+        // InkWell 没有 onLongPressStart；长按（含起点）由外层 GestureDetector
+        // 承接，玻璃上下文菜单要用起点做锚点矩形。
+        behavior: HitTestBehavior.opaque,
         onLongPress: onLongPress,
+        onLongPressStart: onLongPressStart,
+        child: InkWell(
         borderRadius: Md3Shape.mediumRadius,
         child: JellyTapSurface(
           onTap: onTap,
@@ -257,7 +264,7 @@ class ShelfNovelRow extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -270,6 +277,7 @@ class ShelfBookGridTile extends StatelessWidget {
     required this.onTap,
     this.trailing,
     this.onLongPress,
+    this.onLongPressStart,
     this.badge,
     this.progress,
     this.meta,
@@ -283,6 +291,9 @@ class ShelfBookGridTile extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? trailing;
   final VoidCallback? onLongPress;
+
+  /// 长按起点（玻璃上下文菜单的锚点来源）。
+  final GestureLongPressStartCallback? onLongPressStart;
   final String? badge, progress, meta;
   final bool cached, fanqieImported, editing, selected;
   final Object? coverHeroTag;
@@ -342,8 +353,11 @@ class ShelfBookGridTile extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: InkWell(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onLongPress: onLongPress,
+              onLongPressStart: onLongPressStart,
+              child: InkWell(
               borderRadius: Md3Shape.mediumRadius,
               child: JellyTapSurface(
                 onTap: onTap,
@@ -384,7 +398,7 @@ class ShelfBookGridTile extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
+            )),
           ),
           // This sibling is never inside the cover's open-book gesture target.
           trailing ?? const SizedBox.shrink(),

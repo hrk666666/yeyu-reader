@@ -7,10 +7,12 @@ import '../../models/book_comment.dart';
 import '../../models/chapter_ideas.dart';
 import '../../models/comment_reply.dart';
 import '../../services/reader_preferences.dart';
+import '../../services/ui_style.dart';
 import '../comment_emoji.dart';
 import '../comment_images.dart';
 import '../home/home_design.dart';
 import '../../theme/md3.dart';
+import 'reader_theme.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
 /// Comments for the paragraph whose bubble was tapped.
@@ -64,9 +66,24 @@ class _ReaderIdeasSheetState extends State<ReaderIdeasSheet> {
   bool _failed = false;
   final ScrollController _scroll = ScrollController();
 
-  Color get _textColor => Theme.of(context).colorScheme.onSurface;
+  /// 文字颜色。
+  ///
+  /// 玻璃面板是**透光**的：它叠在阅读器正文之上，背后的底色由阅读主题
+  /// 决定（米白/青绿/纸张是浅底，夜间/墨水屏是深底）。所以颜色不能取
+  /// App 主题的 `onSurface`——夜间阅读器背后是黑底，App 主题若是浅色
+  /// 就会给出一套深色字，压在深色玻璃上读不出来。
+  ///
+  /// 玻璃风格下改用**阅读主题自己的文字色**（浅底给深字、深底给浅字）；
+  /// MD3 风格下面板是实色，仍用 App 主题色。
+  Color get _textColor {
+    if (!isGlassUi) return Theme.of(context).colorScheme.onSurface;
+    return widget.preset.textColor;
+  }
 
-  Color get _mutedColor => Theme.of(context).colorScheme.onSurfaceVariant;
+  Color get _mutedColor {
+    if (!isGlassUi) return Theme.of(context).colorScheme.onSurfaceVariant;
+    return widget.preset.mutedTextColor;
+  }
 
   bool get _nearEnd => _scroll.hasClients && _scroll.position.extentAfter < 400;
 

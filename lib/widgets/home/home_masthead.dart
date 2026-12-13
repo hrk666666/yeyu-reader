@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 import '../apple/apple_ui.dart';
+import '../adaptive/glass_pinned_bar.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import 'home_archive.dart';
 import 'home_design.dart';
 
@@ -30,27 +32,54 @@ class HomeMasthead extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
     if (isGlassUi) {
-      // 玻璃版：iOS 大标题「页屿」+ 右侧圆形玻璃按钮，不再有档案编号
-      // （`YEYU READER / STORY ARCHIVE` 是 MD3 外观的装饰行）。
-      return AppleLargeTitle(
-        title: brand,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppleGlassIconButton(
-              icon: Icons.search,
-              onPressed: onSearch,
-              tooltip: '搜索',
-            ),
-            if (onCategory != null) ...[
-              const SizedBox(width: 8),
-              AppleGlassIconButton(
-                icon: Icons.grid_view_rounded,
-                onPressed: onCategory!,
-                tooltip: '分类',
+      // 玻璃版：标题与两个入口按钮**同一行**（iOS inline 标题）。
+      // 不再有档案编号行——`YEYU READER / STORY ARCHIVE` 是 MD3 的装饰。
+      final scheme = Theme.of(context).colorScheme;
+      final search = AppleGlassIconButton(
+        icon: Icons.search,
+        onPressed: onSearch,
+        tooltip: '搜索',
+      );
+      final category = onCategory == null
+          ? null
+          : AppleGlassIconButton(
+              icon: Icons.grid_view_rounded,
+              onPressed: onCategory!,
+              tooltip: '分类',
+            );
+      // 官方 pinned 栏：入口按钮交给导航壳托管，push 详情页时留在原地
+      // 不动（iOS 26：栏按钮属于导航栈）。
+      return GlassPinnedBar(
+        routeTitle: brand,
+        actions: [if (category != null) category, search],
+        background: glass.GlassBarItemBackground.own,
+        builder: (context, chrome) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 12, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  brand,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GlassType.title2.copyWith(color: scheme.onSurface),
+                ),
+              ),
+              // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
+              AppleGlassButtonGroup(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final a in chrome.actions)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: a,
+                      ),
+                  ],
+                ),
               ),
             ],
-          ],
+          ),
         ),
       );
     }

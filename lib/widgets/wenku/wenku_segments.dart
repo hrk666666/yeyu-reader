@@ -27,6 +27,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
+
+import '../../services/ui_style.dart';
 import 'package:flutter/services.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart' as easy;
 
@@ -395,6 +398,41 @@ abstract final class WenkuControls {
     // the selection is a solid ink capsule with inverted text.
     final plain =
         WenkuTheme.isEinkOf(context) || MediaQuery.highContrastOf(context);
+    // 玻璃风格统一到官方 GlassSegmentedControl：一是自带
+    // `SegmentDragBehavior.selectIndicator`（UISegmentedControl 手势——
+    // 在选中段上拖动就能拖动滑块换选，不只是点击）；二是折射/高光/jelly
+    // 全部由库负责，不再出现「白胶囊不像玻璃」的自研 easy 材质。
+    // 墨水屏/高对比仍走下面的纯色胶囊。
+    if (isGlassUi && !plain) {
+      final entries = children.entries.toList();
+      var index = entries.indexWhere((e) => e.key == groupValue);
+      if (index < 0) index = 0;
+      return glass.GlassSegmentedControl.scrollable(
+        key: key,
+        segments: [
+          for (final e in entries)
+            () {
+              final w = e.value;
+              return glass.GlassSegment(
+                id: e.key,
+                label: w is Text && w.data != null
+                    ? w.data!
+                    : w is Text
+                    ? ' '
+                    : null,
+                icon: w is Text ? null : w,
+                enabled: !disabledChildren.contains(e.key),
+              );
+            }(),
+        ],
+        selectedIndex: index,
+        onSegmentSelected: (i) {
+          if (haptics) AppHaptics.play(context, HapticCue.selection);
+          onValueChanged(entries[i].key);
+        },
+        dragBehavior: glass.SegmentDragBehavior.selectIndicator,
+      );
+    }
     return DefaultTextStyle.merge(
       style: TextStyle(
         color: scheme.onSurface,

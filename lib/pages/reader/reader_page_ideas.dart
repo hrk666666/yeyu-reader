@@ -5,7 +5,10 @@ extension _ReaderPageIdeas on _ReaderPageState {
   /// Loads the chapter's paragraph ideas. Decoration only: a failure leaves the
   /// reader fully usable with the段评 action hidden.
   Future<void> _loadIdeas(Chapter chapter, int generation) async {
-    if (widget.localOnly) return;
+    // `localOnly` means "don't reach the network by yourself", not "ignore the
+    // caller". An injected loader is caller-provided data (the same convention
+    // as the injected chapter cache), so it is honoured even offline.
+    if (widget.localOnly && widget.ideasLoader == null) return;
     final loader = widget.ideasLoader;
     if (loader == null && widget.chapterCache != null) {
       // An injected cache means the caller drives its own data; do not reach
@@ -79,20 +82,39 @@ extension _ReaderPageIdeas on _ReaderPageState {
         isScrollControlled: true,
         useSafeArea: true,
         showDragHandle: true,
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-        elevation: Md3Elevation.level1,
-        // E-ink (#57): a dimmed scrim forces a full-screen gray wash and
-        // ghosts on e-ink. Transparent keeps the page readable behind the
-        // sheet; tapping outside still dismisses it.
+        // 阅读器评论面板：官方玻璃表面（透光 + 模糊 + 边缘高光），不退回
+        // solid 实色 —— 实色会把玻璃感整块抹掉，且和「评论面板从底部弹
+        // 出」的整体观感冲突。可读性靠两件事保证：
+        //   1) 玻璃自带背景模糊，背后的正文被糊掉，不叠字；
+        //   2) 面板内的文字颜色跟随**阅读器主题**（米白/青绿/纸张/夜间），
+        //      而不是 App 主题色 —— 夜间阅读器背后是黑底，深色字会糊在
+        //      黑玻璃上读不出来。
         barrierColor: einkModeNotifier.value
             ? Colors.transparent
-            : Colors.black.withValues(alpha: 0.4),
+            : Colors.black.withValues(alpha: 0.28),
         shape: const RoundedRectangleBorder(borderRadius: Md3Shape.sheetTop),
         clipBehavior: Clip.antiAlias,
-        builder: (context) => FractionallySizedBox(
-          // Match the supplied official screenshot, keeping the paragraph visible
-          // above the comments. Note: 2026-09-11-reader-paragraph-bubble.md.
-          heightFactor: 0.69,
+        // 官方玻璃材质参数：面板直接压在阅读正文上，所以
+        //   1) 模糊要足够大（默认 blur=5 根本压不住背后的正文，会叠字）；
+        //   2) 玻璃的色调跟随**阅读器底色**——夜间/墨水屏背后是深底，
+        //      用深色玻璃 + 浅色字；米白/青绿/纸张是浅底，用浅色玻璃 +
+        //      深色字。这正是「考虑背后的阅读器是白色还是黑色」。
+        settings: glass.LiquidGlassSettings(
+          blur: 24,
+          frost: 8,
+          // 直接 alpha 合成，不用 adaptive 的亮度保持：我们要的就是
+          // 自己给的深/浅玻璃色，而不是让它去反推背景亮度。
+          bodyMode: glass.GlassBodyMode.clear,
+          glassColor: _effectivePreset.isDark
+              ? const Color(0x40000000)
+              : const Color(0x40F5F3EE),
+          saturation: 1.2,
+        ),
+        builder: (context) => Material(
+          // Material 祖先：没有它，评论正文里的裸 `Text` 会退回 Flutter 的
+          // 兜底样式（黄荧光笔高亮 + 黄下划线）。这里仍是透明材质，只为
+          // 提供文字样式与方向，不遮住玻璃。
+          type: MaterialType.transparency,
           child: ReaderIdeasSheet(
             ideas: ideaSnapshot,
             preset: _effectivePreset,

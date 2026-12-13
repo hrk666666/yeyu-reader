@@ -275,7 +275,7 @@ extension _ReaderPageListeningLaunch on _ReaderPageState {
         // 「听书」：跳转听书详情页。会话由 scope 持有，页面只是视图。
         await Navigator.of(
           context,
-        ).push(MaterialPageRoute<void>(builder: (_) => request));
+        ).push(appPageRoute<void>(builder: (_) => request));
         return;
       }
       // 「从本页播放」：后台起播，阅读页留在原处跟随。

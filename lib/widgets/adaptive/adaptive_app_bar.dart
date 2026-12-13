@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassAppBar, GlassAppBarSurfaceStyle;
+    show GlassAppBar, GlassAppBarSurfaceStyle, GlassBarItemBackground;
 
 import '../../services/ui_style.dart';
 import '../../theme/glass_theme.dart';
+import 'glass_pinned_bar.dart';
 
 /// 风格自适应顶部栏。
 ///
@@ -86,24 +87,34 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
                   textAlign: TextAlign.center,
                   child: title!,
                 );
-          return GlassAppBar(
+          return GlassPinnedBar(
+            routeTitle: _plainTitleOf(title),
             leading: leading,
-            title: barTitle,
-            actions: actions,
-            centerTitle: centerTitle ?? true,
-            backgroundColor: backgroundColor ?? const Color(0x00000000),
-            toolbarHeight: toolbarHeight,
-            bottom: bottom,
-            // iOS 26 原生做法：顶栏本身完全透明，只留玻璃按钮；栏下的内容
-            // 由 Scaffold 的渐进模糊带（AdaptiveProgressiveBlur）逐渐消解。
-            // 这样顶栏没有常驻的厚模糊，也没有 1px 硬线，滚动时内容像溶进
-            // 背景而不是撞上一条边界。
-            //
-            // 之前用 automatic（ios27 的 scroll-under 全宽模糊 + 发丝线），
-            // 静止时栏下没有任何过渡，内容直接顶到状态栏；滚动时又会在
-            // 渐变模糊之上再叠一层均匀模糊，形成厚霜。transparent 让模糊
-            // 只由一条可控的渐变色带负责。
-            surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+            actions: actions ?? const [],
+            // 这一栏的按钮多数是 Material 图标按钮（自带形状），不是玻璃
+            // 面：壳不画胶囊，保持按钮自己的外观。
+            background: GlassBarItemBackground.none,
+            builder: (context, chrome) => GlassAppBar(
+              // 官方把按钮画好放进 chrome；交接完成前是真按钮，之后是等大
+              // 占位，布局不会跳。
+              leading: chrome.leading,
+              title: barTitle,
+              actions: chrome.actions,
+              centerTitle: centerTitle ?? true,
+              backgroundColor: backgroundColor ?? const Color(0x00000000),
+              toolbarHeight: toolbarHeight,
+              bottom: bottom,
+              // iOS 26 原生做法：顶栏本身完全透明，只留玻璃按钮；栏下的内容
+              // 由 Scaffold 的渐进模糊带（AdaptiveProgressiveBlur）逐渐消解。
+              // 这样顶栏没有常驻的厚模糊，也没有 1px 硬线，滚动时内容像溶进
+              // 背景而不是撞上一条边界。
+              //
+              // 之前用 automatic（ios27 的 scroll-under 全宽模糊 + 发丝线），
+              // 静止时栏下没有任何过渡，内容直接顶到状态栏；滚动时又会在
+              // 渐变模糊之上再叠一层均匀模糊，形成厚霜。transparent 让模糊
+              // 只由一条可控的渐变色带负责。
+              surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+            ),
           );
         }
         return AppBar(
@@ -130,5 +141,18 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
         );
       },
     );
+  }
+
+  /// 从标题 widget 里取纯文本，给官方导航壳的路由历史菜单用。
+  static String? _plainTitleOf(Widget? title) {
+    if (title is Text) {
+      final trimmed = (title.data ?? title.textSpan?.toPlainText())?.trim();
+      return (trimmed != null && trimmed.isNotEmpty) ? trimmed : null;
+    }
+    if (title is RichText) {
+      final trimmed = title.text.toPlainText().trim();
+      return trimmed.isNotEmpty ? trimmed : null;
+    }
+    return null;
   }
 }

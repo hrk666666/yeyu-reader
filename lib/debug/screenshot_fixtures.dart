@@ -8,7 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/author_profile.dart';
+import '../models/book_comment.dart';
 import '../models/channel_tab.dart';
+import '../models/chapter_ideas.dart';
 import '../models/chapter_media.dart';
 import '../models/media_item.dart';
 import '../models/playlet_comment.dart';
@@ -246,6 +248,73 @@ AuthorProfile _shotAuthor() => AuthorProfile(
 
 // ---------- 页面工厂（供 screenshot_routes.dart 调用） ----------
 
+/// 截图用的离线段评数据：让阅读器的段评气泡与「本章评论」入口真的出现，
+/// 否则评论面板根本没机会被渲染出来，玻璃效果无从验收。
+ChapterIdeas _shotIdeas() => const ChapterIdeas(
+  itemVersion: 'shot-v1',
+  paragraphs: [
+    ParagraphIdeas(
+      paraIndex: 0,
+      count: 24,
+      commentIds: ['c1', 'c2', 'c3'],
+      userCount: 12,
+    ),
+    ParagraphIdeas(
+      paraIndex: 1,
+      count: 8,
+      commentIds: ['c4'],
+      userCount: 3,
+    ),
+    ParagraphIdeas(
+      paraIndex: 3,
+      count: 3,
+      commentIds: ['c5'],
+    ),
+  ],
+);
+
+/// 某一段的离线评论。
+BookCommentPage _shotParaComments(ParagraphIdeas paragraph) => BookCommentPage(
+  totalCount: paragraph.count,
+  scoreCount: paragraph.count,
+  scoreContext: '${paragraph.count}人点评',
+  comments: [
+    BookComment(
+      id: 'c1',
+      text: '这一段夜色写得太有画面了，长街两侧的灯笼一亮，整章的氛围就立住了。',
+      score: 9,
+      diggCount: 128,
+      replyCount: 6,
+      readSeconds: 7200,
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+      userName: '夜读成瘾',
+      userAvatar: '',
+    ),
+    BookComment(
+      id: 'c2',
+      text: '同意，风起青萍那一段的伏笔后面还有回收，值得二刷。',
+      score: 8,
+      diggCount: 42,
+      replyCount: 1,
+      readSeconds: 3600,
+      createdAt: DateTime.now().subtract(const Duration(days: 1, hours: 5)),
+      userName: '长街听雨人',
+      userAvatar: '',
+    ),
+    BookComment(
+      id: 'c3',
+      text: '节奏稍慢，但氛围是真的好。',
+      score: 7,
+      diggCount: 9,
+      replyCount: 0,
+      readSeconds: 1800,
+      createdAt: DateTime.now().subtract(const Duration(days: 3)),
+      userName: '山间岁月',
+      userAvatar: '',
+    ),
+  ],
+);
+
 Widget shotReader() => ReaderPage(
   bookId: 'demo-book',
   title: '夜色行者',
@@ -255,6 +324,8 @@ Widget shotReader() => ReaderPage(
   readerStore: _ShotReaderStore(),
   chapterCache: _ShotChapterCache(),
   localOnly: true,
+  ideasLoader: (itemId) async => _shotIdeas(),
+  commentResolver: (itemId, paragraph, cursor) async => _shotParaComments(paragraph),
 );
 
 Widget shotComic() => ComicReaderPage(

@@ -5,27 +5,27 @@ import '../../theme/glass_theme.dart';
 import '../adaptive/adaptive_progressive_blur.dart';
 import 'apple_ui.dart';
 
-/// 玻璃版页面骨架（两种模式）。
+/// 玻璃版页面骨架。
 ///
-/// 这是「重写」而不是「换皮」的关键：MD3 的页面骨架是
-/// `WenkuPage(header: ArchiveMasthead(...))`——档案纸氛围 + 悬浮玻璃头 +
-/// 一张张开卡片；玻璃版换成 iOS 的结构：
+/// 结构（iOS inline 标题）：
 ///
 /// ```
-/// ┌ 状态栏（内容从下面滚过去）
-/// ├ 玻璃工具条：返回 / 标题（滚动后淡入）/ 操作按钮
-/// │
-/// ├ 大标题 34pt（滚动后让位给工具条标题）
-/// ├ 分组卡 白底 26 圆角
-/// │   行 17pt + 13pt 副标题 + chevron
-/// ├ 分组卡
+/// ┌ 状态栏（内容从下面滚过去，背景延伸到屏幕最上沿）
+/// ├ 玻璃工具条：返回 / 标题 / 操作按钮——**同一行**
+/// ├ 内容（卡片、分组、列表）
+/// └ 底部：内容一直铺到屏幕底端，只有底栏自己遵守安全区
 /// ```
 ///
 /// 两种模式：
-/// * **slivers 模式**（[slivers]）：整页一个 CustomScrollView，大标题是滚动
-///   列表的第一项，滚出视口后工具条标题淡入——原生「设置 / 图书」的做法。
-/// * **body 模式**（[body]）：大标题固定在顶，[body] 自己滚动。用于 body 已
-///   经是 ListView / GridView 的既有页面（重写时不必拆开原有滚动体）。
+/// * **slivers 模式**（[slivers]）：整页一个 CustomScrollView。
+/// * **body 模式**（[body]）：[body] 自己滚动，骨架只负责顶栏、模糊与留白。
+///
+/// 标题与返回键同行是这一版改的关键：上一版把 34pt 大标题单独放一行，
+/// 返回键孤零零悬在它上面一行，视线要在两行之间来回跳。现在标题就在
+/// 工具条里，与返回键、操作按钮同一基线，内容也从工具条下沿开始。
+///
+/// [largeTitle] 仍保留给确实需要 iOS「大标题」排版的页面（滚动时标题
+/// 缩进到工具条），但默认关闭。
 class ApplePage extends StatefulWidget {
   const ApplePage({
     super.key,
@@ -39,12 +39,12 @@ class ApplePage extends StatefulWidget {
     this.titleTrailing,
     this.bottomBar,
     this.floatingAction,
-    this.largeTitle = true,
+    this.largeTitle = false,
     this.resizeToAvoidBottomInset = true,
     this.pinnedHeader,
   }) : assert(slivers != null || body != null, 'ApplePage 需要 slivers 或 body');
 
-  /// 工具条标题（滚动后淡入）。同时用于语义标签。
+  /// 工具条标题，同时用于语义标签。
   final String title;
 
   /// slivers 模式的内容。
@@ -53,7 +53,7 @@ class ApplePage extends StatefulWidget {
   /// body 模式的内容（自身可滚动）。
   final Widget? body;
 
-  /// 大标题下的说明行（可选）。
+  /// 标题右侧的附带说明（大标题模式下显示在标题下方）。
   final String? subtitle;
 
   /// 大标题右侧的附加控件（例如筛选按钮）。
@@ -71,12 +71,12 @@ class ApplePage extends StatefulWidget {
   /// 右下角悬浮控件（FAB 的玻璃版）。
   final Widget? floatingAction;
 
-  /// 是否使用大标题。
+  /// 是否使用 34pt 大标题（独占一行，滚动后缩进到工具条）。
   final bool largeTitle;
 
   final bool resizeToAvoidBottomInset;
 
-  /// body 模式下、大标题与 body 之间固定插入的一块（例如搜索框、分段控件）。
+  /// body 模式下、标题与 body 之间固定插入的一块（例如搜索框、分段控件）。
   final Widget? pinnedHeader;
 
   @override
@@ -104,7 +104,7 @@ class _ApplePageState extends State<ApplePage> {
   void _applyOffset(double v) {
     _offsetValue.value = v;
     // 只在跨过阈值时重建，避免每帧 setState。
-    if ((v > 28) != (_offset > 28) || (v - _offset).abs() > 24) {
+    if ((v > 12) != (_offset > 12) || (v - _offset).abs() > 24) {
       setState(() => _offset = v);
     } else {
       _offset = v;
@@ -127,24 +127,34 @@ class _ApplePageState extends State<ApplePage> {
     super.dispose();
   }
 
-  /// 工具条标题淡入进度：0 → 透明，1 → 完全不透明。
+  /// 大标题模式下工具条标题的淡入进度：0 → 透明，1 → 不透明。
   double get _titleT => ((_offset - 20) / 22).clamp(0.0, 1.0);
 
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
+    final scheme = Theme.of(context).colorScheme;
     const barHeight = GlassMetrics.toolbarHeight;
     final isSliverMode = widget.slivers != null;
-    // 顶部的渐变模糊要盖住「状态栏 + 工具条」，并且在 sliver 模式下再向下
-    // 延伸到大标题的位置——大标题随内容一起上移时会从模糊里淡出；body 模式
-    // 下大标题是固定的，模糊必须停在它下沿，否则会把标题糊掉。
-    // 模糊带只覆盖「状态栏 + 工具条 + 一点收尾」，大标题不再被常驻模糊盖住：
-    // 静止时整条带不绘制（[ScrollEdgeBlur] 按滚动淡入），滚动时才把标题
-    // 逐渐溶进玻璃。
-    final blurHeight = pad.top + barHeight + 18;
+    final showLargeTitle = widget.largeTitle;
+
+    // 内容从工具条下沿开始；大标题模式再多留一点给标题。
+    final topInset = pad.top + barHeight + (showLargeTitle ? 0 : 4);
+
+    // 顶部渐进模糊只覆盖「状态栏 + 工具条 + 一点收尾」。静止时整条带
+    // 不绘制（[ScrollEdgeBlur] 按滚动淡入），滚动时才把内容逐渐溶进玻璃。
+    final blurHeight = pad.top + barHeight + (showLargeTitle ? 18 : 12);
 
     return AppleCanvas(
-      child: Stack(
+      child: Material(
+        // 必须有 Material 祖先：页面里大量裸 Text / Icon / 分割线靠它下发
+        // DefaultTextStyle。缺了它，任何没写 style 的 Text 会退到 Flutter
+        // 的「无祖先」兜底样式——**红字 + 黄色荧光笔下划线**（搜索页
+        // 「最近搜索」、评论区「53 条评论」就是这么来的）。
+        type: MaterialType.transparency,
+        child: DefaultTextStyle(
+          style: GlassType.body.copyWith(color: scheme.onSurface),
+          child: Stack(
         children: [
           Positioned.fill(
             child: isSliverMode
@@ -152,17 +162,15 @@ class _ApplePageState extends State<ApplePage> {
                     controller: _controller,
                     slivers: [
                       SliverPadding(
-                        padding: EdgeInsets.only(top: pad.top + barHeight),
+                        padding: EdgeInsets.only(top: topInset),
                         sliver: SliverList(
                           delegate: SliverChildListDelegate([
-                            if (widget.largeTitle)
+                            if (showLargeTitle)
                               AppleLargeTitle(
                                 title: widget.title,
                                 subtitle: widget.subtitle,
                                 trailing: widget.titleTrailing,
-                              )
-                            else
-                              const SizedBox(height: 6),
+                              ),
                             ...widget.slivers!,
                             SizedBox(
                               height:
@@ -175,10 +183,10 @@ class _ApplePageState extends State<ApplePage> {
                     ],
                   )
                 : Padding(
-                    padding: EdgeInsets.only(top: pad.top + barHeight),
+                    padding: EdgeInsets.only(top: topInset),
                     child: Column(
                       children: [
-                        if (widget.largeTitle)
+                        if (showLargeTitle)
                           AppleLargeTitle(
                             title: widget.title,
                             subtitle: widget.subtitle,
@@ -204,7 +212,7 @@ class _ApplePageState extends State<ApplePage> {
                     ),
                   ),
           ),
-          // 渐进模糊带：静止不绘制，滚动后淡入（iOS scrollEdgeEffect）。
+          // 顶部渐进模糊带：静止不绘制，滚动后淡入（iOS scrollEdgeEffect）。
           Positioned.fill(
             child: ScrollEdgeBlur(
               offsetListenable: _offsetValue,
@@ -213,7 +221,7 @@ class _ApplePageState extends State<ApplePage> {
               falloff: 2.2,
             ),
           ),
-          // 玻璃工具条。
+          // 玻璃工具条：返回 / 标题 / 操作同一行。
           Positioned(
             top: pad.top,
             left: 0,
@@ -221,8 +229,11 @@ class _ApplePageState extends State<ApplePage> {
             height: barHeight,
             child: AppleGlassBar(
               title: widget.title,
-              // body 模式下大标题常驻，工具条标题只在内容滚起来后出现。
-              titleOpacity: isSliverMode ? _titleT : (_offset > 12 ? 1 : 0),
+              // 大标题常驻时，工具条标题只在内容滚起来后出现；
+              // inline 模式下标题就是页面标题，常显。
+              titleOpacity: showLargeTitle
+                  ? (isSliverMode ? _titleT : (_offset > 12 ? 1 : 0))
+                  : 1,
               leading:
                   widget.leading ??
                   (widget.showBack ? const AppleGlassBackButton() : null),
@@ -238,6 +249,8 @@ class _ApplePageState extends State<ApplePage> {
           if (widget.bottomBar != null)
             Positioned(left: 0, right: 0, bottom: 0, child: widget.bottomBar!),
         ],
+          ),
+        ),
       ),
     );
   }

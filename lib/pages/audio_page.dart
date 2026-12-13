@@ -62,6 +62,9 @@ import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
 import '../widgets/adaptive/adaptive_progressive_blur.dart';
 import '../widgets/apple/apple_ui.dart';
+import '../widgets/adaptive/glass_pinned_bar.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
+import '../theme/page_route.dart';
 
 part 'audio_listening_layout.dart';
 part 'audio_glass_layout.dart';
@@ -924,7 +927,7 @@ class _AudioPageState extends State<AudioPage> {
     if (c._closed || c._chapters.isEmpty) return;
     if (c._mode == 'tts' && c._ttsBookId == c._bookId && !c._offline) {
       await Navigator.of(context).push(
-        Md3SharedAxisPageRoute<void>(
+        appSharedAxisRoute<void>(
           builder: (_) => ReaderPage(
             bookId: c._bookId,
             title: c._title,
@@ -1033,7 +1036,7 @@ class _AudioPageState extends State<AudioPage> {
         return;
       }
       await Navigator.of(context).push(
-        Md3SharedAxisPageRoute<void>(
+        appSharedAxisRoute<void>(
           builder: (_) => ReaderPage(
             bookId: bookId,
             title: novel!.title.isEmpty ? c._title : novel.title,

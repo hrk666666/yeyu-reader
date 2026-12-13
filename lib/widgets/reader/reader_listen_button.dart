@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import '../../services/reader_preferences.dart';
+import '../../services/ui_style.dart';
 import 'reader_theme.dart';
 
 /// The official f7s glyph; playback controls belong to the global capsule.
@@ -30,6 +32,41 @@ class ReaderListenButton extends StatelessWidget {
         preset.isEink ||
         MediaQuery.disableAnimationsOf(context) ||
         MediaQuery.accessibleNavigationOf(context);
+    // 玻璃下圆钮换成玻璃材质（折射/高光/按压 jelly），图片资源仍作图标。
+    if (isGlassUi) {
+      return Semantics(
+        button: true,
+        enabled: !loading && onTap != null,
+        label: loading
+            ? '正在开始听书'
+            : unavailable
+            ? '听书，暂无可用资源'
+            : '听当前书',
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            glass.GlassIconButton(
+              icon: Image.asset(
+                'assets/images/reader/$asset.webp',
+                width: kReaderActionSize - 10,
+                height: kReaderActionSize - 10,
+                fit: BoxFit.contain,
+              ),
+              iconSize: kReaderActionSize - 10,
+              onPressed: loading ? null : onTap,
+            ),
+            if (loading)
+              SizedBox.square(
+                dimension: 18,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     return Semantics(
       button: true,
       enabled: !loading && onTap != null,

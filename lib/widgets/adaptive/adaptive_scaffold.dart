@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassScaffold, GlassScrollEdgeStyle;
-
 import '../../services/ui_style.dart';
 import 'adaptive_progressive_blur.dart';
 
@@ -11,16 +8,21 @@ import 'adaptive_progressive_blur.dart';
 /// Glass：[GlassScaffold]——官方规范强制用它替代 Scaffold，以自动处理
 /// 玻璃导航栏的 z-order、滚动边缘渐隐与安全区。
 ///
-/// MD3 专有的 bottomNavigationBar 在玻璃风格下映射为 GlassScaffold.bottomBar
-/// （它接受任意 Widget，故 AdaptiveNavBar 的玻璃胶囊可直接放入）。
-class AdaptiveScaffold extends StatelessWidget {
+/// 玻璃风格下的两条沉浸规则：
+/// * **背景延伸到屏幕最上沿与最下沿**（[extendBody] 默认 true），内容从
+///   状态栏底下滚过去，弹窗与页面都铺到屏幕底端；只有顶栏/底栏自身按
+///   安全区缩进。
+/// * **只在顶部做渐进模糊**：`scrollEdgeEffect` 是顶栏语义，底部栏不需要
+///   一层常驻雾；上一版在底栏上也铺了一条，滚动时会把最后一行内容糊掉，
+///   观感像「页面没到底就糊了」。
+class AdaptiveScaffold extends StatefulWidget {
   const AdaptiveScaffold({
     super.key,
     this.appBar,
     this.body,
     this.bottomNavigationBar,
     this.backgroundColor,
-    this.extendBody = false,
+    this.extendBody = true,
     this.resizeToAvoidBottomInset,
     this.floatingActionButton,
     this.floatingActionButtonLocation,
@@ -28,7 +30,7 @@ class AdaptiveScaffold extends StatelessWidget {
     this.drawer,
     this.endDrawer,
     this.edgeBlurTop,
-    this.edgeBlurBottom = true,
+    this.edgeBlurBottom = false,
   });
 
   final PreferredSizeWidget? appBar;
@@ -43,133 +45,161 @@ class AdaptiveScaffold extends StatelessWidget {
   final Widget? drawer;
   final Widget? endDrawer;
 
-  /// 顶部渐进模糊（状态栏 + 工具条）。null = 有 appBar 才铺。
+  /// 顶部渐进模糊。null = 玻璃风格下无条件铺（所有页面都要）。
   ///
-  /// 不能无条件铺：像首页那样把大标题画在 body 顶部（无 appBar）的页面，
-  /// 兜底模糊带会正好压住标题。需要它的自绘头部页面显式传 true。
+  /// 模糊带按滚动偏移淡入：静止在顶部时完全不绘制，标题不会被糊掉；
+  /// 内容滚进顶栏区域后才逐渐显现（iOS `scrollEdgeEffect` 的默认行为）。
   final bool? edgeBlurTop;
 
-  /// 底部渐进模糊（底栏 / home indicator）。
+  /// 底部渐进模糊。默认关闭——底部栏不需要边缘雾化。
   final bool edgeBlurBottom;
+
+  @override
+  State<AdaptiveScaffold> createState() => _AdaptiveScaffoldState();
+}
+
+class _AdaptiveScaffoldState extends State<AdaptiveScaffold> {
+  /// 玻璃分支的滚动偏移：body 里的滚动体自持 controller，只能靠通知喂。
+  final _offset = ValueNotifier<double>(0);
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+      _offset.value = n.metrics.pixels;
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _offset.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<UiStyle>(
       valueListenable: uiStyleNotifier,
       builder: (context, style, _) {
-        if (style.isGlass) {
-          // GlassScaffold 没有 drawer / endDrawer / FAB 槽位。这些页面元素
-          // 在玻璃风格下仍以浮层形式保留：drawer 通过 Stack 覆盖在 body 上，
-          // 避免功能丢失（规范禁止玻璃嵌玻璃，所以这里用普通叠层）。
-          Widget? glassBody = body;
-          if (drawer != null || endDrawer != null || floatingActionButton != null ||
-              bottomSheet != null) {
-            final layers = <Widget>[?glassBody];
-            if (bottomSheet != null) layers.add(bottomSheet!);
-            if (floatingActionButton != null) {
-              layers.add(Align(
-                alignment: _fabAlignment(floatingActionButtonLocation),
-                child: floatingActionButton,
-              ));
-            }
-            if (drawer != null) layers.add(drawer!);
-            if (endDrawer != null) layers.add(endDrawer!);
-            glassBody = Stack(children: layers);
-          }
-          // GlassScaffold 不是 Material widget，而业务页面里仍有大量
-          // IconButton / Chip / CircularProgressIndicator 等 Material 控件
-          // 需要 Material 祖先。用透明 Material 包裹 body（不绘制任何颜色，
-          // 不影响玻璃视觉），一次性避免所有这类 "No Material widget found"
-          // 崩溃，无需逐页替换控件。
-          final materialBody = Material(
-            type: MaterialType.transparency,
-            child: glassBody ?? const SizedBox.shrink(),
-          );
-
-          // 渐进式边缘模糊：Apple 26/27 的顶栏与底栏不是「整块均匀模糊 +
-          // 一条硬边收口」，而是靠栏一侧最糊、往内容方向逐渐变清晰，内容
-          // 像溶进玻璃里。这里在 body 之上、导航栏之下（bodyOverlays）各铺
-          // 一条同向渐变模糊带，覆盖「状态栏 + 栏体 + 一小段延伸」，于是
-          // 栏下滚动的内容会自然消解，不再被切线截断。
-          //
-          // 模糊带放在 bodyOverlays 而不是自建 Stack：GlassScaffold 保证
-          // 它永远在 body 之上、appBar/bottomBar 之下，z-order 与栏的玻璃
-          // 折射互不干扰。
-          final mq = MediaQuery.maybeOf(context);
-          final topPad = mq?.padding.top ?? 0;
-          final botPad = mq?.padding.bottom ?? 0;
-          final appBarHeight = appBar?.preferredSize.height ?? 0;
-          const bottomBarVisualHeight = 96.0;
-          // 没有 appBar 的页面（首页、详情、分类、短剧 feed、阅读器…）自己
-          // 在 body 里画头部，这里按 iOS 工具条 44 + 大标题留白给一个兜底
-          // 高度，保证「内容滚到头部下方」时依然有渐变过渡，而不是硬切。
-          final topBarSpan = appBarHeight > 0 ? appBarHeight : 56.0;
-          final showTopBlur = edgeBlurTop ?? (appBarHeight > 0);
-          final overlays = <Widget>[
-            if (showTopBlur)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                // 覆盖状态栏 + 栏体，再向下多留一段让模糊自然收尾。
-                height: topPad + topBarSpan + 36,
-                child: const AdaptiveProgressiveBlur(
-                  strongEdge: GlassBlurEdge.top,
-                  maxSigma: 22,
-                  falloff: 2.0,
-                ),
-              ),
-            if (edgeBlurBottom && bottomNavigationBar != null)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: botPad + bottomBarVisualHeight + 36,
-                child: const AdaptiveProgressiveBlur(
-                  strongEdge: GlassBlurEdge.bottom,
-                  maxSigma: 20,
-                  falloff: 2.0,
-                ),
-              ),
-          ];
-
-          return GlassScaffold(
-            appBar: appBar,
-            body: materialBody,
-            bottomBar: bottomNavigationBar,
-            bodyOverlays: overlays,
-            // 玻璃必须有可折射的内容才显出质感。纯色背景下顶栏/底栏的玻璃
-            // 看起来就是实心色块——这与官方规范 Rule 1「玻璃浮在壁纸/渐变上」
-            // 一致。用一层柔和的品牌色渐变壁纸作为折射底图；edge fade 的
-            // 目标色仍用业务 backgroundColor，避免底部出现深色 wash。
-            background: const _GlassWallpaper(),
-            // 不再把业务的 palette 底色传给 GlassScaffold：它的 edge fade 会
-            // 拿这个色当渐隐目标，在状态栏/顶栏区域画出一条偏粉的色带，
-            // 与中性壁纸撞色。边缘过渡已由上面的渐进模糊带负责，这里关掉
-            // 内置 edge fade，让底色只有一层、且是中性色。
-            edgeFade: false,
-            // 边缘模糊已由上面的 bodyOverlays 渐进带负责（Impeller 走官方
-            // shader、Skia 走多层条带，两端一致）。这里只保留官方的软性
-            // 颜色渐隐，避免与渐变模糊重复叠加成一层厚霜。
-            edgeStyle: GlassScrollEdgeStyle.soft,
-            extendBody: extendBody,
-            resizeToAvoidBottomInset: resizeToAvoidBottomInset ?? true,
-          );
-        }
+        if (style.isGlass) return _buildGlass(context);
         return Scaffold(
-          appBar: appBar,
-          body: body,
-          bottomNavigationBar: bottomNavigationBar,
-          backgroundColor: backgroundColor,
-          extendBody: extendBody,
-          resizeToAvoidBottomInset: resizeToAvoidBottomInset,
-          floatingActionButton: floatingActionButton,
-          floatingActionButtonLocation: floatingActionButtonLocation,
-          bottomSheet: bottomSheet,
-          drawer: drawer,
-          endDrawer: endDrawer,
+          appBar: widget.appBar,
+          body: widget.body,
+          bottomNavigationBar: widget.bottomNavigationBar,
+          backgroundColor: widget.backgroundColor,
+          extendBody: widget.extendBody,
+          resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+          floatingActionButton: widget.floatingActionButton,
+          floatingActionButtonLocation: widget.floatingActionButtonLocation,
+          bottomSheet: widget.bottomSheet,
+          drawer: widget.drawer,
+          endDrawer: widget.endDrawer,
         );
       },
+    );
+  }
+
+  Widget _buildGlass(BuildContext context) {
+    final drawer = widget.drawer;
+    final endDrawer = widget.endDrawer;
+    final fab = widget.floatingActionButton;
+    final sheet = widget.bottomSheet;
+
+    // GlassScaffold 没有 drawer / endDrawer / FAB 槽位。这些页面元素在
+    // 玻璃风格下仍以浮层形式保留：通过 Stack 覆盖在 body 上，避免功能
+    // 丢失（规范禁止玻璃嵌玻璃，所以这里用普通叠层）。
+    Widget? glassBody = widget.body;
+    if (drawer != null || endDrawer != null || fab != null || sheet != null) {
+      final layers = <Widget>[?glassBody];
+      if (sheet != null) layers.add(sheet);
+      if (fab != null) {
+        layers.add(Align(
+          alignment: _fabAlignment(widget.floatingActionButtonLocation),
+          child: fab,
+        ));
+      }
+      if (drawer != null) layers.add(drawer);
+      if (endDrawer != null) layers.add(endDrawer);
+      glassBody = Stack(children: layers);
+    }
+
+    // GlassScaffold 不是 Material widget，而业务页面里仍有大量
+    // IconButton / Chip / CircularProgressIndicator 等 Material 控件
+    // 需要 Material 祖先；同时 Material 会下发 DefaultTextStyle，
+    // 避免无样式 Text 退回 48pt 红字黄线的错误样式。
+    final materialBody = Material(
+      type: MaterialType.transparency,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: glassBody ?? const SizedBox.shrink(),
+      ),
+    );
+
+    final mq = MediaQuery.maybeOf(context);
+    final topPad = mq?.padding.top ?? 0;
+    final appBarHeight = widget.appBar?.preferredSize.height ?? 0;
+    // 页面自己画头部的（首页、详情、阅读器…）默认不铺全屏模糊带：
+    // 这条带子铺在整个 body 之上，会连固定在顶部的标题一起洗掉。
+    // 自己画头部的页面把带子铺在自己的 Stack 里（ApplePage / 详情页），
+    // 只模糊滚动内容；只有真的用了 appBar 的页面才由骨架负责。
+    final showTopBlur = widget.edgeBlurTop ?? (widget.appBar != null);
+    // 没有 appBar 的页面（首页、详情、分类、短剧 feed、阅读器…）自己在
+    // body 里画头部，按 iOS 工具条 44 给一个兜底高度，保证内容滚到头部
+    // 下方时有渐变过渡而不是硬切。
+    final topBarSpan = appBarHeight > 0 ? appBarHeight : 44.0;
+    final blurHeight = topPad + topBarSpan + 14;
+
+    final content = Stack(
+      children: [
+        // 玻璃必须有可折射的底：一张中性系统灰底（暗色纯黑）+ 顶部白雾。
+        const Positioned.fill(child: _GlassWallpaper()),
+        Positioned.fill(child: materialBody),
+        // 顶部渐进模糊：静止不绘制、滚动淡入。底部不铺——底栏不是滚动
+        // 边缘，铺一层雾只会把最后一行糊掉。
+        if (showTopBlur)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: blurHeight,
+            child: ScrollEdgeBlur(
+              offsetListenable: _offset,
+              height: blurHeight,
+              maxSigma: 22,
+              falloff: 2.0,
+              fadeDistance: 44,
+            ),
+          ),
+        if (widget.bottomNavigationBar != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(top: false, child: widget.bottomNavigationBar!),
+          ),
+      ],
+    );
+
+    return Scaffold(
+      // 背景由 [_GlassWallpaper] 自己画；Scaffold 不能再压一层实色，
+      // 否则沉浸的「内容铺到屏幕底端」就被这层底色截断了。
+      backgroundColor: Colors.transparent,
+      extendBody: widget.extendBody,
+      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset ?? true,
+      // 不用 GlassScaffold：它的 scroll edge effect（soft/hard）会在 body
+      // 顶部盖一层背景色渐变，把固定在顶部的标题一起洗白——首页「页屿」
+      // 滚动后消失就是这么来的。顶部模糊由上面的 ScrollEdgeBlur 负责，
+      // 只作用在滚动内容上，不碰固定头部。
+      body: widget.appBar == null
+          ? content
+          : Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: topPad),
+                  child: widget.appBar!,
+                ),
+                Expanded(child: content),
+              ],
+            ),
     );
   }
 
@@ -194,8 +224,7 @@ class AdaptiveScaffold extends StatelessWidget {
 /// 按 Apple HIG 与原生 iOS 27 的实际做法：页面底色是**系统分组背景**
 /// （浅灰 / 纯黑），内容卡片是**实心白**（暗色为深灰），玻璃只出现在
 /// 导航与控制层。玻璃浮在白卡与灰底之间就能显出层次，不需要彩色底图
-/// 去「托」它——之前铺一层玫瑰金渐变反而让整页变成彩色底，与原生
-/// 「内容为王、界面中性」的原则相反。
+/// 去「托」它。
 ///
 /// 这里保留极轻的上下明度差（顶端略亮），让大面积平色不至于呆板，
 /// 但明度差控制在 2% 以内，肉眼读作纯色。
@@ -205,9 +234,6 @@ class _GlassWallpaper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // 与 [AppleCanvas] 同一张底：系统分组背景灰 + 顶部一层极淡白雾。
-    // 之前的暖米白渐变（#F7F5F3 → #F1EFED）会让「手环工具 / 听书模式」这类
-    // 仍走 AdaptiveScaffold 的页面与 ApplePage 页面拼在一起时出现色差，
-    // 一眼就能看出是两个体系。
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
     return DecoratedBox(

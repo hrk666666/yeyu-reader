@@ -8,6 +8,7 @@ import '../widgets/apple/apple_ui.dart';
 import '../widgets/mine/mine_entries.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'reading_statistics_page.dart';
+import '../theme/page_route.dart';
 
 /// 我的：沿用 Wenku8 Flutter 的档案页骨架，数据与路由接 fqapp 本地能力。
 ///
@@ -43,7 +44,7 @@ class MinePage extends StatelessWidget {
                 icon: CupertinoIcons.chart_bar,
                 onTap: () => Navigator.push(
                   context,
-                  Md3SharedAxisPageRoute<void>(
+                  appSharedAxisRoute<void>(
                     builder: (_) => const ReadingStatisticsPage(),
                   ),
                 ),
@@ -116,7 +117,7 @@ class MinePage extends StatelessWidget {
               showChevron: true,
               onTap: () => Navigator.push(
                 context,
-                Md3SharedAxisPageRoute<void>(
+                appSharedAxisRoute<void>(
                   builder: (_) => const ReadingStatisticsPage(),
                 ),
               ),

@@ -23,6 +23,7 @@ import '../services/shelf_group_store.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'fanqie_history_import_page.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 class LibraryBackupPage extends StatefulWidget {
   const LibraryBackupPage({super.key});
@@ -200,7 +201,7 @@ class _LibraryBackupPageState extends State<LibraryBackupPage> {
               onTap: enabled
                   ? () => Navigator.push(
                       context,
-                      MaterialPageRoute<void>(
+                      appPageRoute<void>(
                         builder: (_) => const FanqieHistoryImportPage(),
                       ),
                     )

@@ -333,16 +333,43 @@ Future<T?> md3ShowModalSheet<T>({
   bool isDismissible = true,
   bool enableDrag = true,
   AnimationStyle? sheetAnimationStyle,
+  /// 玻璃 sheet 的表面：默认 glass（透光）；需要完全不透明的场景传 solid。
+  glass.GlassSurfaceStyle surfaceStyle = glass.GlassSurfaceStyle.glass,
+  bool solidSurface = false,
+  /// 玻璃材质的官方参数（模糊、色调、不透明度）。透光度、模糊半径等都
+  /// 由官方 LiquidGlassSettings 控制，不自研 shader。
+  glass.LiquidGlassSettings? settings,
 }) {
   if (isGlassUi) {
+    // 官方玻璃 sheet：从底部弹出、多档位（half / full），玻璃表面
+    // （下层透出来并被折射），barrier 只留一层几乎看不见的压暗——
+    // 上下层之间不做硬分割，由玻璃自身的模糊承担过渡。
+    //
+    // 官方 2.0 推荐 `GlassModalSheet` 取代旧 `GlassSheet`；这里用
+    // `GlassModalSheet.show` 并显式给 medium + large 两档，内容高的
+    // 面板（阅读设置、评论）可以拉到 full。
     return glass.GlassModalSheet.show<T>(
       context: context,
       builder: builder,
-      isDismissible: isDismissible,
-      barrierColor: barrierColor,
-      // 玻璃面板内部控件可能较密，用 solid 表面避免拖动时的双重折射（Rule 2）。
-      surfaceStyle: glass.GlassSurfaceStyle.solid,
+      initialState: glass.GlassSheetState.half,
+      detents: const {
+        glass.GlassSheetDetent.medium,
+        glass.GlassSheetDetent.large,
+      },
       showDragIndicator: showDragHandle,
+      topBorderRadius: 28,
+      bottomBorderRadius: 0,
+      horizontalMargin: 0,
+      bottomMargin: 0,
+      surfaceStyle: solidSurface
+          ? glass.GlassSurfaceStyle.solid
+          : surfaceStyle,
+      // 官方玻璃材质参数（模糊/色调/不透明度）直接透传。
+      settings: settings,
+      // 面板一路铺到屏幕底端，只有内部内容自己按安全区留白。
+      barrierColor: barrierColor ?? const Color(0x12000000),
+      isDismissible: isDismissible,
+      dismissible: isDismissible,
     );
   }
   final theme = Theme.of(context);

@@ -16,6 +16,8 @@ import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
 import '../widgets/apple/apple_page.dart';
 import '../widgets/apple/apple_ui.dart';
+import '../widgets/adaptive/adaptive_switch_tile.dart';
+import '../theme/page_route.dart';
 
 /// 设置项键：连上手环后是否自动同步一次阅读数据。
 const String _autoSyncKey = 'band_book_auto_sync';
@@ -317,7 +319,7 @@ class _BandBookPageState extends State<BandBookPage> {
   Future<void> _openTransferPage() async {
     await Navigator.push<void>(
       context,
-      Md3SharedAxisPageRoute(
+      appSharedAxisRoute(
         builder: (_) => BandTransferPage(
           initialSelection: _books,
           initialBandStatus: _bandStatus,
@@ -444,11 +446,16 @@ class _BandBookPageState extends State<BandBookPage> {
                 if (_connected) await _refreshDevice();
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                // 玻璃壳层的底栏是浮层（内容沉浸到屏幕底端），列表末项要
+                // 让出 dock 高度才能滚出遮挡；MD3 的 Scaffold 会缩进 body，
+                // 保持原间距即可。
+                padding: EdgeInsets.fromLTRB(
                   Md3Dimens.compactMargin,
                   Md3Dimens.gutter,
                   Md3Dimens.compactMargin,
-                  Md3Dimens.compactMargin + 24,
+                  Md3Dimens.compactMargin +
+                      24 +
+                      (isGlassUi ? GlassMetrics.tabBarHeight : 0),
                 ),
                 children: [
                   _DeviceCard(
@@ -541,7 +548,7 @@ class _BandBookPageState extends State<BandBookPage> {
             icon: Icons.inventory_2_outlined,
             tooltip: '安装包工具',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandRpkToolPage()),
+              appPageRoute<void>(builder: (_) => const BandRpkToolPage()),
             ),
           ),
         ],
@@ -556,7 +563,7 @@ class _BandBookPageState extends State<BandBookPage> {
             tooltip: '安装包工具',
             icon: const Icon(Icons.inventory_2_outlined),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandRpkToolPage()),
+              appPageRoute<void>(builder: (_) => const BandRpkToolPage()),
             ),
           ),
         ],
@@ -900,20 +907,20 @@ class _SyncCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Column(
         children: [
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: autoConnect,
             onChanged: onAutoConnectChanged,
-            secondary: const Icon(Icons.watch_outlined),
-            title: const Text('启动时自动连接手环'),
-            subtitle: const Text('打开 App 后悄悄尝试连接，失败不打扰'),
+            secondary: Icons.watch_outlined,
+            title: '启动时自动连接手环',
+            subtitle: '打开 App 后悄悄尝试连接，失败不打扰',
           ),
           const AdaptiveDivider(height: 1),
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: autoSync,
             onChanged: onAutoSyncChanged,
-            secondary: const Icon(Icons.sync),
-            title: const Text('连接后自动同步阅读数据'),
-            subtitle: const Text('全部书目：进度取较新一端，时长按天合并'),
+            secondary: Icons.sync,
+            title: '连接后自动同步阅读数据',
+            subtitle: '全部书目：进度取较新一端，时长按天合并',
           ),
           const AdaptiveDivider(height: 1),
           AdaptiveListTile(

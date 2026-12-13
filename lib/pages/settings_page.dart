@@ -52,6 +52,7 @@ import 'library_backup_page.dart';
 import 'settings_category_page.dart';
 import 'system_tts_settings_page.dart';
 import 'text_replacement_page.dart';
+import '../theme/page_route.dart';
 
 /// Settings home: a list of category entries (PiliPlus multi-level
 /// navigation). Each category opens its own archive option page.
@@ -93,7 +94,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '自定义普通文本或正则替换规则',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(
+              appSharedAxisRoute(
                 builder: (_) => const TextReplacementPage(),
               ),
             ),
@@ -105,7 +106,7 @@ class SettingsPage extends StatelessWidget {
               subtitle: '连接小米手环，把书推给弦电子书手环端',
               onTap: (context, _) => Navigator.push(
                 context,
-                Md3SharedAxisPageRoute(builder: (_) => const BandBookPage()),
+                appSharedAxisRoute(builder: (_) => const BandBookPage()),
               ),
             ),
           SettingsItem(
@@ -114,7 +115,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '多台设备之间同步读到哪一章',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(
+              appSharedAxisRoute(
                 builder: (_) => const KosyncSettingsPage(),
               ),
             ),
@@ -134,7 +135,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '选择 TTS 引擎与语速，支持本地书',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(
+              appSharedAxisRoute(
                 builder: (_) => const SystemTtsSettingsPage(),
               ),
             ),
@@ -162,7 +163,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '本机备份、恢复与番茄书架导入',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(builder: (_) => const LibraryBackupPage()),
+              appSharedAxisRoute(builder: (_) => const LibraryBackupPage()),
             ),
           ),
           SettingsItem(
@@ -171,7 +172,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '离线续读、查看占用和清理缓存',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(builder: (_) => const CachedBooksPage()),
+              appSharedAxisRoute(builder: (_) => const CachedBooksPage()),
             ),
           ),
           SettingsItem(
@@ -180,7 +181,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '短剧下载、离线播放和清理缓存',
             onTap: (context, _) => Navigator.push(
               context,
-              Md3SharedAxisPageRoute(builder: (_) => const CachedDramasPage()),
+              appSharedAxisRoute(builder: (_) => const CachedDramasPage()),
             ),
           ),
           _clearHistItem(),
@@ -324,7 +325,7 @@ class SettingsPage extends StatelessWidget {
     final pageBuilder = cat.pageBuilder;
     Navigator.push(
       context,
-      Md3SharedAxisPageRoute(
+      appSharedAxisRoute(
         builder:
             pageBuilder ??
             (_) => SettingsCategoryPage(

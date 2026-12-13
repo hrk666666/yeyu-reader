@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassPageTransitionsBuilder;
 
 /// 液态玻璃风格的唯一配色 / 字阶 / 度量源。
 ///
@@ -282,6 +284,19 @@ ThemeData buildGlassTheme(Brightness brightness, {bool oledMode = false}) {
     scaffoldBackgroundColor: canvas,
     canvasColor: canvas,
     splashFactory: InkSparkle.splashFactory,
+    // 页面转场：Material 的 fade-through 在玻璃版下会露出下层背景，
+    // 看起来像「两个页面叠在一起」。换成官方的玻璃转场——下层轻微缩放
+    // 后退、上层带连续圆角推入，转场期间上下层之间由模糊过渡而不是硬切。
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: GlassPageTransitionsBuilder(),
+        TargetPlatform.iOS: GlassPageTransitionsBuilder(),
+        TargetPlatform.linux: GlassPageTransitionsBuilder(),
+        TargetPlatform.macOS: GlassPageTransitionsBuilder(),
+        TargetPlatform.windows: GlassPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: GlassPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,

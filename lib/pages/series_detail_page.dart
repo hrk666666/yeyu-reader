@@ -30,6 +30,7 @@ import 'package:fqapp/theme/md3.dart';
 import '../services/ui_style.dart';
 import '../widgets/apple/apple_page.dart';
 import '../widgets/apple/apple_ui.dart';
+import '../theme/page_route.dart';
 
 /// 短剧详情：版式照 PR #200（`feat/series-detail-redesign`，提交 `2c3a3e3`）
 /// 定稿的设计稿右机——设计稿本身不在仓库里，版式规则以下面这段为准。
@@ -350,7 +351,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     unawaited(
       Navigator.push(
         context,
-        MaterialPageRoute<void>(
+        appPageRoute<void>(
           builder: (_) => PlayerPage(
             bookId: widget.seriesId,
             kind: widget.kind,
@@ -404,7 +405,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     }
     unawaited(
       Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
+        appPageRoute<void>(
           builder: (_) => SeriesDetailPage(
             seriesId: entry.id,
             kind: entry.kind,

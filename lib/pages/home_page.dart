@@ -10,9 +10,11 @@ import '../services/app_log.dart';
 import '../services/book_open_preferences.dart';
 import '../services/chapter_cache_store.dart';
 import '../services/desktop_platform.dart';
+import '../services/ui_style.dart';
 import '../services/home_continue_preferences.dart';
 import '../services/home_page_affinity.dart';
 import '../services/library_store.dart';
+import '../theme/glass_theme.dart';
 import '../theme/md3.dart';
 import '../widgets/home/home_archive.dart';
 import '../widgets/home/home_cell_blocks.dart';
@@ -34,6 +36,7 @@ import 'search_page.dart';
 import 'home_provider.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
 import '../widgets/adaptive/adaptive_progressive_blur.dart';
+import '../theme/page_route.dart';
 
 /// 书城首页：以书为主的书架。
 ///
@@ -253,6 +256,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return AdaptiveScaffold(
       backgroundColor: palette.canvas,
+      // 首页头部（标题行 + 分类胶囊）是**固定**的，不随内容滚动，
+      // 内容只在下面的列表区里滚。这种结构下铺顶部模糊只会把标题自己
+      // 糊掉（之前标题"页屿"滚动后消失就是这么来的），所以关掉。
+      edgeBlurTop: false,
       body: Align(
         alignment: Alignment.topCenter,
         // 阅读宽度：手机/平板压 840（一屏三到五列，再宽眼睛就散）。
@@ -314,22 +321,41 @@ class _HomePageState extends ConsumerState<HomePage> {
                                         .applyTo(
                                           const AlwaysScrollableScrollPhysics(),
                                         ),
-                                    slivers: content,
+                                    slivers: [
+                                      ...content,
+                                      // 玻璃版底栏是浮层（extendBody），内容一路铺
+                                      // 到屏幕底端；末尾留出底栏高度，保证最后
+                                      // 一行能完整滚出来，而不是被胶囊压住。
+                                      SliverToBoxAdapter(
+                                        child: SizedBox(
+                                          height: isGlassUi
+                                              ? GlassMetrics.tabBarHeight + 42
+                                              : 24,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                          // 内容区顶沿的渐进模糊：首页顶栏（大标题 + 频道）是固定
+                          // 内容区顶沿的渐进模糊：首页顶栏（标题行 + 频道）是固定
                           // 的，卡片滚到它下缘时原本是「一刀切断」；铺一条自上而下
                           // 由强到无的模糊带后，卡片像溶进顶栏，与 iOS 的
                           // scroll-edge 观感一致。
+                          //
+                          // 这条带子铺在**列表自己的 Stack** 里，尺寸就是列表
+                          // 视口，所以永远不会盖到上面的标题行；之前它被误关，
+                          // 是因为把 AdaptiveScaffold 那条全屏模糊带也算在了它
+                          // 头上（那条已经对首页关掉）。
                           Positioned.fill(
-                            child: ScrollEdgeBlur(
-                              controller: _scroll,
-                              height: 44,
-                              maxSigma: 16,
-                              falloff: 2.4,
+                            child: IgnorePointer(
+                              child: ScrollEdgeBlur(
+                                controller: _scroll,
+                                height: isGlassUi ? 34 : 44,
+                                maxSigma: isGlassUi ? 18 : 16,
+                                falloff: isGlassUi ? 2.0 : 2.4,
+                              ),
                             ),
                           ),
                         ],
@@ -686,7 +712,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _openCategory() {
     Navigator.push(
       context,
-      Md3SharedAxisPageRoute(builder: (_) => const CategoryPage()),
+      appSharedAxisRoute(builder: (_) => const CategoryPage()),
     );
   }
 
@@ -698,7 +724,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _openRanks() {
     Navigator.push(
       context,
-      Md3SharedAxisPageRoute(builder: (_) => const RankPage()),
+      appSharedAxisRoute(builder: (_) => const RankPage()),
     );
   }
 

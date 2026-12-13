@@ -14,8 +14,10 @@
 // - The e-ink / high-contrast sheet disables the lens through PerformanceScope.
 
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import '../../../services/reader_preferences.dart';
+import '../../../services/ui_style.dart';
 import '../../../theme/md3.dart';
 import '../../wenku/wenku_ui.dart';
 import '../reader_theme.dart';
@@ -88,78 +90,86 @@ class ReaderSettingsSheetFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReaderSettingsTheme(
       preset: preset,
-      child: _plainScope(
-        // 墨水屏 / 高对比：任何插值动画都会留残影，统一退回轻量底板。
-        child: Theme(
-          data: preset.theme(Theme.of(context)),
-          child: Builder(
-            builder: (context) {
-              final scheme = Theme.of(context).colorScheme;
-              // 官方 modal bottom sheet：28dp 顶圆角 + surfaceContainerLow。
-              // 底色与圆角与外层 md3ShowModalSheet 一致，透明路由复用时也能
-              // 自行成面；描边交给 surfaceTint，不再自发丝边。
-              return AdaptiveDecoratedBox(
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerLow,
-                  borderRadius: Md3Shape.sheetTop,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight:
-                        MediaQuery.sizeOf(context).height * maxHeightFactor,
+      child: Builder(
+        builder: (context) {
+          // 墨水屏 / 高对比：任何插值动画都会留残影，统一退回轻量底板。
+          // 玻璃：面板由官方 GlassModalSheet 提供玻璃表面，主题不再用阅读纸色
+          // fromSeed（会把面板/控件染成粉棕），改全局中性主题。
+          return Theme(
+            data: isGlassUi
+                ? Theme.of(context)
+                : preset.theme(Theme.of(context)),
+            child: Builder(
+              builder: (context) {
+          final scheme = Theme.of(context).colorScheme;
+          // 官方 modal sheet：28dp 顶圆角 + surfaceContainerLow。
+          // 底色与圆角与外层 md3ShowModalSheet 一致，透明路由复用时也能
+          // 自行成面；描边交给 surfaceTint，不再自发丝边。
+          final surface = AdaptiveDecoratedBox(
+            decoration: BoxDecoration(
+              // 玻璃下透明：让官方 GlassModalSheet 的玻璃表面透出来，
+              // 不再压纸色底。
+              color: isGlassUi
+                  ? Colors.transparent
+                  : scheme.surfaceContainerLow,
+              borderRadius: Md3Shape.sheetTop,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight:
+                    MediaQuery.sizeOf(context).height * maxHeightFactor,
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    bottom:
+                        MediaQuery.viewInsetsOf(context).bottom +
+                        MediaQuery.paddingOf(context).bottom,
                   ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        bottom:
-                            MediaQuery.viewInsetsOf(context).bottom +
-                            MediaQuery.paddingOf(context).bottom,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _header(context),
+                      Flexible(
+                        child: body != null
+                            ? Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(0, 4, 0, 16),
+                                child: body,
+                              )
+                            : SingleChildScrollView(
+                                key: scrollKey,
+                                padding:
+                                    const EdgeInsets.fromLTRB(0, 4, 0, 16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: children,
+                                ),
+                              ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _header(context),
-                          Flexible(
-                            child: body != null
-                                ? Padding(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(0, 4, 0, 16),
-                                    child: body,
-                                  )
-                                : SingleChildScrollView(
-                                    key: scrollKey,
-                                    padding:
-                                        const EdgeInsets.fromLTRB(0, 4, 0, 16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: children,
-                                    ),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
-        ),
+              ),
+            ),
+          );
+          // 官方 skill：sheet 内密集控件（步进器 / 选项组 / 开关）
+          // 用 solid 表面，避免玻璃套玻璃；面板本身仍是玻璃。
+          if (!isGlassUi) return surface;
+          return glass.InheritedGlassSurfaceStyle(
+            surfaceStyle: glass.GlassSurfaceStyle.solid,
+            child: surface,
+          );
+              },
+            ),
+          );
+        },
       ),
     );
   }
 
-  Widget _plainScope({required Widget child}) => preset.isEink
-      ? PerformanceScope(
-          preferences: const PerformancePreferences(enabled: true),
-          explicitReduceMotion: true,
-          child: child,
-        )
-      : child;
-
-  // 拖动条由 showModalBottomSheet(showDragHandle: true) 提供，不再自绘。
   Widget _header(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
@@ -358,6 +368,42 @@ class ReaderSettingsStepper extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // 玻璃下用官方 GlassStepper（− | + 双段玻璃、长按连发），数值仍显示在
+    // 左侧。GlassStepper 的 min/max 只用来定方向，真实步进由业务回调决定。
+    if (isGlassUi) {
+      final parsed = double.tryParse(value);
+      if (parsed != null) {
+        return Align(
+          alignment: Alignment.centerRight,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(width: 10),
+              glass.GlassStepper(
+                value: parsed,
+                min: parsed - 1,
+                max: parsed + 1,
+                step: 1,
+                onChanged: (v) {
+                  if (v > parsed) {
+                    onIncrease?.call();
+                  } else {
+                    onDecrease?.call();
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      }
+    }
     // 紧凑的胶囊步进器靠右放：− 值 + 挨在一起，不再横跨整行留大片空白。
     return Align(
       alignment: Alignment.centerRight,

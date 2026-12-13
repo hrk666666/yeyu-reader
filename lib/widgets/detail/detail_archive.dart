@@ -25,6 +25,7 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import '../../models/book_detail.dart';
 import '../../models/media_item.dart';
@@ -1069,64 +1070,78 @@ extension _GlassDock on DetailArchiveDock {
   Widget _glass(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final height = DockLayout.heightOf(context);
-    final primary = GestureDetector(
+    final disabled = onPrimary == null;
+    // 染色玻璃主按钮：玻璃材质 + 主色染层（SwiftUI `.tint(...)` 的对应物）。
+    // 原来是一块纯色 scheme.primary 圆角矩形，材质层面与其余玻璃控件脱节；
+    // 染色玻璃既保留折射/高光/按压 jelly，又能靠色相传达主次。
+    final primary = glass.GlassButton.custom(
       key: const Key('detail_read_button'),
-      behavior: HitTestBehavior.opaque,
-      onTap: primaryLoading ? null : onPrimary,
-      child: Container(
-        height: height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: onPrimary == null
-              ? scheme.surfaceContainerHighest
-              : scheme.primary,
-          borderRadius: BorderRadius.circular(height / 2),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (primaryLoading)
-              SizedBox.square(
-                dimension: 17,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: scheme.onPrimary,
-                ),
-              )
-            else
-              Icon(
-                primaryIcon,
-                size: DockLayout.iconSize,
-                color: onPrimary == null
-                    ? scheme.onSurfaceVariant
-                    : scheme.onPrimary,
+      onTap: () {
+        if (!primaryLoading && !disabled) onPrimary!();
+      },
+      enabled: !primaryLoading && !disabled,
+      height: height,
+      shape: glass.LiquidRoundedSuperellipse(borderRadius: height / 2),
+      // prominent：主 CTA 用 iOS 26 的 prominentGlass —— 染色层 85% 不透明，
+      // 前景色由官方按染色亮度自动选黑/白。
+      style: glass.GlassButtonStyle.prominent,
+      tintColor: disabled ? scheme.surfaceContainerHighest : scheme.primary,
+      label: primaryLabel,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (primaryLoading)
+            SizedBox.square(
+              dimension: 17,
+              child: glass.GlassProgressIndicator.circular(
+                size: 17,
+                strokeWidth: 2,
+                color: scheme.onPrimary,
               ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                primaryLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GlassType.callout.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: onPrimary == null
-                      ? scheme.onSurfaceVariant
-                      : scheme.onPrimary,
-                ),
+            )
+          else
+            Icon(
+              primaryIcon,
+              size: DockLayout.iconSize,
+              color: disabled ? scheme.onSurfaceVariant : null,
+            ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              primaryLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GlassType.callout.copyWith(
+                fontWeight: FontWeight.w600,
+                color: disabled ? scheme.onSurfaceVariant : null,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+    // 底栏是两块**独立**的玻璃件：左侧圆形书签钮 + 右侧主按钮。
+    // 不要合并成一整块托盘 —— 合并后外层玻璃把内层玻璃压成实色，
+    // 两块各自的左右边缘高光都没了（只剩一条大蓝按钮 + 一块灰底）。
+    // 各自的玻璃层由各自组件自带，下面只垫一层模糊让正文淡出。
     return Row(
       children: [
         if (secondaryLabel != null) ...[
-          AppleGlassIconButton(
-            key: const Key('detail_shelf_button'),
-            icon: secondaryIcon ?? CupertinoIcons.bookmark,
-            onPressed: onSecondary,
-            tooltip: secondaryLabel,
+          // 左侧书签钮：玻璃圆，绘制直径与右侧主按钮**完全等高**
+          // （同一 `height`），两件是并排的一对，而不是一高一矮。
+          SizedBox.square(
+            dimension: height,
+            child: Center(
+                child: AppleGlassIconButton(
+                  key: const Key('detail_shelf_button'),
+                  icon: secondaryIcon ?? CupertinoIcons.bookmark,
+                  onPressed: onSecondary,
+                  tooltip: secondaryLabel,
+                  size: height,
+                  // 不染色：保持玻璃本色（透光 + 左右边缘高光），
+                  // 不叠主色薄染，避免看起来变成实心蓝圆。
+                ),
+            ),
           ),
           const SizedBox(width: 10),
         ],
@@ -1146,22 +1161,25 @@ class DetailArchiveDockUnderlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 玻璃版不要实色底板：底部是「内容滚到动作条下面 → 渐进模糊收口」，
-    // 与顶部工具条对称。实色 surfaceContainer 会把卡片切成两截。
+    // 玻璃下垫一层底部渐进模糊：动作条浮在滚动内容上，上层直接垫模糊
+    // 过渡（无实色挡板、无分割线），正文在浮层下自然淡出不透字。
+    //
+    // tint 是同向渐变底色：半透明玻璃需要一点底色才不会「只是糊」，
+    // 也顺手把底栏区域的颜色压深一档，让浮层与正文分得开。
     if (isGlassUi) {
+      final scheme = Theme.of(context).colorScheme;
+      final isDark = scheme.brightness == Brightness.dark;
       return SizedBox(
+        width: double.infinity,
         height: height,
         child: IgnorePointer(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              height: height * 0.92,
-              child: const AdaptiveProgressiveBlur(
-                strongEdge: GlassBlurEdge.bottom,
-                maxSigma: 18,
-                falloff: 2.2,
-              ),
-            ),
+          child: AdaptiveProgressiveBlur(
+            strongEdge: GlassBlurEdge.bottom,
+            maxSigma: 30,
+            falloff: 2.0,
+            tint: isDark
+                ? const Color(0x661C1C1E)
+                : const Color(0x66FFFFFF),
           ),
         ),
       );

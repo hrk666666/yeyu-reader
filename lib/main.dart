@@ -15,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show LiquidGlassWidgets, ProgressiveBlur;
+    show GlassNavigationShell, LiquidGlassWidgets, ProgressiveBlur;
 
 import 'dart:async';
 
@@ -62,6 +62,7 @@ import 'widgets/unsupported_feature_page.dart';
 import 'widgets/home/home_design.dart';
 import 'debug/screenshot_server.dart';
 import 'debug/screenshot_routes.dart';
+import 'theme/page_route.dart';
 
 Future<void> main() async {
   // 绑定初始化与 runApp 必须处在同一个 Zone：此前 `ensureInitialized` 在
@@ -253,7 +254,7 @@ Future<void> _initializeLocalData() async {
   themeModeNotifier.value = themeModeFromName(
     savedTheme is String ? savedTheme : null,
   );
-  // 第二套 UI 风格：读不到退化到 MD3（老用户升级后界面零变化）。
+  // 第二套 UI 风格：默认玻璃（液态玻璃为标准形态）。
   final savedUiStyle = sp.get(uiStyleKey);
   uiStyleNotifier.value = uiStyleFromName(
     savedUiStyle is String ? savedUiStyle : null,
@@ -297,11 +298,14 @@ class _FqAppState extends State<FqApp> {
     final nav = _navigatorKey.currentState;
     if (nav == null) return;
     if (req.name == 'back') {
-      if (nav.canPop()) nav.pop();
+      // 截图验收用：不只是弹一层，而是一路回到根路由。
+      // 逐层 pop 在嵌套 Navigator / 连续截图时会漏，导致上一页的栈
+      // 还压在下面，后面每张图截到的都不是目标页面。
+      if (nav.canPop()) nav.popUntil((route) => route.isFirst);
     } else {
       final page = screenshotPageFor(req.name);
       if (page != null) {
-        nav.push(MaterialPageRoute<void>(builder: (_) => page));
+        nav.push(appPageRoute<void>(builder: (_) => page));
       }
     }
     // 标记已消费（含 id），控制端据此确认指令已执行完毕。
@@ -353,6 +357,22 @@ class _FqAppState extends State<FqApp> {
                       recentListen: loadRecentListen,
                       child: child ?? const SizedBox.shrink(),
                     );
+                    // 官方导航壳：把顶栏玻璃按钮提到 Navigator **之上**托管，
+                    // 于是路由内容左右滑动时按钮留在原地不动 —— iOS 26 的
+                    // 「栏按钮属于导航栈，不属于某个页面」模型。
+                    // 壳必须包住 Navigator，所以放在包含 Navigator 的整棵
+                    // 子树外层；壳自己把托管的 chrome 画在 Navigator 之上。
+                    // MD3 风格下没有 pinned 栏注册，壳保持关闭即可。
+                    final appTree = AudioFloatingRouteScope(
+                      routes: _audioRoutes,
+                      child: isWindowsDesktop
+                          ? DesktopAppFrame(child: playback)
+                          : playback,
+                    );
+                    final shell = GlassNavigationShell(
+                      enabled: isGlassUi,
+                      child: appTree,
+                    );
                     // Routes without an AppBar need a live fallback above the
                     // Navigator; the covered root route cannot paint its style.
                     // Reader/video annotations still override this default.
@@ -369,12 +389,7 @@ class _FqAppState extends State<FqApp> {
                                     ? Brightness.light
                                     : Brightness.dark,
                               ),
-                      child: AudioFloatingRouteScope(
-                        routes: _audioRoutes,
-                        child: isWindowsDesktop
-                            ? DesktopAppFrame(child: playback)
-                            : playback,
-                      ),
+                      child: shell,
                     );
                   },
                   title: '页屿',
@@ -656,7 +671,7 @@ class _RootShellState extends State<RootShell> {
                   AdaptiveButton.icon(
                     onPressed: () => Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      appPageRoute(
                         builder: (_) => const CachedBooksPage(),
                       ),
                     ),

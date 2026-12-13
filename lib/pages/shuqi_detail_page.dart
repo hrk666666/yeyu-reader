@@ -13,6 +13,7 @@ import '../widgets/detail/detail_states.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'reader_page.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../theme/page_route.dart';
 
 /// 书旗书籍详情 + 目录。
 ///
@@ -128,7 +129,7 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
     final start = index < 0 ? 0 : (index >= toc.chapters.length ? 0 : index);
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(
+      appPageRoute<void>(
         builder: (_) => ReaderPage(
           bookId: 'shuqi:${widget.bookId}',
           title: book.name,

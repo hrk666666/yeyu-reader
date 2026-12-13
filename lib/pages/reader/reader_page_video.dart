@@ -116,7 +116,7 @@ extension _ReaderPageVideo on _ReaderPageState {
       if (message != null) _showMessage(message);
       await Navigator.push<void>(
         context,
-        MaterialPageRoute(
+        appPageRoute(
           builder: (_) => PlayerPage(
             bookId: seriesId,
             kind: parseMediaIdResult(directory, seriesId)?.kind == 'manju'

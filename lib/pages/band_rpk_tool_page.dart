@@ -12,6 +12,8 @@ import '../widgets/adaptive/adaptive.dart';
 import '../widgets/apple/apple_page.dart';
 import '../widgets/apple/apple_ui.dart';
 import 'package:fqapp/theme/md3.dart';
+import '../widgets/adaptive/adaptive_switch_tile.dart';
+import '../theme/page_route.dart';
 
 /// 手环安装包工具：导入官方 rpk，改包名重签，另存或分享。
 ///
@@ -204,7 +206,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
             icon: Icons.library_add_outlined,
             tooltip: '内置书安装包',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandSeedPage()),
+              appPageRoute<void>(builder: (_) => const BandSeedPage()),
             ),
           ),
         ],
@@ -219,7 +221,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
             tooltip: '内置书安装包',
             icon: const Icon(Icons.library_add_outlined),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const BandSeedPage()),
+              appPageRoute<void>(builder: (_) => const BandSeedPage()),
             ),
           ),
         ],
@@ -305,13 +307,13 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
       color: theme.colorScheme.surfaceContainerLow,
       child: Column(
         children: <Widget>[
-          SwitchListTile(
+          AdaptiveSwitchTile(
             value: _rename,
             onChanged: _busy
                 ? null
                 : (value) => setState(() => _rename = value),
-            title: const Text('改包名，实现共存'),
-            subtitle: const Text('关闭后直接使用原包，不重签名'),
+            title: '改包名，实现共存',
+            subtitle: '关闭后直接使用原包，不重签名',
           ),
           if (_rename)
             Padding(
