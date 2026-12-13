@@ -656,9 +656,14 @@ class _SearchPageState extends State<SearchPage> {
     if (isGlassUi) {
       // 玻璃版：iOS 搜索页——大标题「搜索」+ 常驻搜索框 + 分段来源 +
       // 结果列表。不再有 56pt 固定工具条、面包屑与档案编号。
+      // D3：搜索胶囊与筛选标签是**固定头部**，放进 ApplePage 的
+      // pinnedHeader 槽位——骨架会替它们让开「状态栏 + 导航栏」，而下面的
+      // 结果列表仍能滚到栏下被渐进模糊吃掉。之前它们在 body 的 Column 里，
+      // 自己没有让位，胶囊会顶到导航栏底下。
       return ApplePage(
         title: '搜索',
-        body: Column(
+        pinnedHeader: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(
@@ -668,9 +673,9 @@ class _SearchPageState extends State<SearchPage> {
             ),
             const SizedBox(height: 12),
             SizedBox(height: 40, child: _tabs(context)),
-            Expanded(child: _content(context, feed)),
           ],
         ),
+        body: _content(context, feed),
       );
     }
     return Builder(
@@ -1092,9 +1097,15 @@ class _SearchPageState extends State<SearchPage> {
             BookCollectionSkeleton(rows: 2, label: '正在加载更多结果', grid: !_listView)
           else if (feed.error != null) ...[
             AppText('加载下一页失败', style: style),
-            AdaptiveButton.text(onPressed: _loadMore, child: const AppText('重试')),
+            AdaptiveButton.text(
+              onPressed: _loadMore,
+              child: const AppText('重试'),
+            ),
           ] else if (_idQuery == null && feed.hasMore)
-            AdaptiveButton.text(onPressed: _loadMore, child: const AppText('加载更多'))
+            AdaptiveButton.text(
+              onPressed: _loadMore,
+              child: const AppText('加载更多'),
+            )
           else
             AppText('已经到底了', style: style),
         ],

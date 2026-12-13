@@ -50,138 +50,115 @@ extension _AudioGlassLayout on _AudioPageState {
       theme: theme,
       oled: false,
       eink: false,
-      child: AppleCanvas(
-        // Slider 等 Material 控件需要 Material 祖先；玻璃页自己组骨架，
-        // 不经过 AdaptiveScaffold 的那层透明 Material。
-        child: Material(
+      child: glass.GlassScaffold(
+        // 官方骨架：顶栏交给 appBar 槽位（安全区、滚动边缘、竖栏都官方协调），
+        // 底色仍是 AppleCanvas 的系统分组背景。
+        background: AppleCanvas(child: const SizedBox.expand()),
+        appBar: _glassAudioBar(realAudio, scheme),
+        topEdgeFade: true,
+        bottomEdgeFade: true,
+        edgeStyle: glass.GlassScrollEdgeStyle.soft,
+        maxSigma: 24,
+        body: Material(
+          // Slider 等 Material 控件需要 Material 祖先；同时 Material 会下发
+          // DefaultTextStyle，避免裸 Text 退回引擎默认样式。
           type: MaterialType.transparency,
           child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomScrollView(
-                key: const Key('audio_glass_scroll'),
-                controller: _glassScroll,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.only(
-                      top: pad.top + barHeight + 6,
-                      left: GlassMetrics.pagePadding,
-                      right: GlassMetrics.pagePadding,
-                    ),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate([
-                        _glassAudioArtwork(),
-                        const SizedBox(height: 18),
-                        _glassAudioTitles(chapter, bookTitle),
-                        const SizedBox(height: 18),
-                        _glassAudioSeek(),
-                        const SizedBox(height: 6),
-                        _glassAudioTransport(chapter),
-                        const SizedBox(height: 14),
-                        _glassAudioActionRow(),
-                        const SizedBox(height: 10),
-                        const AppleSectionHeader('本集'),
-                        _glassAudioGroupCard(realAudio, related),
-                        if (c._extras.related.isNotEmpty) ...[
+            children: [
+              Positioned.fill(
+                child: CustomScrollView(
+                  key: const Key('audio_glass_scroll'),
+                  controller: _glassScroll,
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.only(
+                        top: pad.top + barHeight + 6,
+                        left: GlassMetrics.pagePadding,
+                        right: GlassMetrics.pagePadding,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          _glassAudioArtwork(),
                           const SizedBox(height: 18),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            child: AudioRelatedRow(
-                              works: c._extras.related,
-                              onTap: _openRelated,
+                          _glassAudioTitles(chapter, bookTitle),
+                          const SizedBox(height: 18),
+                          _glassAudioSeek(),
+                          const SizedBox(height: 6),
+                          _glassAudioTransport(chapter),
+                          const SizedBox(height: 14),
+                          _glassAudioActionRow(),
+                          const SizedBox(height: 10),
+                          const AppleSectionHeader('本集'),
+                          _glassAudioGroupCard(realAudio, related),
+                          if (c._extras.related.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: AudioRelatedRow(
+                                works: c._extras.related,
+                                onTap: _openRelated,
+                              ),
                             ),
-                          ),
-                        ],
-                        SizedBox(height: pad.bottom + 40),
-                      ]),
+                          ],
+                          SizedBox(height: pad.bottom + 40),
+                        ]),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            // 顶部渐进模糊：封面滚到工具条下方时溶进玻璃，而不是被切一刀。
-            Positioned.fill(
-              child: ScrollEdgeBlur(
-                controller: _glassScroll,
-                height: pad.top + barHeight + 30,
-                maxSigma: 20,
-                falloff: 2.2,
-              ),
-            ),
-            Positioned(
-              top: pad.top,
-              left: 0,
-              right: 0,
-              height: barHeight,
-              child: _glassAudioBar(realAudio, scheme),
-            ),
-          ],
+              // 顶栏与顶部渐进模糊都不在这里画：顶栏已交给官方 appBar 槽位，
+              // 渐进模糊交给官方 soft scroll-edge（内容滚到栏下逐渐化开）。
+            ],
           ),
         ),
       ),
     );
   }
 
+  /// 玻璃版顶部工具条：官方 `GlassAppBar.pinned`。
+  ///
+  /// - 两侧圆钮声明为**数据项**（`GlassBarItem.icon`）：官方导航壳只托管
+  ///   数据项，数据项才能进 iPhone Duo 的右侧竖栏。
+  /// - 中间的模式分段控件放在**标题槽位**（官方居中）。
+  /// - 栏面透明：顶部的渐进式模糊交给官方 soft scroll-edge。
   Widget _glassAudioBar(bool realAudio, ColorScheme scheme) {
-    // 手写工具条：中间是模式分段控件，两侧各一枚玻璃圆钮。AppleGlassBar
-    // 的标题位只收字符串，塞不下分段控件。
-    //
-    // 官方 pinned 栏：两侧的玻璃圆钮交给导航壳托管，push/pop 时留在原地
-    // 不动；中间的分段控件是普通内容，仍随页面滑动（与 iOS 一致）。
-    final collapse = AppleGlassIconButton(
-      icon: Icons.keyboard_arrow_down_rounded,
-      onPressed: () => Navigator.maybePop(context),
-      tooltip: '收起',
-    );
-    final more = AppleGlassIconButton(
-      icon: Icons.more_horiz_rounded,
-      onPressed: _showMore,
-      tooltip: '更多',
-    );
-    return GlassPinnedBar(
+    return glass.GlassAppBar.pinned(
       routeTitle: '听书',
-      leading: collapse,
-      actions: [more],
-      // 圆形玻璃按钮自带形状：壳把胶囊交还给按钮自己画。
-      background: glass.GlassBarItemBackground.own,
-      builder: (context, chrome) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 44,
-              child: Center(child: chrome.leading ?? const SizedBox.shrink()),
-            ),
-            Expanded(
-              child: Center(
-                child: SizedBox(
-                  width: 208,
-                  child: AppleSegmented(
-                    labels: const ['智能朗读', '真人讲书'],
-                    selectedIndex: realAudio ? 1 : 0,
-                    onSelected: (i) {
-                      if (c._switchingVersion) return;
-                      if (i == 1 && c._narratorTones.isNotEmpty) {
-                        _onToneSelected(c._narratorTones.first);
-                      } else if (i == 0 && c._ttsTones.isNotEmpty) {
-                        _onToneSelected(c._ttsTones.first);
-                      }
-                    },
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(
-              width: 44,
-              child: Center(
-                child: chrome.actions.isEmpty
-                    ? const SizedBox.shrink()
-                    : chrome.actions.first,
-              ),
-            ),
-          ],
+      centerTitle: true,
+      title: SizedBox(
+        width: 208,
+        child: AppleSegmented(
+          labels: const ['智能朗读', '真人讲书'],
+          selectedIndex: realAudio ? 1 : 0,
+          onSelected: (i) {
+            if (c._switchingVersion) return;
+            if (i == 1 && c._narratorTones.isNotEmpty) {
+              _onToneSelected(c._narratorTones.first);
+            } else if (i == 0 && c._ttsTones.isNotEmpty) {
+              _onToneSelected(c._ttsTones.first);
+            }
+          },
         ),
       ),
+      leading: [
+        glass.GlassBarItem.icon(
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 20),
+          onTap: () => Navigator.maybePop(context),
+          label: '收起',
+        ),
+      ],
+      actions: [
+        glass.GlassBarItem.icon(
+          icon: const Icon(Icons.more_horiz_rounded, size: 20),
+          onTap: _showMore,
+          label: '更多',
+        ),
+      ],
+      surfaceStyle: glass.GlassAppBarSurfaceStyle.transparent,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
     );
   }
 
@@ -277,10 +254,7 @@ extension _AudioGlassLayout on _AudioPageState {
     if (c._completed) {
       return [
         const SizedBox(height: 8),
-        Text(
-          c.atLastChapter ? '已播完最新章节，去听听其它内容吧' : '本章已播完',
-          style: style,
-        ),
+        Text(c.atLastChapter ? '已播完最新章节，去听听其它内容吧' : '本章已播完', style: style),
       ];
     }
     return const [];
@@ -430,9 +404,7 @@ extension _AudioGlassLayout on _AudioPageState {
           icon: LucideIcons.rotate_ccw,
           label: '15',
           onTap: c._ready
-              ? () => c._seekTo(
-                  c._position.value - const Duration(seconds: 15),
-                )
+              ? () => c._seekTo(c._position.value - const Duration(seconds: 15))
               : null,
         ),
         // 播放键：白色实心圆 + 投影（iOS 播放器的做法；玻璃留给导航层）。
@@ -478,9 +450,7 @@ extension _AudioGlassLayout on _AudioPageState {
           icon: LucideIcons.rotate_cw,
           label: '15',
           onTap: c._ready
-              ? () => c._seekTo(
-                  c._position.value + const Duration(seconds: 15),
-                )
+              ? () => c._seekTo(c._position.value + const Duration(seconds: 15))
               : null,
         ),
         _glassCircle(
@@ -580,32 +550,35 @@ extension _AudioGlassLayout on _AudioPageState {
 
   Widget _glassAudioActionRow() {
     final scheme = Theme.of(context).colorScheme;
-    final items = <({IconData icon, String label, VoidCallback? onTap, bool active})>[
-      (
-        icon: c._inShelf ? LucideIcons.book_open_check : LucideIcons.book_plus,
-        label: c._inShelf ? '已在书架' : '加入书架',
-        onTap: _toggleShelf,
-        active: c._inShelf,
-      ),
-      (
-        icon: LucideIcons.download,
-        label: '下载',
-        onTap: _showDownload,
-        active: false,
-      ),
-      (
-        icon: LucideIcons.message_circle,
-        label: '书评',
-        onTap: _showBookReviews,
-        active: false,
-      ),
-      (
-        icon: LucideIcons.ellipsis,
-        label: '更多',
-        onTap: _showMore,
-        active: false,
-      ),
-    ];
+    final items =
+        <({IconData icon, String label, VoidCallback? onTap, bool active})>[
+          (
+            icon: c._inShelf
+                ? LucideIcons.book_open_check
+                : LucideIcons.book_plus,
+            label: c._inShelf ? '已在书架' : '加入书架',
+            onTap: _toggleShelf,
+            active: c._inShelf,
+          ),
+          (
+            icon: LucideIcons.download,
+            label: '下载',
+            onTap: _showDownload,
+            active: false,
+          ),
+          (
+            icon: LucideIcons.message_circle,
+            label: '书评',
+            onTap: _showBookReviews,
+            active: false,
+          ),
+          (
+            icon: LucideIcons.ellipsis,
+            label: '更多',
+            onTap: _showMore,
+            active: false,
+          ),
+        ];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [

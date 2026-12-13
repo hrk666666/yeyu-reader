@@ -1,3 +1,4 @@
+import '../adaptive/glass_bar_actions.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/app_theme.dart';
@@ -7,7 +8,6 @@ import '../../theme/md3.dart';
 import '../adaptive/adaptive.dart';
 import '../apple/apple_page.dart';
 import '../apple/apple_ui.dart';
-import '../home/home_back_button.dart';
 import '../home/home_design.dart';
 import '../home/home_shelf.dart';
 
@@ -33,9 +33,10 @@ PreferredSizeWidget settingsAppBar(
   return AdaptiveAppBar(
     centerTitle: true,
     leadingWidth: 56,
-    leading: const Padding(
-      padding: EdgeInsets.only(left: 10),
-      child: Center(child: HomeBackButton()),
+    barLeading: GlassBarAction(
+      icon: Icons.chevron_left,
+      label: '返回',
+      onTap: () => Navigator.maybePop(context),
     ),
     title: Text(title, style: theme.textTheme.titleLarge),
     actions: actions,
@@ -371,15 +372,12 @@ Future<bool> showSettingsConfirmDialog({
             style: destructive
                 ? FilledButton.styleFrom(foregroundColor: scheme.error)
                 : einkModeNotifier.value
-                    // 墨水屏：secondaryContainer 与对话框底同为白色，
-                    // 1dp 黑描边保证按钮边界可辨（见上方注释）。
-                    ? FilledButton.styleFrom(
-                        side: const BorderSide(
-                          color: Colors.black,
-                          width: 1,
-                        ),
-                      )
-                    : null,
+                // 墨水屏：secondaryContainer 与对话框底同为白色，
+                // 1dp 黑描边保证按钮边界可辨（见上方注释）。
+                ? FilledButton.styleFrom(
+                    side: const BorderSide(color: Colors.black, width: 1),
+                  )
+                : null,
             child: Text(confirmLabel),
           ),
         ],

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import '../services/band_book/band_auto_connect.dart';
 import '../services/band_book/band_book_catalog.dart';
 import '../services/band_book/band_book_remote.dart';
@@ -304,7 +305,9 @@ class _BandBookPageState extends State<BandBookPage> {
         await _probe(entry, silent: true);
         if (!mounted) return;
         md3ShowSnackBar(
-            context, '${entry.title}：${chapters == null ? '整本' : '缺失章节'}已送达');
+          context,
+          '${entry.title}：${chapters == null ? '整本' : '缺失章节'}已送达',
+        );
       } else {
         md3ShowSnackBar(context, _transfer.state.error ?? '传输失败');
       }
@@ -335,7 +338,8 @@ class _BandBookPageState extends State<BandBookPage> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: const RoundedRectangleBorder(
-            borderRadius: Md3Shape.extraLargeRadius),
+          borderRadius: Md3Shape.extraLargeRadius,
+        ),
         title: const Text('删除手环副本'),
         content: Text('将从手环删除《${entry.title}》的全部章节、封面和阅读进度，手机端不受影响。'),
         actions: [
@@ -439,117 +443,120 @@ class _BandBookPageState extends State<BandBookPage> {
     final state = _transfer.state;
 
     final body = _loading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () async {
-                await _load();
-                if (_connected) await _refreshDevice();
-              },
-              child: ListView(
-                // 玻璃壳层的底栏是浮层（内容沉浸到屏幕底端），列表末项要
-                // 让出 dock 高度才能滚出遮挡；MD3 的 Scaffold 会缩进 body，
-                // 保持原间距即可。
-                padding: EdgeInsets.fromLTRB(
-                  Md3Dimens.compactMargin,
-                  Md3Dimens.gutter,
-                  Md3Dimens.compactMargin,
-                  Md3Dimens.compactMargin +
-                      24 +
-                      (isGlassUi ? GlassMetrics.tabBarHeight : 0),
-                ),
-                children: [
-                  _DeviceCard(
-                    state: state,
-                    storage: _storage,
-                    storageLoading: _storageLoading,
-                    connecting: _connecting,
-                    onConnect: () => _connect(),
-                    onDisconnect: _disconnect,
-                    onRefresh: _refreshDevice,
-                  ),
-                  const SizedBox(height: Md3Dimens.gutter * 2),
-                  _SyncCard(
-                    autoSync: _autoSync,
-                    autoConnect: _autoConnect,
-                    syncing: _syncing,
-                    hint: _syncHint,
-                    connected: _connected,
-                    onAutoSyncChanged: _setAutoSync,
-                    onAutoConnectChanged: _setAutoConnect,
-                    onSyncAll: () => _syncAll(),
-                  ),
-                  const SizedBox(height: Md3Dimens.gutter * 2),
-                  Card.outlined(
-                    margin: EdgeInsets.zero,
-                    child: AdaptiveListTile(
-                      leading: const Icon(Icons.swap_vert_circle_outlined),
-                      title: const Text('传书传输页'),
-                      subtitle: const Text('多选书目、传书设置与实时进度'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _openTransferPage,
-                    ),
-                  ),
-                  if (state.busy) ...[
-                    const SizedBox(height: Md3Dimens.gutter * 2),
-                    _TransferCard(
-                      state: state,
-                      onCancel: _cancelPush,
-                      onView: _openTransferPage,
-                    ),
-                  ],
-                  const SizedBox(height: Md3Dimens.gutter * 2),
-                  md3SectionHeader(
-                    context,
-                    '可传书目',
-                    trailing: Text(
-                      '${_books.length} 本',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: Md3Dimens.gutter),
-                  if (_books.isEmpty)
-                    _EmptyHint(
-                      text: '还没有可传的书。\n先在小说的详情页下载章节，或导入本地 TXT / EPUB。',
-                    )
-                  else
-                    for (final entry in _books)
-                      Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: Md3Dimens.gutter * 2),
-                        child: _BookCard(
-                          entry: entry,
-                          status: _bandStatus[entry.id],
-                          reading: _bandReading[entry.id],
-                          connected: _connected,
-                          probing: _probing == entry.id ||
-                              (_probingAll &&
-                                  !_bandStatus.containsKey(entry.id)),
-                          pushing: _pushing == entry.id,
-                          busy: state.busy,
-                          onPush: () => _push(entry),
-                          onSync: () => _syncOne(entry),
-                          onRefresh: () => _probe(entry),
-                          onDelete: () => _deleteOnBand(entry),
-                        ),
-                      ),
-                  const SizedBox(height: Md3Dimens.gutter),
-                  _Footnote(connected: _connected),
-                ],
+        ? const Center(child: CircularProgressIndicator())
+        : RefreshIndicator(
+            onRefresh: () async {
+              await _load();
+              if (_connected) await _refreshDevice();
+            },
+            child: ListView(
+              // 玻璃壳层的底栏是浮层（内容沉浸到屏幕底端），列表末项要
+              // 让出 dock 高度才能滚出遮挡；MD3 的 Scaffold 会缩进 body，
+              // 保持原间距即可。
+              padding: EdgeInsets.fromLTRB(
+                Md3Dimens.compactMargin,
+                Md3Dimens.gutter,
+                Md3Dimens.compactMargin,
+                Md3Dimens.compactMargin +
+                    24 +
+                    (isGlassUi ? GlassMetrics.tabBarHeight : 0),
               ),
-            );
+              children: [
+                _DeviceCard(
+                  state: state,
+                  storage: _storage,
+                  storageLoading: _storageLoading,
+                  connecting: _connecting,
+                  onConnect: () => _connect(),
+                  onDisconnect: _disconnect,
+                  onRefresh: _refreshDevice,
+                ),
+                const SizedBox(height: Md3Dimens.gutter * 2),
+                _SyncCard(
+                  autoSync: _autoSync,
+                  autoConnect: _autoConnect,
+                  syncing: _syncing,
+                  hint: _syncHint,
+                  connected: _connected,
+                  onAutoSyncChanged: _setAutoSync,
+                  onAutoConnectChanged: _setAutoConnect,
+                  onSyncAll: () => _syncAll(),
+                ),
+                const SizedBox(height: Md3Dimens.gutter * 2),
+                Card.outlined(
+                  margin: EdgeInsets.zero,
+                  child: AdaptiveListTile(
+                    leading: const Icon(Icons.swap_vert_circle_outlined),
+                    title: const Text('传书传输页'),
+                    subtitle: const Text('多选书目、传书设置与实时进度'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _openTransferPage,
+                  ),
+                ),
+                if (state.busy) ...[
+                  const SizedBox(height: Md3Dimens.gutter * 2),
+                  _TransferCard(
+                    state: state,
+                    onCancel: _cancelPush,
+                    onView: _openTransferPage,
+                  ),
+                ],
+                const SizedBox(height: Md3Dimens.gutter * 2),
+                md3SectionHeader(
+                  context,
+                  '可传书目',
+                  trailing: Text(
+                    '${_books.length} 本',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Md3Dimens.gutter),
+                if (_books.isEmpty)
+                  _EmptyHint(text: '还没有可传的书。\n先在小说的详情页下载章节，或导入本地 TXT / EPUB。')
+                else
+                  for (final entry in _books)
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: Md3Dimens.gutter * 2,
+                      ),
+                      child: _BookCard(
+                        entry: entry,
+                        status: _bandStatus[entry.id],
+                        reading: _bandReading[entry.id],
+                        connected: _connected,
+                        probing:
+                            _probing == entry.id ||
+                            (_probingAll && !_bandStatus.containsKey(entry.id)),
+                        pushing: _pushing == entry.id,
+                        busy: state.busy,
+                        onPush: () => _push(entry),
+                        onSync: () => _syncOne(entry),
+                        onRefresh: () => _probe(entry),
+                        onDelete: () => _deleteOnBand(entry),
+                      ),
+                    ),
+                const SizedBox(height: Md3Dimens.gutter),
+                _Footnote(connected: _connected),
+              ],
+            ),
+          );
     if (isGlassUi) {
       return ApplePage(
         title: '手环传书',
-        showBack: true,
-        actions: [
-          AppleGlassIconButton(
+        // A4：本页是底部 tab 主页（main.dart：手环传书插在书架与我的之间，
+        // 与 _items 同序），不是下级页，**不该有返回键**。写死 true 会让
+        // 主页出现一个退无可退的返回箭头，同时挡住标题栏与 tab 图标的
+        // 跨页连贯形变。
+        showBack: false,
+        barActions: [
+          GlassBarAction(
             icon: Icons.inventory_2_outlined,
-            tooltip: '安装包工具',
-            onPressed: () => Navigator.of(context).push(
-              appPageRoute<void>(builder: (_) => const BandRpkToolPage()),
-            ),
+            label: '安装包工具',
+            onTap: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(builder: (_) => const BandRpkToolPage())),
           ),
         ],
         body: body,
@@ -558,13 +565,13 @@ class _BandBookPageState extends State<BandBookPage> {
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(
         title: const Text('手环传书'),
-        actions: [
-          AdaptiveIconButton(
-            tooltip: '安装包工具',
-            icon: const Icon(Icons.inventory_2_outlined),
-            onPressed: () => Navigator.of(context).push(
-              appPageRoute<void>(builder: (_) => const BandRpkToolPage()),
-            ),
+        barActions: [
+          GlassBarAction(
+            icon: Icons.inventory_2_outlined,
+            label: '安装包工具',
+            onTap: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(builder: (_) => const BandRpkToolPage())),
           ),
         ],
       ),
@@ -755,16 +762,16 @@ class _DeviceCard extends StatelessWidget {
                         connected
                             ? '已连接${state.bandVersion != null ? ' · 固件 ${state.bandVersion}' : ''}'
                             : (connecting
-                                ? (state.label.isNotEmpty
-                                    ? state.label
-                                    : '正在连接…')
-                                : (state.error ?? '未连接')),
+                                  ? (state.label.isNotEmpty
+                                        ? state.label
+                                        : '正在连接…')
+                                  : (state.error ?? '未连接')),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: connected
                               ? scheme.primary
                               : (state.error != null && !connecting
-                                  ? scheme.error
-                                  : scheme.onSurfaceVariant),
+                                    ? scheme.error
+                                    : scheme.onSurfaceVariant),
                         ),
                       ),
                     ],
@@ -838,8 +845,11 @@ class _StorageBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.sd_storage_outlined,
-                size: 18, color: scheme.onSurfaceVariant),
+            Icon(
+              Icons.sd_storage_outlined,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
             const SizedBox(width: 6),
             Text('手环存储', style: theme.textTheme.labelLarge),
             const Spacer(),
@@ -992,13 +1002,17 @@ class _TransferCard extends StatelessWidget {
                   ),
                 ),
                 AdaptiveButton.text(onPressed: onView, child: const Text('查看')),
-                AdaptiveButton.text(onPressed: onCancel, child: const Text('取消')),
+                AdaptiveButton.text(
+                  onPressed: onCancel,
+                  child: const Text('取消'),
+                ),
               ],
             ),
             const SizedBox(height: 8),
             ClipRRect(
-              borderRadius:
-                  const BorderRadius.all(Radius.circular(Md3Shape.full)),
+              borderRadius: const BorderRadius.all(
+                Radius.circular(Md3Shape.full),
+              ),
               child: LinearProgressIndicator(
                 value: state.fraction.clamp(0, 1),
                 minHeight: 8,
@@ -1132,16 +1146,19 @@ class _BookCard extends StatelessWidget {
               const SizedBox(height: Md3Dimens.gutter),
               Row(
                 children: [
-                  Icon(Icons.menu_book_outlined,
-                      size: 16, color: scheme.onSurfaceVariant),
+                  Icon(
+                    Icons.menu_book_outlined,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       synced == null
                           ? '正在读取手环状态…'
                           : synced == 0
-                              ? '手环上还没有这本书'
-                              : '手环已有 $synced/$total 章',
+                          ? '手环上还没有这本书'
+                          : '手环已有 $synced/$total 章',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: synced == null
                             ? scheme.onSurfaceVariant
@@ -1160,8 +1177,9 @@ class _BookCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               ClipRRect(
-                borderRadius:
-                    const BorderRadius.all(Radius.circular(Md3Shape.full)),
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(Md3Shape.full),
+                ),
                 child: LinearProgressIndicator(
                   value: synced == null ? null : progress,
                   minHeight: 4,
@@ -1172,8 +1190,11 @@ class _BookCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    Icon(Icons.schedule,
-                        size: 16, color: scheme.onSurfaceVariant),
+                    Icon(
+                      Icons.schedule,
+                      size: 16,
+                      color: scheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       '手环累计阅读 ${minutes >= 60 ? '${minutes ~/ 60} 小时 ${minutes % 60} 分' : '$minutes 分钟'}',

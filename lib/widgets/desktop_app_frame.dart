@@ -4,6 +4,8 @@ import '../pages/settings_page.dart';
 import '../services/desktop_platform.dart';
 import '../theme/md3.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import '../services/ui_style.dart';
+import 'shell/glass_nav_rail.dart';
 import '../theme/page_route.dart';
 
 final desktopTab = ValueNotifier<int>(0);
@@ -39,68 +41,86 @@ class DesktopAppFrame extends StatelessWidget {
           color: theme.scaffoldBackgroundColor,
           child: Row(
             children: [
-              ValueListenableBuilder<int>(
-                valueListenable: desktopTab,
-                builder: (context, index, _) => NavigationRail(
-                  key: const Key('desktop-navigation'),
-                  selectedIndex: index,
-                  onDestinationSelected: _select,
-                  backgroundColor: theme.colorScheme.surface,
-                  minWidth: Md3Dimens.navigationRailWidth,
-                  trailingAtBottom: true,
-                  trailing: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: AdaptiveIconButton(
-                      key: const Key('desktop-settings'),
-                      tooltip: '设置',
-                      icon: const Icon(Icons.settings_outlined),
-                      onPressed: () =>
-                          DesktopPlatform.navigatorKey.currentState?.push(
-                            appPageRoute<void>(
-                              builder: (_) => const SettingsPage(),
-                            ),
-                          ),
+              if (isGlassUi)
+                // M3：玻璃风格下桌面侧栏走统一的 GlassNavRail（248 / 选中
+                // 浅色胶囊 / 玻璃面），与 iPad 宽屏同一套结构；MD3 仍用
+                // 官方 NavigationRail。迁移前这里无论哪套 UI 都是 Material
+                // 侧栏，桌面端永远看不到玻璃。
+                ValueListenableBuilder<int>(
+                  valueListenable: desktopTab,
+                  builder: (context, index, _) => GlassNavRail(
+                    items: AdaptiveNavRailItems.of().items,
+                    selectedIndex: index,
+                    onSelected: _select,
+                    footer: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _RailSettingsButton(),
                     ),
                   ),
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: ClipRRect(
-                      // Same plate radius as the about page logo (15%).
-                      borderRadius: Md3Shape.smallRadius,
-                      child: Image.asset(
-                        'assets/images/app_logo.webp',
-                        width: 44,
-                        height: 44,
+                )
+              else
+                ValueListenableBuilder<int>(
+                  valueListenable: desktopTab,
+                  builder: (context, index, _) => NavigationRail(
+                    key: const Key('desktop-navigation'),
+                    selectedIndex: index,
+                    onDestinationSelected: _select,
+                    backgroundColor: theme.colorScheme.surface,
+                    minWidth: Md3Dimens.navigationRailWidth,
+                    trailingAtBottom: true,
+                    trailing: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: AdaptiveIconButton(
+                        key: const Key('desktop-settings'),
+                        tooltip: '设置',
+                        icon: const Icon(Icons.settings_outlined),
+                        onPressed: () =>
+                            DesktopPlatform.navigatorKey.currentState?.push(
+                              appPageRoute<void>(
+                                builder: (_) => const SettingsPage(),
+                              ),
+                            ),
                       ),
                     ),
+                    labelType: NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: ClipRRect(
+                        // Same plate radius as the about page logo (15%).
+                        borderRadius: Md3Shape.smallRadius,
+                        child: Image.asset(
+                          'assets/images/app_logo.webp',
+                          width: 44,
+                          height: 44,
+                        ),
+                      ),
+                    ),
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        label: Text('首页'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.movie_outlined),
+                        label: Text('短剧'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.local_library_outlined),
+                        label: Text('书架'),
+                      ),
+                      // 手环传书挨着书架：与移动端底部 dock 同序
+                      // （首页 / 短剧 / 书架 / 手环 / 我的）。
+                      NavigationRailDestination(
+                        icon: Icon(Icons.watch_outlined),
+                        label: Text('手环'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.account_circle_outlined),
+                        label: Text('我的'),
+                      ),
+                    ],
                   ),
-                  destinations: const [
-                    NavigationRailDestination(
-                      icon: Icon(Icons.home_outlined),
-                      label: Text('首页'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.movie_outlined),
-                      label: Text('短剧'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.local_library_outlined),
-                      label: Text('书架'),
-                    ),
-                    // 手环传书挨着书架：与移动端底部 dock 同序
-                    // （首页 / 短剧 / 书架 / 手环 / 我的）。
-                    NavigationRailDestination(
-                      icon: Icon(Icons.watch_outlined),
-                      label: Text('手环'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Icon(Icons.account_circle_outlined),
-                      label: Text('我的'),
-                    ),
-                  ],
                 ),
-              ),
               VerticalDivider(
                 width: 1,
                 color: theme.dividerColor.withValues(alpha: .15),
@@ -157,8 +177,7 @@ class DesktopAppFrame extends StatelessWidget {
                                           textInputAction:
                                               TextInputAction.search,
                                           decoration: InputDecoration(
-                                            hintText:
-                                                '搜索小说、短剧、漫画、听书 / 作品 ID',
+                                            hintText: '搜索小说、短剧、漫画、听书 / 作品 ID',
                                             isDense: true,
                                             prefixIcon: const Icon(
                                               Icons.search,
@@ -189,6 +208,21 @@ class DesktopAppFrame extends StatelessWidget {
           ),
         );
       },
+    ),
+  );
+}
+
+/// 侧栏底部「设置」入口（玻璃版）。与 MD3 的 trailing 图标按钮同一行为。
+class _RailSettingsButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: IconButton(
+      tooltip: '设置',
+      onPressed: () => DesktopPlatform.navigatorKey.currentState?.push(
+        appPageRoute<void>(builder: (_) => const SettingsPage()),
+      ),
+      icon: const Icon(Icons.settings_outlined, size: 20),
     ),
   );
 }

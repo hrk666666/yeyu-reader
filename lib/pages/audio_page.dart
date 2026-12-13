@@ -1,3 +1,4 @@
+import '../services/glass_breakpoints.dart';
 import '../services/desktop_platform.dart';
 import '../widgets/desktop_chapter_sidebar.dart';
 import 'dart:async';
@@ -60,9 +61,7 @@ import 'reader_page.dart';
 import 'system_tts_settings_page.dart';
 import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
-import '../widgets/adaptive/adaptive_progressive_blur.dart';
 import '../widgets/apple/apple_ui.dart';
-import '../widgets/adaptive/glass_pinned_bar.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import '../theme/page_route.dart';
 
@@ -806,7 +805,11 @@ class _AudioPageState extends State<AudioPage> {
                 ),
               ),
               SizedBox(
-                width: MediaQuery.sizeOf(context).width >= 1200 ? 360 : 280,
+                width:
+                    MediaQuery.sizeOf(context).width >=
+                        GlassBreakpoints.playerSidePanel
+                    ? 360
+                    : 280,
                 child: DefaultTabController(
                   length: 2,
                   child: Column(
@@ -1629,7 +1632,10 @@ class _AudioPageState extends State<AudioPage> {
       );
     } catch (_) {
       if (!mounted || c._closed) return;
-      adaptiveShowSnackBar(context, const SnackBar(content: Text('暂时无法切换声音，请稍后重试')));
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(content: Text('暂时无法切换声音，请稍后重试')),
+      );
     }
   }
 
@@ -1670,7 +1676,10 @@ class _AudioPageState extends State<AudioPage> {
       );
     } catch (_) {
       if (!mounted) return;
-      adaptiveShowSnackBar(context, const SnackBar(content: Text('暂时无法打开作品，请稍后重试')));
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(content: Text('暂时无法打开作品，请稍后重试')),
+      );
     } finally {
       await c._restoreAfterRoute(suspended);
       c._update(() => c._switchingVersion = false);

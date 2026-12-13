@@ -21,8 +21,11 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_version.dart';
+import '../services/ui_style.dart';
 import '../theme/md3.dart';
 import '../widgets/settings/update_check_ui.dart';
+import '../widgets/apple/apple_page.dart';
+import '../widgets/apple/apple_ui.dart';
 import '../widgets/wenku/wenku_ui.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
 
@@ -49,6 +52,11 @@ class AboutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
+    // H1：玻璃风格走 iOS 原生骨架（ApplePage + 分组列表），
+    // 不再套自研 ArchiveFeaturePage——那是第三套版式（R2），
+    // 在玻璃模式下会露出另一种排印与间距，与设置页对不上。
+    if (isGlassUi) return const _AboutGlass();
 
     return ArchiveFeaturePage(
       title: '关于',
@@ -308,5 +316,156 @@ Future<void> _launchExternalUrl(BuildContext context, String url) async {
   }
   if (!launched && context.mounted) {
     md3ShowSnackBar(context, '无法打开链接');
+  }
+}
+
+/// 关于页的玻璃版：ApplePage + 分组列表。
+///
+/// 与 MD3 的档案版式（`ArchiveFeaturePage`）是两套完全不同的版式语言，
+/// 但内容与行为逐条一致：版本号可复制、检查更新、开源许可、源码、反馈。
+class _AboutGlass extends StatelessWidget {
+  const _AboutGlass();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bodyStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+      height: 1.7,
+    );
+
+    Widget row({
+      required IconData icon,
+      required String title,
+      String? subtitle,
+      Widget? trailing,
+      VoidCallback? onTap,
+      bool chevron = true,
+    }) => AppleRow(
+      title: title,
+      subtitle: subtitle,
+      leading: AppleIconBadge(icon: icon, color: glassIconColor(title)),
+      trailing: trailing,
+      showChevron: chevron && onTap != null,
+      onTap: onTap,
+    );
+
+    return ApplePage(
+      title: '关于',
+      slivers: [
+        const _AboutLogo(),
+        const SizedBox(height: 12),
+        const _AboutHeading(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GlassMetrics.pagePadding,
+            12,
+            GlassMetrics.pagePadding,
+            0,
+          ),
+          child: Text(
+            '页屿把小说、短剧、漫剧、漫画和听书聚到一起。'
+            '所有签名与解密都在你的手机本地完成，不依赖第三方服务。',
+            style: bodyStyle,
+          ),
+        ),
+        const AppleSectionHeader('应用信息'),
+        AppleGroup(
+          children: [
+            row(
+              icon: LucideIcons.badge_check,
+              title: '当前版本',
+              trailing: AppleValue(AboutPage.versionText),
+              onTap: () {
+                unawaited(
+                  Clipboard.setData(
+                    const ClipboardData(text: AboutPage.versionText),
+                  ),
+                );
+                md3ShowSnackBar(context, '已复制版本号');
+              },
+              chevron: false,
+            ),
+            row(
+              icon: LucideIcons.user,
+              title: '作者',
+              trailing: const AppleValue('hrk_'),
+            ),
+            row(
+              icon: LucideIcons.square_arrow_out_up_right,
+              title: '检查更新',
+              subtitle: '检查新版本与公告（经 update.json）',
+              onTap: () => checkUpdateNow(context, autoPrompt: false),
+            ),
+            row(
+              icon: LucideIcons.scale,
+              title: '开源许可',
+              subtitle: 'GPL-3.0 与第三方组件许可',
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: '页屿',
+                applicationVersion: AboutPage.versionText,
+                applicationLegalese:
+                    '页屿基于 GPL-3.0 协议开源，第三方组件遵循其各自的许可协议。'
+                    '上游致谢：Wenku8 Flutter（界面来源与许可文本见 '
+                    'assets/licenses/wenku8）、fqapp、moye 弦电子书。',
+              ),
+            ),
+            row(
+              icon: LucideIcons.code_xml,
+              title: '源代码',
+              subtitle: 'github.com/hrk666666/yeyu-reader',
+              onTap: () => _launchExternalUrl(
+                context,
+                'https://github.com/hrk666666/yeyu-reader',
+              ),
+            ),
+            row(
+              icon: LucideIcons.message_square,
+              title: '问题反馈',
+              subtitle: '前往 GitHub Issues 提交',
+              onTap: () => _launchExternalUrl(
+                context,
+                'https://github.com/hrk666666/yeyu-reader/issues',
+              ),
+            ),
+          ],
+        ),
+        const AppleSectionHeader('开发说明'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GlassMetrics.pagePadding,
+            0,
+            GlassMetrics.pagePadding,
+            0,
+          ),
+          child: Text(
+            '基于 fqapp 1.4.0（GPL-3.0，原作者 ch6vip）二次开发；'
+            '界面排版参考 Wenku8 Flutter；手环传书协议移植自 moye 弦电子书（开源）；'
+            '内容数据来自番茄小说官方接口。二次开发：hrk_',
+            style: bodyStyle,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GlassMetrics.pagePadding,
+            22,
+            GlassMetrics.pagePadding,
+            0,
+          ),
+          child: Center(
+            child: Text(
+              '仅限个人学习研究使用\n请遵守相关法律法规',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

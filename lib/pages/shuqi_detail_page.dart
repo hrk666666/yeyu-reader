@@ -11,6 +11,9 @@ import '../theme/md3.dart';
 import '../widgets/detail/detail_archive.dart';
 import '../widgets/detail/detail_states.dart';
 import '../widgets/wenku/wenku_ui.dart';
+import '../widgets/apple/apple_page.dart';
+import '../services/glass_breakpoints.dart';
+import '../services/ui_style.dart';
 import 'reader_page.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
 import '../theme/page_route.dart';
@@ -162,37 +165,48 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
       : (widget.initialTitle.isEmpty ? '书旗' : widget.initialTitle);
 
   @override
-  Widget build(BuildContext context) => WenkuPage(
-    header: ArchiveHeaderBar(
-      leading: AdaptiveIconButton(
-        tooltip: '返回',
-        onPressed: () => Navigator.maybePop(context),
-        icon: const Icon(CupertinoIcons.back),
-      ),
-      title: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: const AppText(
-          '书籍详情',
-          style: TextStyle(
-            fontSize: 18,
-            height: 1.2,
-            fontWeight: FontWeight.w700,
+  Widget build(BuildContext context) {
+    // 玻璃风格不能套自研档案壳（第三套版式）：顶栏、返回键、滚动边缘
+    // 都会和全站对不上，而且内容不会穿过栏下（不沉浸）。
+    if (isGlassUi) {
+      return ApplePage(title: '书籍详情', showBack: true, body: _body(context));
+    }
+    return WenkuPage(
+      header: ArchiveHeaderBar(
+        leading: AdaptiveIconButton(
+          tooltip: '返回',
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(CupertinoIcons.back),
+        ),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: const AppText(
+            '书籍详情',
+            style: TextStyle(
+              fontSize: 18,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
-    ),
-    child: Builder(builder: _body),
-  );
+      child: Builder(builder: _body),
+    );
+  }
 
   Widget _body(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
-    final edge = MediaQuery.sizeOf(context).width >= 700 ? 40.0 : 24.0;
+    // 玻璃骨架已经把「状态栏 + 栏高」算进内容内缩（ApplePage 下发
+    // MediaQuery.padding），这里再加一次就是双倍留白。
+    // 断点走 GlassBreakpoints，不再写 700 字面量（M3 门禁）。
+    final edge = GlassBreakpoints.isRegular(context) ? 40.0 : 24.0;
+    final topInset = isGlassUi ? 0.0 : safe.top + FrostedHeader.toolbarHeight;
     final horizontal = edge + safe.left;
     if (_loading) {
       return SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           horizontal,
-          safe.top + FrostedHeader.toolbarHeight + 24,
+          topInset + 24,
           edge + safe.right,
           140,
         ),
@@ -218,7 +232,7 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
       return SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
           horizontal,
-          safe.top + FrostedHeader.toolbarHeight + 40,
+          topInset + 40,
           edge + safe.right,
           140,
         ),
@@ -248,7 +262,7 @@ class _ShuqiDetailPageState extends State<ShuqiDetailPage> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   horizontal,
-                  safe.top + FrostedHeader.toolbarHeight + 24,
+                  topInset + 24,
                   edge + safe.right,
                   0,
                 ),

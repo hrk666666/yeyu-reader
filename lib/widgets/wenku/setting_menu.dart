@@ -70,9 +70,12 @@ class _GlassSettingMenuState<T> extends State<GlassSettingMenu<T>> {
     final selected = await showGlassMenu<T>(
       context: source,
       reduceMotion: widget.reduceMotion,
-      // The row already owns the visible trigger; do not paint a second copy
-      // of its foreground inside the route.
-      captureSource: false,
+      // R9：必须截取触发行作为 morph 源，菜单才会从这一行「长出来」。
+      // 之前传 false（注释说「行已有可见触发器」），底层
+      // glass_overlay_motion.dart 的 GlassMenuStretchRender 就失去了起点，
+      // 于是点主题/深浅色时选项是无源弹出——这正是用户实测反馈
+      // 「点开深浅色，选项没有在原位置展开」的根因。
+      captureSource: true,
       builder: (menu) => SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,

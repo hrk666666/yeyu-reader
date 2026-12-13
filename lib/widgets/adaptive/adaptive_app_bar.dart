@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassAppBar, GlassAppBarSurfaceStyle, GlassBarItemBackground;
+    show GlassAppBar, GlassBarItem;
 
 import '../../services/ui_style.dart';
-import '../../theme/glass_theme.dart';
-import 'glass_pinned_bar.dart';
+import 'glass_bar_actions.dart';
+import '../apple/apple_ui.dart';
 
 /// 风格自适应顶部栏。
 ///
@@ -24,6 +24,8 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.automaticallyImplyLeading = true,
     this.title,
     this.actions,
+    this.barActions = const [],
+    this.barLeading,
     this.flexibleSpace,
     this.bottom,
     this.elevation,
@@ -46,6 +48,17 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool automaticallyImplyLeading;
   final Widget? title;
   final List<Widget>? actions;
+
+  /// 栏按钮的**数据**声明（官方数据项）。
+  ///
+  /// 优先于 [actions]：官方导航壳只托管数据项，任意 widget 进不了
+  /// iPhone Duo 的右侧竖栏。新代码一律用这个。
+  final List<GlassBarAction> barActions;
+
+  /// 左侧按钮的**数据**声明（官方数据项）。
+  ///
+  /// 优先于 [leading]。数据项能被导航壳托管，因此能进 Duo 竖栏。
+  final GlassBarAction? barLeading;
   final Widget? flexibleSpace;
   final PreferredSizeWidget? bottom;
   final double? elevation;
@@ -64,9 +77,8 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TextStyle? titleTextStyle;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-        toolbarHeight + (bottom?.preferredSize.height ?? 0.0),
-      );
+  Size get preferredSize =>
+      Size.fromHeight(toolbarHeight + (bottom?.preferredSize.height ?? 0.0));
 
   @override
   Widget build(BuildContext context) {
@@ -87,34 +99,62 @@ class AdaptiveAppBar extends StatelessWidget implements PreferredSizeWidget {
                   textAlign: TextAlign.center,
                   child: title!,
                 );
-          return GlassPinnedBar(
+
+          // 能数据化的按钮一律走 `GlassBarItem.icon`：只有数据项会被
+          // GlassNavigationShell 搬进 Duo 右侧竖栏；自定义 widget 只能留在
+          // 内容区（库不 hoist 任意 widget）。
+          // 统一转换器：认得出来的按钮（玻璃圆钮 / 自适应图标钮 /
+          // Material 图标钮）一律转成 `GlassBarItem.icon`，因此**都能进
+          // Duo 右侧竖栏**；认不出来的（头像、进度、彩色徽标）留在内容区
+          // ——这是库的边界，不是配置问题。
+          GlassBarItem item(Widget child) => glassBarItemOf(child);
+
+          // 二级页（能 pop 且没禁用自动返回）补一个返回钮。有了它，
+          // 标题必须左对齐紧贴返回键右侧，而不是居中——居中的话标题会
+          // 和返回键之间隔出一段空洞，右侧动作又贴着边，视觉重心全歪。
+          final route = ModalRoute.of(context);
+          final canPop = route?.canPop ?? false;
+          final autoBack =
+              leading == null &&
+              barLeading == null &&
+              automaticallyImplyLeading &&
+              canPop;
+
+          // R5/R8：全项目统一用官方 `GlassAppBar.pinned`。按钮声明为
+          // `GlassBarItem` 数据后，`GlassNavigationShell` 能把它们提到
+          // Navigator 之上，跨路由时同一位置的图标连续形变而不是各变各的。
+          return GlassAppBar.pinned(
+            title: barTitle,
             routeTitle: _plainTitleOf(title),
-            leading: leading,
-            actions: actions ?? const [],
-            // 这一栏的按钮多数是 Material 图标按钮（自带形状），不是玻璃
-            // 面：壳不画胶囊，保持按钮自己的外观。
-            background: GlassBarItemBackground.none,
-            builder: (context, chrome) => GlassAppBar(
-              // 官方把按钮画好放进 chrome；交接完成前是真按钮，之后是等大
-              // 占位，布局不会跳。
-              leading: chrome.leading,
-              title: barTitle,
-              actions: chrome.actions,
-              centerTitle: centerTitle ?? true,
-              backgroundColor: backgroundColor ?? const Color(0x00000000),
-              toolbarHeight: toolbarHeight,
-              bottom: bottom,
-              // iOS 26 原生做法：顶栏本身完全透明，只留玻璃按钮；栏下的内容
-              // 由 Scaffold 的渐进模糊带（AdaptiveProgressiveBlur）逐渐消解。
-              // 这样顶栏没有常驻的厚模糊，也没有 1px 硬线，滚动时内容像溶进
-              // 背景而不是撞上一条边界。
-              //
-              // 之前用 automatic（ios27 的 scroll-under 全宽模糊 + 发丝线），
-              // 静止时栏下没有任何过渡，内容直接顶到状态栏；滚动时又会在
-              // 渐变模糊之上再叠一层均匀模糊，形成厚霜。transparent 让模糊
-              // 只由一条可控的渐变色带负责。
-              surfaceStyle: GlassAppBarSurfaceStyle.transparent,
-            ),
+            // 有返回钮 / 有自定义 leading → 左对齐；根页面才居中。
+            centerTitle:
+                (centerTitle ?? true) &&
+                !autoBack &&
+                leading == null &&
+                barLeading == null,
+            leading: [
+              if (barLeading != null)
+                barLeading!.toItem()
+              else if (leading != null)
+                item(leading!)
+              else if (autoBack)
+                GlassBarItem.icon(
+                  icon: const Icon(Icons.chevron_left_rounded, size: 26),
+                  onTap: () => Navigator.maybePop(context),
+                ),
+            ],
+            actions: [
+              for (final a in barActions) a.toItem(),
+              for (final a in actions ?? const <Widget>[]) item(a),
+            ],
+            backgroundColor: backgroundColor ?? const Color(0x00000000),
+            toolbarHeight: toolbarHeight,
+            bottom: bottom,
+            // iOS 27 的 scroll-under：栏本身透明，内容滚到栏下才由官方骨架
+            // 渐变出雾面与发丝线（GlassScaffold 自动协调）。手写模糊带已删。
+            onBack: automaticallyImplyLeading && leading == null
+                ? () => Navigator.maybePop(context)
+                : null,
           );
         }
         return AppBar(

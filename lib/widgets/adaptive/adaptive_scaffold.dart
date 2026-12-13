@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassScaffold, GlassScrollEdgeStyle;
+
+import '../../services/glass_breakpoints.dart';
 import '../../services/ui_style.dart';
-import 'adaptive_progressive_blur.dart';
 
 /// 风格自适应页面骨架。
 ///
@@ -103,103 +106,99 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> {
     final endDrawer = widget.endDrawer;
     final fab = widget.floatingActionButton;
     final sheet = widget.bottomSheet;
+    final scheme = Theme.of(context).colorScheme;
 
     // GlassScaffold 没有 drawer / endDrawer / FAB 槽位。这些页面元素在
-    // 玻璃风格下仍以浮层形式保留：通过 Stack 覆盖在 body 上，避免功能
-    // 丢失（规范禁止玻璃嵌玻璃，所以这里用普通叠层）。
-    Widget? glassBody = widget.body;
-    if (drawer != null || endDrawer != null || fab != null || sheet != null) {
-      final layers = <Widget>[?glassBody];
-      if (sheet != null) layers.add(sheet);
-      if (fab != null) {
-        layers.add(Align(
+    // 玻璃风格下仍以浮层形式保留（规范禁止玻璃嵌玻璃，所以这里用普通叠层）。
+    final overlays = <Widget>[
+      ?sheet,
+      if (fab != null)
+        Align(
           alignment: _fabAlignment(widget.floatingActionButtonLocation),
           child: fab,
-        ));
-      }
-      if (drawer != null) layers.add(drawer);
-      if (endDrawer != null) layers.add(endDrawer);
-      glassBody = Stack(children: layers);
-    }
+        ),
+      ?drawer,
+      ?endDrawer,
+    ];
 
     // GlassScaffold 不是 Material widget，而业务页面里仍有大量
     // IconButton / Chip / CircularProgressIndicator 等 Material 控件
     // 需要 Material 祖先；同时 Material 会下发 DefaultTextStyle，
     // 避免无样式 Text 退回 48pt 红字黄线的错误样式。
-    final materialBody = Material(
+    // 顶部内缩走 MediaQuery 而不是外层 Padding：`ListView/GridView` 在
+    // `padding == null` 时会把 MediaQuery 的垂直 padding 变成自己的
+    // SliverPadding，于是首屏从栏下开始、滚动时内容又能穿过栏下方——
+    // 这才是沉浸式的 contentInset。外面套 Padding 会让列表永远停在栏下沿。
+    final topInset = widget.appBar == null
+        ? 0.0
+        : MediaQuery.paddingOf(context).top +
+              widget.appBar!.preferredSize.height;
+
+    Widget body = Material(
       type: MaterialType.transparency,
       child: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: glassBody ?? const SizedBox.shrink(),
+        child: widget.body ?? const SizedBox.shrink(),
       ),
     );
+    // 顶部让开栏、右侧让开 Duo 竖条：两者都通过 MediaQuery 下发，
+    // 页面里的 SafeArea / ListView 会自动吃到，不需要每页各写一遍。
+    final pad = MediaQuery.paddingOf(context);
+    final gutter = GlassBreakpoints.contentRightGutter(context);
+    final strip = GlassBreakpoints.verticalStripInset(context);
+    final stripOnLeft = GlassBreakpoints.verticalStripOnLeft(context);
 
-    final mq = MediaQuery.maybeOf(context);
-    final topPad = mq?.padding.top ?? 0;
-    final appBarHeight = widget.appBar?.preferredSize.height ?? 0;
-    // 页面自己画头部的（首页、详情、阅读器…）默认不铺全屏模糊带：
-    // 这条带子铺在整个 body 之上，会连固定在顶部的标题一起洗掉。
-    // 自己画头部的页面把带子铺在自己的 Stack 里（ApplePage / 详情页），
-    // 只模糊滚动内容；只有真的用了 appBar 的页面才由骨架负责。
-    final showTopBlur = widget.edgeBlurTop ?? (widget.appBar != null);
-    // 没有 appBar 的页面（首页、详情、分类、短剧 feed、阅读器…）自己在
-    // body 里画头部，按 iOS 工具条 44 给一个兜底高度，保证内容滚到头部
-    // 下方时有渐变过渡而不是硬切。
-    final topBarSpan = appBarHeight > 0 ? appBarHeight : 44.0;
-    final blurHeight = topPad + topBarSpan + 14;
-
-    final content = Stack(
-      children: [
-        // 玻璃必须有可折射的底：一张中性系统灰底（暗色纯黑）+ 顶部白雾。
-        const Positioned.fill(child: _GlassWallpaper()),
-        Positioned.fill(child: materialBody),
-        // 顶部渐进模糊：静止不绘制、滚动淡入。底部不铺——底栏不是滚动
-        // 边缘，铺一层雾只会把最后一行糊掉。
-        if (showTopBlur)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: blurHeight,
-            child: ScrollEdgeBlur(
-              offsetListenable: _offset,
-              height: blurHeight,
-              maxSigma: 22,
-              falloff: 2.0,
-              fadeDistance: 44,
-            ),
-          ),
-        if (widget.bottomNavigationBar != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: SafeArea(top: false, child: widget.bottomNavigationBar!),
-          ),
-      ],
+    // Duo 竖条：布局层直接让出 strip 宽度。只在 MediaQuery 里加 padding
+    // 对「自己写死 padding」的页面无效，正文会铺到竖条底下被压住。
+    if (strip > 0) {
+      body = Padding(
+        padding: stripOnLeft
+            ? EdgeInsets.only(left: strip)
+            : EdgeInsets.only(right: strip),
+        child: body,
+      );
+    }
+    body = MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        // strip 已经由布局层让过，语义 padding 里去掉它，避免页内 SafeArea
+        // 再扣一次（否则内容会被推离栏两倍距离）。
+        padding: pad.copyWith(
+          top: topInset > 0 ? topInset : pad.top,
+          left: stripOnLeft ? 0 : pad.left,
+          right: stripOnLeft ? pad.right : pad.right + gutter,
+          bottom: pad.bottom,
+        ),
+      ),
+      child: body,
     );
 
-    return Scaffold(
-      // 背景由 [_GlassWallpaper] 自己画；Scaffold 不能再压一层实色，
-      // 否则沉浸的「内容铺到屏幕底端」就被这层底色截断了。
-      backgroundColor: Colors.transparent,
+    // R5：全项目只剩**一套**页面骨架——官方 [GlassScaffold]。
+    // 它一次接管四件事：z-order（栏永远压在内容上）、滚动边缘渐隐、
+    // 安全区自动让位、以及两读共享背景采样。此前这里是 Material Scaffold +
+    // 自绘 ScrollEdgeBlur，导致每个页面都得自己算一遍顶栏高度与模糊带，
+    // 也是「固定标题被洗白」那类问题的根源。
+    return GlassScaffold(
+      // 玻璃必须有可折射的底：一张中性系统灰底（暗色纯黑）+ 顶部白雾。
+      background: const _GlassWallpaper(),
+      body: body,
+      appBar: widget.appBar,
+      bottomBar: widget.bottomNavigationBar,
+      // iOS 27 的默认滚动边缘：内容接近栏时柔和消隐。
+      edgeStyle: GlassScrollEdgeStyle.soft,
+      // 顶部边缘只在「这一页真的用了顶栏」时淡入：自己画固定头部的页面
+      // （首页、分类、详情、阅读器）由各自的 Stack 负责，否则那条渐变会把
+      // 固定标题一起洗白——上一版就是因为这个才关掉官方 scroll-edge 的。
+      topEdgeFade: widget.edgeBlurTop ?? (widget.appBar != null),
+      // 与 ApplePage 同一组参数：同一种「内容化开」的观感，不因页面用了
+      // 哪套骨架而不同。
+      bottomEdgeFade: widget.bottomNavigationBar != null,
+      maxSigma: 24,
+      topEdgeFadeExtent: 28,
+      bottomEdgeFadeExtent: 24,
       extendBody: widget.extendBody,
-      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset ?? true,
-      // 不用 GlassScaffold：它的 scroll edge effect（soft/hard）会在 body
-      // 顶部盖一层背景色渐变，把固定在顶部的标题一起洗白——首页「页屿」
-      // 滚动后消失就是这么来的。顶部模糊由上面的 ScrollEdgeBlur 负责，
-      // 只作用在滚动内容上，不碰固定头部。
-      body: widget.appBar == null
-          ? content
-          : Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.only(top: topPad),
-                  child: widget.appBar!,
-                ),
-                Expanded(child: content),
-              ],
-            ),
+      resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
+      backgroundColor: widget.backgroundColor ?? scheme.surface,
+      bodyOverlays: overlays.isEmpty ? null : overlays,
     );
   }
 

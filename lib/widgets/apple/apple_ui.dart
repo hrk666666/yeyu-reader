@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import '../../services/ui_style.dart';
-import '../adaptive/glass_pinned_bar.dart';
-import '../wenku/wenku_glass.dart';
 import '../../theme/glass_theme.dart';
 
 // 让调用页只 import apple_ui 就能拿到 GlassType / GlassMetrics / GlassPalette。
@@ -63,14 +61,10 @@ class AppleCanvas extends StatelessWidget {
       // `_errorTextStyle`——48pt 红色、黄色双下划线的调试样式。
       // 之前「最近搜索」「53 条评论」「正在加载插图」就是被这条缺省样式
       // 抓走的，表现为「字特大 + 荧光笔」。
-      child: Material(
-        type: MaterialType.transparency,
-        child: child,
-      ),
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // 标题
@@ -575,9 +569,7 @@ class AppleSegmented extends StatelessWidget {
     // iOS 26 的分段控件：外层玻璃胶囊 + 内部一枚会「流动」的玻璃指示器
     // （选中项切换时带 jelly / 形变），比自绘的实心滑块更接近系统行为。
     return glass.GlassSegmentedControl(
-      segments: [
-        for (final label in labels) glass.GlassSegment(label: label),
-      ],
+      segments: [for (final label in labels) glass.GlassSegment(label: label)],
       selectedIndex: selectedIndex,
       onSegmentSelected: onSelected,
       height: 36,
@@ -627,9 +619,7 @@ class AppleButton extends StatelessWidget {
         onTap: onPressed ?? () {},
         enabled: onPressed != null,
         height: small ? 30 : 40,
-        shape: glass.LiquidRoundedSuperellipse(
-          borderRadius: small ? 10 : 14,
-        ),
+        shape: glass.LiquidRoundedSuperellipse(borderRadius: small ? 10 : 14),
         style: filled
             ? glass.GlassButtonStyle.prominent
             : glass.GlassButtonStyle.filled,
@@ -698,154 +688,6 @@ class AppleButton extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // 导航层（唯一允许出现玻璃的地方）
 // ---------------------------------------------------------------------------
-
-/// 顶部玻璃栏。
-///
-/// 完全透明，只放圆形玻璃按钮 + 居中标题；栏下内容由页面滚动，
-/// 状态栏区域由 [AppleProgressiveBlur] 渐隐。这是 iOS 26/27 的
-/// 「roll-under」做法：没有常驻厚模糊、没有 1px 硬边。
-class AppleGlassBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppleGlassBar({
-    super.key,
-    this.title,
-    this.leading,
-    this.actions = const [],
-    this.showTitle = true,
-    this.titleOpacity = 1,
-    this.backgroundColor = Colors.transparent,
-    this.routeTitle,
-  });
-
-  final String? title;
-  final Widget? leading;
-  final List<Widget> actions;
-  final bool showTitle;
-
-  /// 工具条标题的不透明度：大标题滚出视口后由 0 渐显到 1。
-  final double titleOpacity;
-
-  /// 工具条底色。默认全透明——模糊只由 [ApplePage] 的渐进带负责。
-  final Color backgroundColor;
-
-  /// 纯文本标题，给官方导航壳的「长按返回钮 → 路由历史菜单」用。
-  final String? routeTitle;
-
-  @override
-  Size get preferredSize =>
-      const Size.fromHeight(GlassMetrics.toolbarHeight + 4);
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    // 官方 pinned 栏：把玻璃按钮注册给导航壳（装在 Navigator 之外），
-    // 于是 push/pop 时按钮留在原地不动，只有页面内容在滑 —— iOS 26 的
-    // 「栏按钮属于导航栈」模型。壳不存在时官方自动退回路由内渲染。
-    return GlassPinnedBar(
-      routeTitle: routeTitle ?? title,
-      // 自定义 leading 会替换官方的自动返回钮（UIKit 语义）；没给时
-      // 由官方提供那个圆形玻璃返回钮。
-      leading: leading,
-      actions: actions,
-      // 玻璃按钮自带形状：用 own，壳把胶囊交还给按钮自己画。
-      // 普通内容（Material 按钮、文字）用 none，壳不画底衬。
-      backgroundFor: (child) => child is AppleGlassIconButton
-          ? glass.GlassBarItemBackground.own
-          : glass.GlassBarItemBackground.none,
-      builder: (context, chrome) => _buildBar(
-        context,
-        scheme: scheme,
-        // 官方把按钮画好放进 chrome；交接完成前是真按钮，之后是等大
-        // 占位，布局不会跳。
-        leading: chrome.leading,
-        actions: chrome.actions,
-      ),
-    );
-  }
-
-  Widget _buildBar(
-    BuildContext context, {
-    required ColorScheme scheme,
-    required Widget? leading,
-    required List<Widget> actions,
-  }) {
-    final hasLeading = leading != null;
-    final titleText = AnimatedOpacity(
-      opacity: showTitle && title != null ? titleOpacity.clamp(0.0, 1.0) : 0,
-      duration: const Duration(milliseconds: 140),
-      child: Text(
-        title ?? '',
-        textAlign: hasLeading ? TextAlign.center : TextAlign.start,
-        style: GlassType.headline.copyWith(color: scheme.onSurface),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-    return ColoredBox(
-      color: backgroundColor,
-      child: SizedBox(
-        height: preferredSize.height,
-        child: hasLeading
-            // 有返回键：标题**绝对居中**，不被两侧按钮宽度带偏。
-            ? Stack(
-                children: [
-                  Positioned.fill(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 60),
-                      child: Center(child: titleText),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 44, child: Center(child: leading)),
-                        const Spacer(),
-                        // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
-                        AppleGlassButtonGroup(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (final a in actions)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 8),
-                                  child: a,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            // 无返回键（tab 根页）：标题左对齐，与内容左缘对齐。
-            : Padding(
-                padding: const EdgeInsets.only(left: 16, right: 12),
-                child: Row(
-                  children: [
-                    Expanded(child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: titleText,
-                    )),
-                    AppleGlassButtonGroup(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (final a in actions)
-                            Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: a,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-      ),
-    );
-  }
-}
 
 /// 顶栏用的圆形玻璃按钮。
 class AppleGlassIconButton extends StatelessWidget {
@@ -1048,9 +890,7 @@ class ApplePillTabs extends StatelessWidget {
           return GestureDetector(
             key: keyBuilder != null
                 ? keyBuilder!(index)
-                : (keyPrefix == null
-                      ? null
-                      : ValueKey('$keyPrefix$index')),
+                : (keyPrefix == null ? null : ValueKey('$keyPrefix$index')),
             onTap: () => onSelected(index),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
@@ -1081,9 +921,7 @@ class ApplePillTabs extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: GlassType.subhead.copyWith(
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                  color: selected
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
+                  color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
                 ),
               ),
             ),

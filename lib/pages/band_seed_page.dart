@@ -6,7 +6,8 @@ import '../services/band_rpk/band_rpk_service.dart';
 import '../services/band_rpk/rpk_repack.dart';
 import '../services/band_seed/seed_books.dart';
 import '../services/band_seed/seed_injector.dart';
-import '../services/book_txt_export.dart' show ExportTarget, ExportWriteException;
+import '../services/book_txt_export.dart'
+    show ExportTarget, ExportWriteException;
 import '../services/imported_book_store.dart';
 import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
@@ -31,7 +32,8 @@ class BandSeedPage extends StatefulWidget {
 }
 
 class _BandSeedPageState extends State<BandSeedPage> {
-  late final ImportedBookStore _store = widget.store ?? ImportedBookStore.instance;
+  late final ImportedBookStore _store =
+      widget.store ?? ImportedBookStore.instance;
   late final BandRpkService _service = widget.service ?? BandRpkService.shared;
   final TextEditingController _packageController = TextEditingController();
 
@@ -100,7 +102,9 @@ class _BandSeedPageState extends State<BandSeedPage> {
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() => _error = error is FormatException ? error.message : '$error');
+      setState(
+        () => _error = error is FormatException ? error.message : '$error',
+      );
     }
   }
 
@@ -148,18 +152,22 @@ class _BandSeedPageState extends State<BandSeedPage> {
       for (var i = 0; i < chosen.length; i++) {
         final book = chosen[i];
         if (mounted) {
-          setState(() => _stage = '读取《${book.title}》(${i + 1}/${chosen.length})');
+          setState(
+            () => _stage = '读取《${book.title}》(${i + 1}/${chosen.length})',
+          );
         }
         final chapters = <SeedSourceChapter>[];
         for (final chapter in book.chapters) {
           final text = await _store.chapterText(book.id, chapter.itemId);
           chapters.add(SeedSourceChapter(title: chapter.title, text: text));
         }
-        sources.add(SeedSourceBook(
-          title: book.title,
-          author: book.author,
-          chapters: chapters,
-        ));
+        sources.add(
+          SeedSourceBook(
+            title: book.title,
+            author: book.author,
+            chapters: chapters,
+          ),
+        );
       }
       if (!mounted) return;
       final artifact = await _service.buildSeeded(
@@ -235,55 +243,61 @@ class _BandSeedPageState extends State<BandSeedPage> {
     final manifest = _manifest;
     final gutter = isGlassUi ? 0.0 : 16.0;
     final content = ListView(
-        padding: EdgeInsets.fromLTRB(gutter, isGlassUi ? 4 : 12, gutter, 32),
-        children: <Widget>[
-          _intro(theme),
+      padding: EdgeInsets.fromLTRB(gutter, isGlassUi ? 4 : 12, gutter, 32),
+      children: <Widget>[
+        _intro(theme),
+        const SizedBox(height: 12),
+        _fileCard(theme),
+        if (_entryKind == SeedEntryKind.bytecode) ...<Widget>[
           const SizedBox(height: 12),
-          _fileCard(theme),
-          if (_entryKind == SeedEntryKind.bytecode) ...<Widget>[
-            const SizedBox(height: 12),
-            _notice(
-              theme,
-              Icons.swap_horiz,
-              '入口是编译后的 app.jsc',
-              '没关系：出包时会把 app.jsc 换成带书数据的明文入口，页面字节码原样保留，'
-              '书架、阅读、设置都不变。',
-            ),
-          ],
-          const SizedBox(height: 12),
-          _booksCard(theme),
-          if (manifest != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _renameCard(theme, manifest),
-            const SizedBox(height: 16),
-            AdaptiveButton.icon(
-              onPressed: _busy || _entryKind == SeedEntryKind.unknown
-                  ? null
-                  : _build,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.playlist_add_check),
-              label: Text(_busy ? (_stage ?? '处理中') : '生成内置书安装包'),
-            ),
-          ],
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _notice(theme, Icons.error_outline, '没能生成', _error!),
-          ],
-          if (_artifact != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _resultCard(theme, _artifact!),
-          ],
+          _notice(
+            theme,
+            Icons.swap_horiz,
+            '入口是编译后的 app.jsc',
+            '没关系：出包时会把 app.jsc 换成带书数据的明文入口，页面字节码原样保留，'
+                '书架、阅读、设置都不变。',
+          ),
         ],
-      );
+        const SizedBox(height: 12),
+        _booksCard(theme),
+        if (manifest != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _renameCard(theme, manifest),
+          const SizedBox(height: 16),
+          AdaptiveButton.icon(
+            onPressed: _busy || _entryKind == SeedEntryKind.unknown
+                ? null
+                : _build,
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.playlist_add_check),
+            label: Text(_busy ? (_stage ?? '处理中') : '生成内置书安装包'),
+          ),
+        ],
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _notice(theme, Icons.error_outline, '没能生成', _error!),
+        ],
+        if (_artifact != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _resultCard(theme, _artifact!),
+        ],
+      ],
+    );
     // 玻璃版：iOS 大标题 + 玻璃返回键。原骨架没有 leading，这几个工具页
     // 进去之后连返回都没有（只能靠系统手势），顺手一起修掉。
     if (isGlassUi) {
-      return ApplePage(title: '内置书安装包', showBack: true, body: content);
+      return ApplePage(
+        title: '内置书安装包',
+        showBack: true,
+        // 固定内容（说明 + 操作按钮），不滚动：整体让开导航栏。
+        fixedBody: true,
+        body: content,
+      );
     }
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(title: const Text('内置书安装包')),
@@ -379,9 +393,11 @@ class _BandSeedPageState extends State<BandSeedPage> {
           AdaptiveListTile(
             leading: const Icon(Icons.library_books_outlined),
             title: const Text('选择要打进包里的书'),
-            subtitle: Text(_selected.isEmpty
-                ? '共 ${_books.length} 本可选'
-                : '已选 ${_selected.length} 本 / $chapters 章'),
+            subtitle: Text(
+              _selected.isEmpty
+                  ? '共 ${_books.length} 本可选'
+                  : '已选 ${_selected.length} 本 / $chapters 章',
+            ),
           ),
           for (final book in _books)
             CheckboxListTile(
@@ -389,7 +405,11 @@ class _BandSeedPageState extends State<BandSeedPage> {
               onChanged: _busy
                   ? null
                   : (value) => _toggle(book.id, value ?? false),
-              title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(
+                book.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               subtitle: Text(
                 '${book.author.isEmpty ? '佚名' : book.author} · ${book.chapters.length} 章',
                 maxLines: 1,
@@ -449,7 +469,10 @@ class _BandSeedPageState extends State<BandSeedPage> {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Icon(Icons.check_circle_outline, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.check_circle_outline,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('打包完成', style: theme.textTheme.titleMedium),
@@ -459,9 +482,13 @@ class _BandSeedPageState extends State<BandSeedPage> {
             const SizedBox(height: 12),
             _row(theme, '文件', artifact.fileName),
             _row(theme, '大小', _formatSize(artifact.sizeBytes)),
-            _row(theme, '包名', artifact.renamed
-                ? '${artifact.oldPackage} → ${artifact.newPackage}'
-                : artifact.newPackage),
+            _row(
+              theme,
+              '包名',
+              artifact.renamed
+                  ? '${artifact.oldPackage} → ${artifact.newPackage}'
+                  : artifact.newPackage,
+            ),
             const SizedBox(height: 12),
             Row(
               children: <Widget>[
@@ -488,12 +515,7 @@ class _BandSeedPageState extends State<BandSeedPage> {
     );
   }
 
-  Widget _notice(
-    ThemeData theme,
-    IconData icon,
-    String title,
-    String body,
-  ) {
+  Widget _notice(ThemeData theme, IconData icon, String title, String body) {
     return AdaptiveCard(
       elevation: 0,
       color: theme.colorScheme.errorContainer,
@@ -545,9 +567,7 @@ class _BandSeedPageState extends State<BandSeedPage> {
               ),
             ),
           ),
-          Expanded(
-            child: Text(value, style: theme.textTheme.bodySmall),
-          ),
+          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
         ],
       ),
     );

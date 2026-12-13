@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 
 import 'adaptive/adaptive_progressive_blur.dart';
 import 'package:flutter/services.dart';
@@ -4100,6 +4101,11 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     ),
   );
 
+  /// 旧栏动作（图标 + 文字）：倍速 / 清晰度 / 清屏 / 设置。
+  ///
+  /// C3：原先是裸 GestureDetector + 白字，玻璃风格下这块**完全没有材质**。
+  /// 现在套官方玻璃按钮：半透明玻璃面 + 高光，图标与文字保持白色，
+  /// 在黑底视频上能看出玻璃层次（iOS 26 播放器控件就是这么做的）。
   Widget _legacyAction(
     String key,
     String label,
@@ -4107,50 +4113,43 @@ class _VideoPlayerChromeState extends State<VideoPlayerChrome>
     VoidCallback onTap,
   ) => Semantics(
     button: true,
-    child: GestureDetector(
+    child: glass.GlassButton.custom(
       key: ValueKey(key),
-      behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            icon,
-            const SizedBox(width: 2),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 14, color: Colors.white),
-            ),
-          ],
-        ),
+      size: glass.GlassButtonSize.small,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          icon,
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 14, color: Colors.white),
+          ),
+        ],
       ),
     ),
   );
 
+  /// 屏幕上的文字按钮（倍速 / 清屏 / 设置）。
+  ///
+  /// C3：这些按钮原先是纯白文字 + GestureDetector，**一点玻璃都没有**——
+  /// 整页切换到玻璃风格后播放器看起来还是老样子（全项目唯一零玻璃的大页）。
+  /// 现在换成官方玻璃按钮：半透明玻璃面 + 高光，字仍是白色，
+  /// 在黑底视频上能看出材质层次，也符合 iOS 26 播放器控件的形态。
   Widget _screenTextButton(String key, String label, VoidCallback onTap) =>
       Semantics(
         button: true,
-        child: GestureDetector(
+        child: glass.GlassButton.custom(
           key: ValueKey(key),
-          behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+          size: glass.GlassButtonSize.small,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
             ),
           ),
         ),

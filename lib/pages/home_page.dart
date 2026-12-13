@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/glass_breakpoints.dart';
 import '../models/home_cell.dart';
 import '../models/media_item.dart';
 import '../services/api_client.dart';
 import '../services/app_log.dart';
-import '../services/book_open_preferences.dart';
 import '../services/chapter_cache_store.dart';
 import '../services/desktop_platform.dart';
 import '../services/ui_style.dart';
@@ -15,7 +15,6 @@ import '../services/home_continue_preferences.dart';
 import '../services/home_page_affinity.dart';
 import '../services/library_store.dart';
 import '../theme/glass_theme.dart';
-import '../theme/md3.dart';
 import '../widgets/home/home_archive.dart';
 import '../widgets/home/home_cell_blocks.dart';
 import '../widgets/home/home_cell_renderers.dart';
@@ -28,7 +27,6 @@ import '../widgets/home/home_shelf.dart';
 import '../widgets/home/home_skeleton.dart';
 import '../widgets/home/home_tab_bar.dart';
 import '../widgets/tab_swipe_area.dart';
-import 'cached_book_reader.dart';
 import 'category_page.dart';
 import 'detail_page.dart';
 import 'rank_page.dart';
@@ -271,7 +269,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth:
-                isWindowsDesktop || MediaQuery.sizeOf(context).width >= 840
+                isWindowsDesktop ||
+                    MediaQuery.sizeOf(context).width >=
+                        GlassBreakpoints.contentWide
                 ? double.infinity
                 : 840,
           ),
@@ -280,6 +280,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: Column(
               children: [
                 HomeMasthead(onSearch: _openSearch, onCategory: _openCategory),
+                // 玻璃圆钮有外扩高光，几何上贴着分段控件会看成「压住」。
+                // 栏自身高度被壳锁死（44），所以间距必须由外部插入，
+                // 不能靠给栏加 padding。Duo 外屏高度紧张也保留这条缝。
+                // 实测：栏底到分段控件 8pt 时，玻璃圆钮的外扩高光约占 6pt，
+                // 看上去仍是「贴着」。取 16 才留出真正的视觉缝。
+                if (isGlassUi) const SizedBox(height: 16),
                 HomeTabBar(
                   selectedIndex: state.tabIndex,
                   onSelect: _selectTab,
@@ -435,7 +441,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
     if (blockBody != null) {
       return [
-        if (now != null) _continueRow(now),
+        // R1：继续阅读已上移为 tab 栏上方的 accessory（main.dart 的
+        // GlassTabBar.bottomAccessory），不再占内容流的第一屏位置。
         ...blockBody,
         _footer(state),
         _bottomSpacer(context),
@@ -443,7 +450,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
     if (items.isNotEmpty) {
       return [
-        if (now != null) _continueRow(now),
         ..._fallbackGrid(state, items, gridWidth, lead: lead),
         _footer(state),
         _bottomSpacer(context),
@@ -480,14 +486,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (now == null) return null;
     return HomeContinuePreferences.instance.isDismissed(now.item) ? null : now;
   }
-
-  Widget _continueRow(ReadingNow now) => SliverToBoxAdapter(
-    child: HomeContinueRow(
-      now: now,
-      onOpen: () => _resumeItem(now.item),
-      onDismiss: () => HomeContinuePreferences.instance.dismiss(now.item),
-    ),
-  );
 
   void _logShape(HomeState state, bool blocks) {
     // 设备日志：分类页到底画的是区块还是卡片网格、画了多少张。听书出问题时
@@ -746,18 +744,5 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _openItem(MediaItem item) {
     openBookDetail(context, item);
-  }
-
-  Future<void> _resumeItem(MediaItem item) async {
-    if (await openRecentBook(
-      context,
-      item,
-      cache: widget.cacheStore,
-      readerStore: widget.readerStore,
-    )) {
-      return;
-    }
-    if (!mounted) return;
-    await openBookDetail(context, item, entry: BookOpenEntry.shelf);
   }
 }

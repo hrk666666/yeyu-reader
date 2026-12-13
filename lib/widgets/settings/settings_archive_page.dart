@@ -19,6 +19,8 @@ import 'package:flutter/material.dart';
 
 import '../wenku/wenku_ui.dart';
 import 'package:fqapp/widgets/adaptive/adaptive.dart';
+import 'package:fqapp/services/ui_style.dart';
+import 'package:fqapp/widgets/apple/apple_page.dart';
 
 /// [ArchiveFeaturePage] with a back affordance only when there is something
 /// to pop.
@@ -39,6 +41,16 @@ class SettingsArchivePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    // 玻璃版：走官方骨架（`ApplePage` + `GlassAppBar.pinned`），
+    // 与其它设置页保持同一套顶栏；MD3 保留档案版式。
+    if (isGlassUi) {
+      return ApplePage(
+        title: title,
+        showBack: canPop,
+        actions: actions,
+        body: child,
+      );
+    }
     return WenkuPage(
       header: ArchiveHeaderBar(
         leading: canPop

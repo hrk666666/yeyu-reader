@@ -3,14 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import '../services/band_rpk/band_rpk_service.dart';
 import 'band_seed_page.dart';
 import '../services/band_rpk/rpk_repack.dart';
-import '../services/book_txt_export.dart' show ExportTarget, ExportWriteException;
+import '../services/book_txt_export.dart'
+    show ExportTarget, ExportWriteException;
 import '../services/ui_style.dart';
 import '../widgets/adaptive/adaptive.dart';
 import '../widgets/apple/apple_page.dart';
-import '../widgets/apple/apple_ui.dart';
 import 'package:fqapp/theme/md3.dart';
 import '../widgets/adaptive/adaptive_switch_tile.dart';
 import '../theme/page_route.dart';
@@ -164,50 +165,54 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
     final manifest = _manifest;
     final gutter = isGlassUi ? 0.0 : 16.0;
     final content = ListView(
-        padding: EdgeInsets.fromLTRB(gutter, isGlassUi ? 4 : 12, gutter, 32),
-        children: <Widget>[
-          _intro(theme),
+      padding: EdgeInsets.fromLTRB(gutter, isGlassUi ? 4 : 12, gutter, 32),
+      children: <Widget>[
+        _intro(theme),
+        const SizedBox(height: 12),
+        _fileCard(theme, source, manifest),
+        if (manifest != null) ...<Widget>[
           const SizedBox(height: 12),
-          _fileCard(theme, source, manifest),
-          if (manifest != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _renameCard(theme, manifest),
-            const SizedBox(height: 16),
-            AdaptiveButton.icon(
-              onPressed: _busy ? null : _build,
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Icon(_rename ? Icons.auto_fix_high : Icons.inventory_2_outlined),
-              label: Text(_busy
-                  ? (_stage ?? '处理中')
-                  : (_rename ? '生成共存版安装包' : '准备原包')),
+          _renameCard(theme, manifest),
+          const SizedBox(height: 16),
+          AdaptiveButton.icon(
+            onPressed: _busy ? null : _build,
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    _rename ? Icons.auto_fix_high : Icons.inventory_2_outlined,
+                  ),
+            label: Text(
+              _busy ? (_stage ?? '处理中') : (_rename ? '生成共存版安装包' : '准备原包'),
             ),
-          ],
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _errorCard(theme, _error!),
-          ],
-          if (_artifact != null) ...<Widget>[
-            const SizedBox(height: 12),
-            _resultCard(theme, _artifact!),
-          ],
+          ),
         ],
-      );
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _errorCard(theme, _error!),
+        ],
+        if (_artifact != null) ...<Widget>[
+          const SizedBox(height: 12),
+          _resultCard(theme, _artifact!),
+        ],
+      ],
+    );
     if (isGlassUi) {
       return ApplePage(
         title: '手环安装包工具',
         showBack: true,
-        actions: [
-          AppleGlassIconButton(
+        // 固定内容（说明 + 操作按钮），不滚动：整体让开导航栏。
+        fixedBody: true,
+        barActions: [
+          GlassBarAction(
             icon: Icons.library_add_outlined,
-            tooltip: '内置书安装包',
-            onPressed: () => Navigator.of(context).push(
-              appPageRoute<void>(builder: (_) => const BandSeedPage()),
-            ),
+            label: '内置书安装包',
+            onTap: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(builder: (_) => const BandSeedPage())),
           ),
         ],
         body: content,
@@ -216,13 +221,13 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
     return AdaptiveScaffold(
       appBar: AdaptiveAppBar(
         title: const Text('手环安装包工具'),
-        actions: <Widget>[
-          AdaptiveIconButton(
-            tooltip: '内置书安装包',
-            icon: const Icon(Icons.library_add_outlined),
-            onPressed: () => Navigator.of(context).push(
-              appPageRoute<void>(builder: (_) => const BandSeedPage()),
-            ),
+        barActions: [
+          GlassBarAction(
+            icon: Icons.library_add_outlined,
+            label: '内置书安装包',
+            onTap: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(builder: (_) => const BandSeedPage())),
           ),
         ],
       ),
@@ -337,11 +342,12 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
                           onPressed: _busy
                               ? null
                               : () => setState(() {
-                                    _packageController.text =
-                                        _defaultPackage(manifest.package);
-                                    _packageEdited = false;
-                                    _packageError = null;
-                                  }),
+                                  _packageController.text = _defaultPackage(
+                                    manifest.package,
+                                  );
+                                  _packageEdited = false;
+                                  _packageError = null;
+                                }),
                         )
                       : null,
                 ),
@@ -414,7 +420,10 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(Icons.error_outline, color: theme.colorScheme.onErrorContainer),
+            Icon(
+              Icons.error_outline,
+              color: theme.colorScheme.onErrorContainer,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -445,9 +454,7 @@ class _BandRpkToolPageState extends State<BandRpkToolPage> {
               ),
             ),
           ),
-          Expanded(
-            child: Text(value, style: theme.textTheme.bodySmall),
-          ),
+          Expanded(child: Text(value, style: theme.textTheme.bodySmall)),
         ],
       ),
     );

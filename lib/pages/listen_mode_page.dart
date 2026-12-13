@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../services/ui_style.dart';
 import '../theme/md3.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -318,7 +319,10 @@ class _ListenModePageState extends State<ListenModePage>
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          // 玻璃骨架已用 MediaQuery 把「状态栏 + 栏高」算进内容内缩，
+          // SafeArea 若再吃一次 top 就会多空出一条栏高。
           body: SafeArea(
+            top: !isGlassUi,
             child: Column(
               children: [
                 Expanded(

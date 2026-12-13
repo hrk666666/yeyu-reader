@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../services/ui_style.dart';
 import '../../theme/md3.dart';
 import '../apple/apple_ui.dart';
-import '../adaptive/glass_pinned_bar.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import 'home_archive.dart';
 import 'home_design.dart';
@@ -34,53 +33,37 @@ class HomeMasthead extends StatelessWidget {
     if (isGlassUi) {
       // 玻璃版：标题与两个入口按钮**同一行**（iOS inline 标题）。
       // 不再有档案编号行——`YEYU READER / STORY ARCHIVE` 是 MD3 的装饰。
+      //
+      // 两个入口用 `GlassBarItem.icon` 声明为**数据**：只有这样
+      // GlassNavigationShell 才能把它们和标签栏一起搬进 Duo 右侧竖栏。
+      // 之前它们是 AppleGlassIconButton（自定义 widget），壳不 hoist
+      // 任意 widget，所以竖条里只剩标签栏、按钮仍留在内容区右上角。
       final scheme = Theme.of(context).colorScheme;
-      final search = AppleGlassIconButton(
-        icon: Icons.search,
-        onPressed: onSearch,
-        tooltip: '搜索',
-      );
-      final category = onCategory == null
-          ? null
-          : AppleGlassIconButton(
-              icon: Icons.grid_view_rounded,
-              onPressed: onCategory!,
-              tooltip: '分类',
-            );
-      // 官方 pinned 栏：入口按钮交给导航壳托管，push 详情页时留在原地
-      // 不动（iOS 26：栏按钮属于导航栈）。
-      return GlassPinnedBar(
-        routeTitle: brand,
-        actions: [if (category != null) category, search],
-        background: glass.GlassBarItemBackground.own,
-        builder: (context, chrome) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 2, 12, 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  brand,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GlassType.title2.copyWith(color: scheme.onSurface),
-                ),
-              ),
-              // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
-              AppleGlassButtonGroup(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final a in chrome.actions)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: a,
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+      return glass.GlassAppBar.pinned(
+        title: Text(
+          brand,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GlassType.title2.copyWith(color: scheme.onSurface),
         ),
+        // 首页是 tab 主页、没有返回键：标题左对齐（与二级页一致），
+        // 右侧留给动作按钮。
+        centerTitle: false,
+        routeTitle: brand,
+        surfaceStyle: glass.GlassAppBarSurfaceStyle.transparent,
+        actions: [
+          if (onCategory != null)
+            glass.GlassBarItem.icon(
+              icon: const Icon(Icons.grid_view_rounded, size: 18),
+              onTap: onCategory!,
+              label: '分类',
+            ),
+          glass.GlassBarItem.icon(
+            icon: const Icon(Icons.search, size: 18),
+            onTap: onSearch,
+            label: '搜索',
+          ),
+        ],
       );
     }
     return Padding(
@@ -95,9 +78,9 @@ class HomeMasthead extends StatelessWidget {
                 Text(
                   brand,
                   maxLines: 1,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: palette.ink,
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(color: palette.ink),
                 ),
                 const SizedBox(height: 3),
                 const HomeCode(brandCode, size: 8),

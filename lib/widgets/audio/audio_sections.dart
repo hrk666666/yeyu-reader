@@ -1,3 +1,4 @@
+import '../../services/glass_breakpoints.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -47,7 +48,9 @@ class AudioTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = theme ?? AudioPageThemeScope.of(context);
-    final height = MediaQuery.sizeOf(context).width < 600
+    // 断点统一走 GlassBreakpoints：页面不得再写裸宽度数字（M3 门禁）。
+    final height =
+        MediaQuery.sizeOf(context).width < GlassBreakpoints.compactMax
         ? phoneHeight
         : desktopHeight;
     return SizedBox(
@@ -1499,7 +1502,10 @@ class _AudioIntroCardState extends State<AudioIntroCard> {
           children: [
             _header(theme),
             const SizedBox(height: 10),
-            AdaptiveDivider(height: 1, color: theme.line.withValues(alpha: 0.7)),
+            AdaptiveDivider(
+              height: 1,
+              color: theme.line.withValues(alpha: 0.7),
+            ),
             const SizedBox(height: 10),
             Text(
               '简介',

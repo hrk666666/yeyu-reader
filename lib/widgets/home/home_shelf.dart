@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../shell/shell_continue_accessory.dart';
 import 'home_archive.dart';
 import 'home_design.dart';
 
@@ -29,7 +30,12 @@ const double homeSectionGap = 20;
 /// Bottom clearance above the floating navigation bar: bar 64 + its 8dp
 /// padding + the system inset + 24dp of breathing room.
 double homeBottomClearance(BuildContext context) =>
-    64 + 8 + MediaQuery.paddingOf(context).bottom + 24;
+    64 +
+    8 +
+    MediaQuery.paddingOf(context).bottom +
+    24 +
+    // R1：tab 栏上方的「继续阅读」条是浮层，最后一行要被它整体让开。
+    shellAccessoryClearance(context);
 
 /// 宽屏（≥900dp）上一格卡片的目标宽度：列数由它反推，不再按断点给固定列数。
 ///
@@ -142,9 +148,9 @@ class HomeSectionHeader extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: palette.ink,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(color: palette.ink),
             ),
           ),
           if (action != null) ...[const SizedBox(width: 12), action!],

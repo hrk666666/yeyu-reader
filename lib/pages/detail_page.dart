@@ -1,3 +1,4 @@
+import '../services/glass_breakpoints.dart';
 import '../widgets/desktop_chapter_sidebar.dart';
 import '../services/desktop_platform.dart';
 import 'dart:async';
@@ -30,10 +31,16 @@ import '../theme/md3.dart';
 import '../services/band_book/band_book_catalog.dart';
 import 'band_book_page.dart';
 import '../services/ui_style.dart';
-import '../widgets/adaptive/adaptive_progressive_blur.dart';
 import '../widgets/apple/apple_ui.dart';
-import '../widgets/adaptive/glass_pinned_bar.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    as glass
+    show
+        GlassAppBar,
+        GlassAppBarSurfaceStyle,
+        GlassBarItem,
+        GlassBarItemBackground,
+        GlassScaffold,
+        GlassScrollEdgeStyle;
 import '../widgets/detail/detail_archive.dart';
 import '../widgets/detail/detail_description.dart';
 import '../widgets/detail/detail_directory_sheet.dart';
@@ -238,7 +245,10 @@ class _DetailPageState extends State<DetailPage> {
 
   Future<void> _toggleShelf() async {
     if (!ShelfStore.instance.isReady) {
-      adaptiveShowSnackBar(context, const SnackBar(content: Text('本地书架暂不可用，请重试')));
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(content: Text('本地书架暂不可用，请重试')),
+      );
       return;
     }
     final detail = _bookDetail;
@@ -263,10 +273,13 @@ class _DetailPageState extends State<DetailPage> {
           );
     final added = await ShelfStore.instance.toggle(item);
     if (!mounted) return;
-    adaptiveShowSnackBar(context, SnackBar(
+    adaptiveShowSnackBar(
+      context,
+      SnackBar(
         content: Text(added ? '已加入书架' : '已移出书架'),
         duration: const Duration(seconds: 2),
-      ),);
+      ),
+    );
   }
 
   @override
@@ -543,7 +556,9 @@ class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
     final palette = HomePalette.of(context);
-    final desktop = isWindowsDesktop && MediaQuery.sizeOf(context).width >= 700;
+    final desktop =
+        isWindowsDesktop &&
+        MediaQuery.sizeOf(context).width >= GlassBreakpoints.detailTwoPane;
     final overlay =
         (palette.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
             .copyWith(
@@ -558,6 +573,42 @@ class _DetailPageState extends State<DetailPage> {
         child: AdaptiveScaffold(
           backgroundColor: palette.canvas,
           body: _desktopBody(palette),
+        ),
+      );
+    }
+    if (isGlassUi) {
+      // C3/D4：玻璃版走官方骨架。
+      //
+      // 之前是 `WenkuPage`（普通 Scaffold）+ 自绘顶栏 + 自绘模糊带，三处
+      // 问题：① 顶栏按钮是 `GlassBarItem.custom`（任意 widget），官方
+      // **不 hoist 任意 widget**，所以按钮进不了 Duo 竖栏；② 壳绘制的
+      // pinned items 与页面自绘的栏坐标系不一致，按钮会飘到屏幕中间；
+      // ③ 滚动边缘是手写的模糊带，不是官方的 scroll-edge。
+      // 换成 `GlassScaffold` + `GlassAppBar.pinned` 后三件事一起解决。
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlay,
+        child: WenkuScope(
+          child: glass.GlassScaffold(
+            background: AppleCanvas(child: const SizedBox.expand()),
+            appBar: _glassToolbar(context),
+            // GlassScaffold 不是 Material widget：页面里大量裸 Text / Icon /
+            // 分割线靠 Material 下发 DefaultTextStyle。缺了它，没写 style 的
+            // Text 会退回引擎默认样式（黄线 + 缺字），整页看起来像坏掉。
+            body: Material(
+              type: MaterialType.transparency,
+              child: DefaultTextStyle(
+                style:
+                    Theme.of(context).textTheme.bodyMedium ??
+                    const TextStyle(fontSize: 14),
+                child: _phoneBody(context),
+              ),
+            ),
+            // 顶部 / 底部渐进模糊：内容滚到栏区逐渐化开（官方 soft 观感）。
+            topEdgeFade: true,
+            bottomEdgeFade: true,
+            edgeStyle: glass.GlassScrollEdgeStyle.soft,
+            maxSigma: 24,
+          ),
         ),
       );
     }
@@ -579,77 +630,106 @@ class _DetailPageState extends State<DetailPage> {
   ///
   /// 与 MD3 的 SliverAppBar.medium 的区别不只是外观——原生详情页的工具条
   /// 固定 44 高、标题居中且不随滚动放大缩小，大标题属于内容层。
-  Widget _glassToolbar(BuildContext context, EdgeInsets safe) {
+  /// 玻璃版顶部工具条：官方 `GlassAppBar.pinned`。
+  ///
+  /// 按钮必须声明成**数据**（`GlassBarItem.icon`）而不是 widget：官方
+  /// 导航壳只托管数据项，任意 widget 不会被搬进 iPhone Duo 的竖栏。
+  /// 改成数据项后，按钮既能进竖栏（与标签栏一起排布），位置也由官方
+  /// 统一管理——不会再像自绘顶栏那样飘到屏幕中间。
+  Widget _glassToolbar(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // 官方 pinned 栏：玻璃按钮交给导航壳托管，push/pop 时留在原地不动。
-    final back = AppleGlassBackButton(onPressed: () => Navigator.maybePop(context));
-    final actions = <Widget>[
-      if (_isBook) ...[
-        AppleGlassIconButton(
-          key: const Key('detail_action_听书'),
-          icon: CupertinoIcons.headphones,
-          tooltip: '听书',
-          onPressed: _openListening,
-        ),
-        const SizedBox(width: 8),
-        AppleGlassIconButton(
-          key: const Key('detail_action_send_to_band'),
-          icon: Icons.watch_outlined,
-          tooltip: '传到手环',
-          onPressed: _allChapters.isEmpty ? null : _sendToBand,
-        ),
-        const SizedBox(width: 8),
-        AppleGlassIconButton(
-          key: const Key('detail_action_下载'),
-          icon: _downloadProgress == null
-              ? CupertinoIcons.cloud_download
-              : CupertinoIcons.arrow_down_circle,
-          tooltip: '缓存图书',
-          onPressed: _showDownloadSheet,
+    // Duo 竖栏姿态：栏按钮已经进了右侧竖条（返回键在顶、三个动作在下），
+    // 内容区再留一个导航标题就会变成「按钮在右上、标题在左上」两块分离的
+    // 玻璃，而且它会压住封面。所以竖栏下不画标题——内容里本来就有书名。
+    final inStrip = GlassBreakpoints.hasVerticalStrip(context);
+    return glass.GlassAppBar.pinned(
+      title: inStrip
+          ? null
+          : Text(
+              _pageTitle,
+              key: const Key('detail_page_title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GlassType.headline.copyWith(color: scheme.onSurface),
+            ),
+      // 二级页有返回键：标题紧贴返回键右侧左对齐，不居中。
+      centerTitle: false,
+      routeTitle: inStrip ? null : _pageTitle,
+      leading: [
+        glass.GlassBarItem.icon(
+          icon: const Icon(CupertinoIcons.back, size: 22),
+          onTap: () => Navigator.maybePop(context),
+          label: '返回',
         ),
       ],
-    ];
-    return GlassPinnedBar(
-      routeTitle: _pageTitle,
-      leading: back,
-      actions: actions,
-      // 圆形玻璃按钮自带形状：壳把胶囊交还给按钮自己画。
-      background: glass.GlassBarItemBackground.own,
-      builder: (context, chrome) => Padding(
-        padding: EdgeInsets.only(top: safe.top, left: 14, right: 14),
-        child: SizedBox(
-          height: GlassMetrics.toolbarHeight,
-          child: Row(
-            children: [
-              chrome.leading ?? const SizedBox.shrink(),
-              Expanded(
-                child: Center(
-                  child: Text(
-                    _pageTitle,
-                    key: const Key('detail_page_title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GlassType.headline.copyWith(color: scheme.onSurface),
-                  ),
-                ),
-              ),
-              // 官方渲染层：premium 质量 + 同层相邻玻璃融合。
-              AppleGlassButtonGroup(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final a in chrome.actions)
-                      Padding(padding: const EdgeInsets.only(left: 8), child: a),
-                  ],
-                ),
-              ),
-            ],
+      actions: [
+        if (_isBook)
+          glass.GlassBarItem.icon(
+            icon: const Icon(
+              CupertinoIcons.headphones,
+              size: 20,
+              key: Key('detail_action_听书'),
+            ),
+            onTap: _openListening,
+            label: '听书',
           ),
-        ),
-      ),
+        if (_isBook)
+          glass.GlassBarItem.icon(
+            icon: const Icon(
+              Icons.watch_outlined,
+              size: 20,
+              key: Key('detail_action_send_to_band'),
+            ),
+            onTap: _sendToBand,
+            enabled: _allChapters.isNotEmpty,
+            label: '传到手环',
+          ),
+        if (_isBook)
+          glass.GlassBarItem.icon(
+            icon: Icon(
+              _downloadProgress == null
+                  ? CupertinoIcons.cloud_download
+                  : CupertinoIcons.arrow_down_circle,
+              size: 20,
+              key: const Key('detail_action_下载'),
+            ),
+            onTap: _showDownloadSheet,
+            label: '缓存图书',
+          ),
+        if (_downloadProgress case final progress?)
+          // 下载进度是个自定义 widget，官方不 hoist 任意 widget，
+          // 所以它留在栏里而不是进竖栏（库的能力边界）。
+          glass.GlassBarItem.custom(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: SizedBox.square(
+                key: const Key('detail_download_progress'),
+                dimension: 16,
+                // Determinate: a running whole-book batch must not keep an
+                // endless animation (and pumpAndSettle) alive.
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  value: progress.total == 0
+                      ? 0
+                      : progress.completed / progress.total,
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            background: glass.GlassBarItemBackground.none,
+          ),
+      ],
+      // 栏自己不画厚雾面：顶部的「渐进式模糊」交给 GlassScaffold 的
+      // soft scroll-edge（内容越靠近顶端越虚，静止时完全不画）。
+      surfaceStyle: glass.GlassAppBarSurfaceStyle.transparent,
+      // 圆钮视觉直径 36、命中区 44，默认 8 的内边距会让标题紧贴按钮。
+      padding: const EdgeInsets.symmetric(horizontal: 12),
     );
   }
 
+  /// 官方 MD3 medium top app bar：返回 / 标题 / 听书 / 缓存 / 下载进度。
+  /// scrollUnder 行为（scrolledUnderElevation + surfaceTintColor）由官方
+  /// AppBarTheme 提供，见 AppTheme.createTheme。
   Widget _archiveHeader(BuildContext context) => SliverAppBar.medium(
     pinned: true,
     leading: AdaptiveIconButton(
@@ -715,7 +795,10 @@ class _DetailPageState extends State<DetailPage> {
   /// identity block, sections and the inline catalogue, plus the bottom dock.
   Widget _phoneBody(BuildContext context) {
     final safe = MediaQuery.paddingOf(context);
-    final edge = MediaQuery.sizeOf(context).width >= 700 ? 40.0 : 24.0;
+    final edge =
+        MediaQuery.sizeOf(context).width >= GlassBreakpoints.detailTwoPane
+        ? 40.0
+        : 24.0;
     final geometry = glassActionDockGeometry(
       context,
       primary: _readBarLabel,
@@ -750,35 +833,68 @@ class _DetailPageState extends State<DetailPage> {
                   // 不再走 SliverAppBar.medium 的折叠大标题——原生详情页
                   // 是「居中标题栏 + 内容里的大标题」，两者不联动缩放。
                   if (!isGlassUi) _archiveHeader(context),
+                  // 玻璃版：顶部内缩放在**滚动内容里**（SliverPadding），
+                  // 这样首屏从栏下开始、滚动时内容又能穿过栏下方被官方
+                  // scroll-edge 吃掉——这才是沉浸。MD3 版由 SliverAppBar.medium
+                  // 自己处理位置。
                   if (isGlassUi)
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height:
-                            safe.top + GlassMetrics.toolbarHeight + 4,
+                    SliverPadding(
+                      padding: EdgeInsets.only(
+                        top: safe.top + GlassMetrics.toolbarHeight,
+                      ),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              edge + safe.left,
+                              16,
+                              edge + safe.right,
+                              0,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: _phoneIntro(context),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              edge + safe.left,
+                              0,
+                              edge + safe.right,
+                              0,
+                            ),
+                            sliver: SliverList.builder(
+                              itemCount: entries.length,
+                              itemBuilder: (context, index) =>
+                                  _directoryEntry(entries[index]),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        edge + safe.left,
+                        16,
+                        edge + safe.right,
+                        0,
+                      ),
+                      sliver: SliverToBoxAdapter(child: _phoneIntro(context)),
+                    ),
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        edge + safe.left,
+                        0,
+                        edge + safe.right,
+                        0,
+                      ),
+                      sliver: SliverList.builder(
+                        itemCount: entries.length,
+                        itemBuilder: (context, index) =>
+                            _directoryEntry(entries[index]),
                       ),
                     ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      edge + safe.left,
-                      16,
-                      edge + safe.right,
-                      0,
-                    ),
-                    sliver: SliverToBoxAdapter(child: _phoneIntro(context)),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      edge + safe.left,
-                      0,
-                      edge + safe.right,
-                      0,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) =>
-                          _directoryEntry(entries[index]),
-                    ),
-                  ),
+                  ],
                   SliverToBoxAdapter(
                     child: SizedBox(height: geometry.extent + 20),
                   ),
@@ -787,26 +903,9 @@ class _DetailPageState extends State<DetailPage> {
             ),
           ),
         ),
-        // 顶部渐进模糊：静止在顶部时不绘制（首屏封面必须清晰），滚动后
-        // 按偏移淡入，内容从工具条下滑过时先糊再淡出。
-        if (isGlassUi)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ScrollEdgeBlur(
-                controller: _scroll,
-                height: safe.top + GlassMetrics.toolbarHeight + 22,
-                maxSigma: 22,
-                falloff: 2.0,
-              ),
-            ),
-          ),
-        if (isGlassUi)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: _glassToolbar(context, safe),
-          ),
+        // 顶栏与顶部渐进模糊都不在这里画：
+        // 玻璃版已改走 `GlassScaffold` 的 appBar + soft scroll-edge，
+        // 由官方骨架统一协调（内容滚到栏下逐渐化开，静止时顶部不画雾）。
         Positioned(
           bottom: 0,
           left: 0,
@@ -1357,7 +1456,8 @@ class _DetailPageState extends State<DetailPage> {
               onTap: () {
                 setState(() => _desktopSection = i);
                 if (_scroll.hasClients &&
-                    MediaQuery.sizeOf(context).width >= 1000) {
+                    MediaQuery.sizeOf(context).width >=
+                        GlassBreakpoints.playerSidePanel) {
                   _scroll.jumpTo(0);
                 }
               },
@@ -1809,10 +1909,13 @@ class _DetailPageState extends State<DetailPage> {
     if (!mounted) return;
     setState(() => _catalogueOrderSaving = false);
     if (!saved) {
-      adaptiveShowSnackBar(context, const SnackBar(
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(
           content: Text('目录顺序保存失败，请重试'),
           duration: Duration(seconds: 2),
-        ),);
+        ),
+      );
     }
   }
 
@@ -1843,7 +1946,10 @@ class _DetailPageState extends State<DetailPage> {
       if (saved?['fanqieImported'] == true &&
           saved?['chapterId'] != null &&
           restored == null) {
-        adaptiveShowSnackBar(context, const SnackBar(content: Text('导入的章节暂不在当前目录中，请在目录中选择可阅读章节')),);
+        adaptiveShowSnackBar(
+          context,
+          const SnackBar(content: Text('导入的章节暂不在当前目录中，请在目录中选择可阅读章节')),
+        );
         return;
       }
       final index = restored ?? 0;
@@ -1919,10 +2025,7 @@ class _DetailPageState extends State<DetailPage> {
         appPageRoute<void>(builder: (_) => page),
       );
     } else {
-      await Navigator.push(
-        context,
-        appPageRoute<void>(builder: (_) => page),
-      );
+      await Navigator.push(context, appPageRoute<void>(builder: (_) => page));
     }
     if (mounted) unawaited(_refreshResume());
   }
@@ -1960,7 +2063,10 @@ class _DetailPageState extends State<DetailPage> {
       readerStore: widget.readerStore,
     );
     if (!opened && mounted) {
-      adaptiveShowSnackBar(context, const SnackBar(content: Text('缓存已失效，请联网后重试')));
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(content: Text('缓存已失效，请联网后重试')),
+      );
     }
   }
 }

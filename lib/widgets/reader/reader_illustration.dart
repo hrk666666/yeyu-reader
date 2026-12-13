@@ -1,3 +1,4 @@
+import '../adaptive/glass_bar_actions.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -123,10 +124,10 @@ class _ReaderIllustrationState extends State<ReaderIllustration> {
             backgroundColor: chrome,
             foregroundColor: onChrome,
             title: Text('插图', style: TextStyle(color: onChrome)),
-            leading: IconButton(
-              tooltip: '关闭插图',
-              onPressed: () => navigator.pop(),
-              icon: Icon(Icons.close, color: onChrome),
+            barLeading: GlassBarAction(
+              icon: Icons.close,
+              label: '关闭插图',
+              onTap: () => navigator.pop(),
             ),
           ),
           body: SafeArea(

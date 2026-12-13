@@ -94,9 +94,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '自定义普通文本或正则替换规则',
             onTap: (context, _) => Navigator.push(
               context,
-              appSharedAxisRoute(
-                builder: (_) => const TextReplacementPage(),
-              ),
+              appSharedAxisRoute(builder: (_) => const TextReplacementPage()),
             ),
           ),
           if (!isWindowsDesktop)
@@ -115,9 +113,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '多台设备之间同步读到哪一章',
             onTap: (context, _) => Navigator.push(
               context,
-              appSharedAxisRoute(
-                builder: (_) => const KosyncSettingsPage(),
-              ),
+              appSharedAxisRoute(builder: (_) => const KosyncSettingsPage()),
             ),
           ),
         ],
@@ -135,9 +131,7 @@ class SettingsPage extends StatelessWidget {
             subtitle: '选择 TTS 引擎与语速，支持本地书',
             onTap: (context, _) => Navigator.push(
               context,
-              appSharedAxisRoute(
-                builder: (_) => const SystemTtsSettingsPage(),
-              ),
+              appSharedAxisRoute(builder: (_) => const SystemTtsSettingsPage()),
             ),
           ),
         ],
@@ -265,7 +259,10 @@ class SettingsPage extends StatelessWidget {
   /// 放得下 4 个，且卡片之间没有语义分组）；这里按「阅读与外观 / 听书与短剧 /
   /// 系统与数据」分成 3 张分组卡，行高 44，一屏能看到全部 8 个入口，
   /// 图标改用彩色图标砖承担语义——这是原生设置页的组织方式。
-  Widget _glassSettings(BuildContext context, List<SettingsCategory> categories) {
+  Widget _glassSettings(
+    BuildContext context,
+    List<SettingsCategory> categories,
+  ) {
     final groups = <List<SettingsCategory>>[
       categories.sublist(0, 2),
       categories.sublist(2, 4),
@@ -275,6 +272,8 @@ class SettingsPage extends StatelessWidget {
 
     return ApplePage(
       title: '设置',
+      // iOS 设置页的标志性排版：34pt 大标题独占一行，滚动后收进工具条。
+      largeTitle: true,
       showBack: Navigator.of(context).canPop(),
       slivers: [
         for (var g = 0; g < groups.length; g++) ...[
@@ -349,9 +348,7 @@ class SettingsPage extends StatelessWidget {
         icon: CupertinoIcons.square_stack_3d_up_fill,
         label: 'UI 风格',
         value: value,
-        options: {
-          for (final style in UiStyle.values) style: style.label,
-        },
+        options: {for (final style in UiStyle.values) style: style.label},
         reduceMotion: MediaQuery.disableAnimationsOf(context),
         onChanged: (style) => _setUiStyle(context, style),
       ),

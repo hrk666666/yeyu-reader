@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' as glass;
 import 'package:flutter/services.dart';
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import '../models/media_item.dart';
 import '../models/shelf_categories.dart';
 import '../models/shelf_identity.dart';
 import '../models/shelf_view_state.dart';
 import '../models/shuqi_book.dart';
+import '../services/glass_breakpoints.dart';
 import '../services/app_log.dart';
 import '../services/ui_style.dart';
 import '../services/book_open_preferences.dart';
@@ -429,7 +431,9 @@ class _LibraryPageState extends State<LibraryPage>
         _LibraryShelfViews {
   @override
   Widget build(BuildContext context) {
-    final topInset = featurePadding(context).top;
+    // 玻璃骨架（ApplePage）已经把「状态栏 + 栏高」算进滚动内容与固定头部，
+    // 这里再取 featurePadding().top 会变成双倍留白 / 顶部分段控件被裁。
+    final topInset = isGlassUi ? 0.0 : featurePadding(context).top;
     return PopScope<Object?>(
       // 编辑态拦下系统返回 / 侧滑：先退出编辑态，而不是把整页 pop 掉。
       // 书架页是 RootShell 里 LazyIndexedStack 的一个 child、不是独立路由，
@@ -442,12 +446,19 @@ class _LibraryPageState extends State<LibraryPage>
           ? ApplePage(
               title: '书架',
               showBack: false,
-              actions: [
-                AppleGlassIconButton(
+              barActions: [
+                GlassBarAction(
                   icon: Icons.search,
-                  onPressed: _openSearch,
-                  tooltip: '搜索',
+                  label: '搜索',
+                  onTap: _openSearch,
                 ),
+              ],
+              // 「更多」要贴着按钮弹菜单，必须拿到按钮自身的 context 作锚点。
+              // 官方数据项（`GlassBarItem.icon`）的 onTap 没有 context，
+              // 而且它会被渲染两次（路由内占位 + 壳内真实），挂 GlobalKey
+              // 会直接崩——所以这类**需要锚点**的按钮只能保持 widget 形态
+              // （走 `GlassBarItem.custom`，留在内容区）。这是库的边界。
+              actions: [
                 Builder(
                   builder: (anchor) => AppleGlassIconButton(
                     icon: Icons.more_horiz,
@@ -456,62 +467,87 @@ class _LibraryPageState extends State<LibraryPage>
                   ),
                 ),
               ],
-              pinnedHeader: _editing
+              // A3：分段控件从「内容顶部的一行」挪到导航栏下缘，与栏
+              // 共用一个视觉块——原来顶栏 / 分段 / 工具条三层堆叠，
+              // 一屏被切掉三分之一才见到书。
+              barBottom: _editing
                   ? null
-                  : AppleSegmented(
-                      labels: _tabTitles,
-                      selectedIndex: _tab,
-                      onSelected: _selectTab,
+                  : PreferredSize(
+                      preferredSize: const Size.fromHeight(56),
+                      child: Padding(
+                        // 栏内按钮有外扩高光，分段控件顶部必须留缝，
+                        // 否则按钮下沿看起来压在分段上（书架页实测）。
+                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                        child: AppleSegmented(
+                          labels: _tabTitles,
+                          selectedIndex: _tab,
+                          onSelected: _selectTab,
+                        ),
+                      ),
                     ),
               body: ShelfPerformanceScope(
                 shelf3d: ShelfViewStore.instance.state.shelf3d,
-                child: TabSwipeArea(
-                  index: _tab,
-                  count: _tabTitles.length,
-                  onSelect: _selectTab,
-                  enabled: !_editing,
-                  child: RefreshIndicator(
-                    onRefresh: () => _refreshUpdates(force: true),
-                    child: _content(context),
+                // 这一页 body 顶部是**固定**的工具条（今日已读 / 分组 / 视图），
+                // 它不像列表那样能靠 MediaQuery contentInset 让位，所以在这里
+                // 显式让出「状态栏 + 栏高 + 栏下分段」——否则工具条会顶到
+                // 导航栏底下，和分段控件叠在一起。
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top:
+                        MediaQuery.viewPaddingOf(context).top +
+                        GlassMetrics.toolbarHeight +
+                        (_editing ? 0 : 56),
+                  ),
+                  child: TabSwipeArea(
+                    index: _tab,
+                    count: _tabTitles.length,
+                    onSelect: _selectTab,
+                    enabled: !_editing,
+                    child: RefreshIndicator(
+                      onRefresh: () => _refreshUpdates(force: true),
+                      child: _content(context),
+                    ),
                   ),
                 ),
               ),
               bottomBar: _editing ? _editBottomBar(context) : null,
             )
           : WenkuPage(
-        header: _header(context),
-        bottomNavigationBar: _editing ? _editBottomBar(context) : null,
-        child: ShelfPerformanceScope(
-          shelf3d: ShelfViewStore.instance.state.shelf3d,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  md3ContentMargin(context),
-                  topInset,
-                  md3ContentMargin(context),
-                  0,
+              header: _header(context),
+              bottomNavigationBar: _editing ? _editBottomBar(context) : null,
+              child: ShelfPerformanceScope(
+                shelf3d: ShelfViewStore.instance.state.shelf3d,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        md3ContentMargin(context),
+                        topInset,
+                        md3ContentMargin(context),
+                        0,
+                      ),
+                      child: _editing
+                          ? _editBar(context)
+                          : _tabSegments(context),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: TabSwipeArea(
+                        index: _tab,
+                        count: _tabTitles.length,
+                        onSelect: _selectTab,
+                        // 编辑态里横向拖动留给列表自身（多选/滑动删除的起手）。
+                        enabled: !_editing,
+                        child: RefreshIndicator(
+                          onRefresh: () => _refreshUpdates(force: true),
+                          child: _content(context),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                child: _editing ? _editBar(context) : _tabSegments(context),
               ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: TabSwipeArea(
-                  index: _tab,
-                  count: _tabTitles.length,
-                  onSelect: _selectTab,
-                  // 编辑态里横向拖动留给列表自身（多选/滑动删除的起手）。
-                  enabled: !_editing,
-                  child: RefreshIndicator(
-                    onRefresh: () => _refreshUpdates(force: true),
-                    child: _content(context),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }

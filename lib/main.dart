@@ -5,6 +5,7 @@ import 'widgets/settings/update_check_ui.dart';
 import 'widgets/desktop_app_frame.dart';
 import 'services/native_player.dart';
 import 'services/desktop_platform.dart';
+import 'services/glass_breakpoints.dart';
 import 'services/platform_capabilities.dart';
 import 'services/platform_channel.dart';
 import 'package:flutter/material.dart';
@@ -15,12 +16,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
-    show GlassNavigationShell, LiquidGlassWidgets, ProgressiveBlur;
+    show
+        GlassBarMinimizeBehavior,
+        GlassNavigationShell,
+        GlassSwipeCommitTransition,
+        GlassTabBarMinimizeController,
+        GlassThemeData,
+        GlassVerticalBarBehavior,
+        LiquidGlassWidgets,
+        ProgressiveBlur;
 
 import 'dart:async';
 
 import 'config/feature_flags.dart';
+import 'pages/category_page.dart';
 import 'pages/home_page.dart';
+import 'pages/search_page.dart';
 import 'pages/audio_page.dart';
 import 'pages/band_book_page.dart';
 import 'pages/cached_books_page.dart';
@@ -57,6 +68,7 @@ import 'services/swipe_guide_store.dart';
 import 'services/third_party_licenses.dart';
 import 'widgets/lazy_indexed_stack.dart';
 import 'widgets/shell_dock.dart';
+import 'widgets/shell/glass_nav_rail.dart';
 import 'widgets/adaptive/adaptive.dart';
 import 'widgets/unsupported_feature_page.dart';
 import 'widgets/home/home_design.dart';
@@ -88,8 +100,12 @@ Future<void> main() async {
       // 退化成均匀模糊造成的闪变。失败不影响启动（组件自身会兜底）。
       await ProgressiveBlur.preload();
     } catch (error, stack) {
-      AppLog.w('main', '液态玻璃 shader 预热失败，玻璃风格将按需加载',
-          error: error, stack: stack);
+      AppLog.w(
+        'main',
+        '液态玻璃 shader 预热失败，玻璃风格将按需加载',
+        error: error,
+        stack: stack,
+      );
     }
     // wrap 常驻：它只是插入 adaptive quality / theme scope，对 MD3 控件
     // 零副作用；brightnessResolver 把 Material 的 ThemeMode 明暗桥接给玻璃
@@ -99,6 +115,9 @@ Future<void> main() async {
         child: const ProviderScope(child: FqApp()),
         brightnessResolver: Theme.maybeBrightnessOf,
         adaptiveQuality: true,
+        // GlassSpec 的「材质全局唯一」：整棵树只有这一处选材质预设，
+        // 页面不得自行改 GlassStyle，否则同一块玻璃在不同页光学不一致。
+        theme: const GlassThemeData.ios27(),
         // Skill §2：尊重系统无障碍设置，Reduce Motion / Reduce Transparency
         // 时自动降级玻璃材质，避免前庭不适与可读性下降。
         respectSystemAccessibility: true,
@@ -347,67 +366,88 @@ class _FqAppState extends State<FqApp> {
                     // 墨水屏强制浅色纯黑白：深色反白在墨水屏上残影最重。
                     final effectiveMode = eink ? ThemeMode.light : mode;
                     return MaterialApp(
-                  navigatorKey: _navigatorKey,
-                  navigatorObservers: [_audioRoutes],
-                  builder: (context, child) {
-                    final palette = HomePalette.of(context);
-                    final playback = AudioPlaybackScope(
-                      key: _audioScopeKey,
                       navigatorKey: _navigatorKey,
-                      recentListen: loadRecentListen,
-                      child: child ?? const SizedBox.shrink(),
+                      navigatorObservers: [_audioRoutes],
+                      builder: (context, child) {
+                        final palette = HomePalette.of(context);
+                        final playback = AudioPlaybackScope(
+                          key: _audioScopeKey,
+                          navigatorKey: _navigatorKey,
+                          recentListen: loadRecentListen,
+                          child: child ?? const SizedBox.shrink(),
+                        );
+                        // 官方导航壳：把顶栏玻璃按钮提到 Navigator **之上**托管，
+                        // 于是路由内容左右滑动时按钮留在原地不动 —— iOS 26 的
+                        // 「栏按钮属于导航栈，不属于某个页面」模型。
+                        // 壳必须包住 Navigator，所以放在包含 Navigator 的整棵
+                        // 子树外层；壳自己把托管的 chrome 画在 Navigator 之上。
+                        // MD3 风格下没有 pinned 栏注册，壳保持关闭即可。
+                        final appTree = AudioFloatingRouteScope(
+                          routes: _audioRoutes,
+                          child: isWindowsDesktop
+                              ? DesktopAppFrame(child: playback)
+                              : playback,
+                        );
+                        final shell = GlassNavigationShell(
+                          enabled: isGlassUi,
+                          // M4：返回手势提交时用交叉淡入，而不是让上一页整块
+                          // 滑走——玻璃栏按钮在滑动中要留在原位做 gel morph，
+                          // 硬切的位移会让按钮跟着页面一起飘。
+                          swipeCommitTransition:
+                              GlassSwipeCommitTransition.crossFade,
+                          // M1（P0）：iPhone Duo 折叠屏竖条。壳会自动把
+                          // GlassAppBar.pinned / GlassTabBar / GlassToolbar /
+                          // GlassLargeTitle 搬进 48pt 竖条——前提是页面把顶栏
+                          // 按钮声明成 GlassBarItem 数据（各页已改）。
+                          verticalBarBehavior:
+                              GlassVerticalBarBehavior.automatic,
+                          child: appTree,
+                        );
+                        // Routes without an AppBar need a live fallback above the
+                        // Navigator; the covered root route cannot paint its style.
+                        // Reader/video annotations still override this default.
+                        return AnnotatedRegion<SystemUiOverlayStyle>(
+                          value:
+                              (palette.dark
+                                      ? SystemUiOverlayStyle.light
+                                      : SystemUiOverlayStyle.dark)
+                                  .copyWith(
+                                    statusBarColor: palette.canvas,
+                                    systemNavigationBarColor: palette.canvas,
+                                    systemNavigationBarDividerColor:
+                                        palette.canvas,
+                                    systemNavigationBarIconBrightness:
+                                        palette.dark
+                                        ? Brightness.light
+                                        : Brightness.dark,
+                                  ),
+                          child: shell,
+                        );
+                      },
+                      title: '页屿',
+                      debugShowCheckedModeBanner: false,
+                      // OLED 纯黑只在深色下生效（浅色时 createTheme 直接忽略）。
+                      theme: _theme(Brightness.light, eink: eink, oled: oled),
+                      darkTheme: _theme(
+                        Brightness.dark,
+                        eink: eink,
+                        oled: oled,
+                      ),
+                      themeMode: effectiveMode,
+                      // 全 App 文案是中文，系统文本菜单（复制/粘贴/全选）与 Material
+                      // 内置文案也必须跟着中文：缺 delegates 时一律回退英文（#79）。
+                      locale: const Locale('zh', 'CN'),
+                      supportedLocales: const [
+                        Locale('zh', 'CN'),
+                        Locale('en'),
+                      ],
+                      localizationsDelegates:
+                          GlobalMaterialLocalizations.delegates,
+                      home: AppBootstrap(
+                        backendStarter: BackendService.instance.start,
+                        child: const RootShell(),
+                      ),
                     );
-                    // 官方导航壳：把顶栏玻璃按钮提到 Navigator **之上**托管，
-                    // 于是路由内容左右滑动时按钮留在原地不动 —— iOS 26 的
-                    // 「栏按钮属于导航栈，不属于某个页面」模型。
-                    // 壳必须包住 Navigator，所以放在包含 Navigator 的整棵
-                    // 子树外层；壳自己把托管的 chrome 画在 Navigator 之上。
-                    // MD3 风格下没有 pinned 栏注册，壳保持关闭即可。
-                    final appTree = AudioFloatingRouteScope(
-                      routes: _audioRoutes,
-                      child: isWindowsDesktop
-                          ? DesktopAppFrame(child: playback)
-                          : playback,
-                    );
-                    final shell = GlassNavigationShell(
-                      enabled: isGlassUi,
-                      child: appTree,
-                    );
-                    // Routes without an AppBar need a live fallback above the
-                    // Navigator; the covered root route cannot paint its style.
-                    // Reader/video annotations still override this default.
-                    return AnnotatedRegion<SystemUiOverlayStyle>(
-                      value:
-                          (palette.dark
-                                  ? SystemUiOverlayStyle.light
-                                  : SystemUiOverlayStyle.dark)
-                              .copyWith(
-                                statusBarColor: palette.canvas,
-                                systemNavigationBarColor: palette.canvas,
-                                systemNavigationBarDividerColor: palette.canvas,
-                                systemNavigationBarIconBrightness: palette.dark
-                                    ? Brightness.light
-                                    : Brightness.dark,
-                              ),
-                      child: shell,
-                    );
-                  },
-                  title: '页屿',
-                  debugShowCheckedModeBanner: false,
-                  // OLED 纯黑只在深色下生效（浅色时 createTheme 直接忽略）。
-                  theme: _theme(Brightness.light, eink: eink, oled: oled),
-                  darkTheme: _theme(Brightness.dark, eink: eink, oled: oled),
-                  themeMode: effectiveMode,
-                  // 全 App 文案是中文，系统文本菜单（复制/粘贴/全选）与 Material
-                  // 内置文案也必须跟着中文：缺 delegates 时一律回退英文（#79）。
-                  locale: const Locale('zh', 'CN'),
-                  supportedLocales: const [Locale('zh', 'CN'), Locale('en')],
-                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
-                  home: AppBootstrap(
-                    backendStarter: BackendService.instance.start,
-                    child: const RootShell(),
-                  ),
-                );
                   },
                 );
               },
@@ -545,6 +585,16 @@ class _RootShellState extends State<RootShell> {
   /// 首页 feed 的滚动控制器，由壳层持有以便底部栏触发回顶部。
   final ScrollController _homeScroll = ScrollController();
 
+  /// 底栏滚动收起控制器（R1：`tabViewBottomAccessory` + `onScrollDown`）。
+  ///
+  /// 由壳持有而不是各页持有：标签栏只有一个，而滚动体有五个。壳把 body
+  /// 冒泡上来的 [ScrollNotification] 直接喂给 `handleNotification`，
+  /// 于是任何页（首页、书架、我的…）滚动都能收起它，页面零改动。
+  final GlassTabBarMinimizeController _tabMinimize =
+      GlassTabBarMinimizeController(
+        behavior: GlassBarMinimizeBehavior.onScrollDown,
+      );
+
   /// 启动更新检查调度器（可取消的延时定时器，dispose 时取消）。
   final AppUpdateScheduler _updateScheduler = AppUpdateScheduler();
 
@@ -671,9 +721,7 @@ class _RootShellState extends State<RootShell> {
                   AdaptiveButton.icon(
                     onPressed: () => Navigator.push(
                       context,
-                      appPageRoute(
-                        builder: (_) => const CachedBooksPage(),
-                      ),
+                      appPageRoute(builder: (_) => const CachedBooksPage()),
                     ),
                     icon: const Icon(Icons.download_rounded),
                     label: const Text('离线阅读'),
@@ -735,6 +783,8 @@ class _RootShellState extends State<RootShell> {
     // light / dark 两套预设都把它写成纯黑底 + 白图标，浅色页面下会在最底部
     // 留一条突兀的黑带；短剧只有视频流（推荐）背后是视频，仍用黑。
     final lightSystemIcons = dramaOnVideo || isDark;
+    // M3：宽屏（iPad 横屏 / 桌面宽窗）把导航收进左侧栏，底栏不再占位。
+    final wide = isGlassUi && GlassBreakpoints.usesSideRail(context);
     return AdaptiveScaffold(
       // 官方 M3 NavigationBar 是贴底的实体表面（surfaceContainer + level2
       // elevation），内容不应延伸到它下面；原先 extendBody 是自研悬浮
@@ -766,45 +816,77 @@ class _RootShellState extends State<RootShell> {
                       ? Brightness.light
                       : Brightness.dark,
                 ),
-        child: LazyIndexedStack(
-          index: _index,
-          children: [
-            HomePage(scrollController: _homeScroll),
-            // iOS 首版没有原生播放器实现：把短剧页换成「暂不支持」占位，
-            // 避免进入播放页时触发缺失的 fqapp/native_player 通道。
-            if (supportsVideoPlayback)
-              const DramaPage()
-            else
-              const UnsupportedFeaturePage(
-                icon: Icons.movie_outlined,
-                title: '短剧暂不支持',
-                description: '当前平台没有内置视频播放器。搜书、书架和阅读可以正常使用。',
-              ),
-            // 空书架上的「去书城找书」切回首页 tab；收藏空态的「找短剧」
-            // 切到短剧 tab。
-            LibraryPage(
-              onBrowse: () => setState(() => _index = 0),
-              onFindDrama: kDramaEnabled
-                  ? () => setState(() => _index = 1)
-                  : null,
+        child: NotificationListener<ScrollNotification>(
+          // R1：滚动手势直接喂给底栏的收起控制器——正常态收起成当前项
+          // 胶囊、回顶再展开，对应 `tabBarMinimizeBehavior(.onScrollDown)`。
+          // 放在壳层是因为滚动体有五个而标签栏只有一个。
+          onNotification: (notification) {
+            _tabMinimize.handleNotification(notification);
+            return false;
+          },
+          child: GlassShellWideLayout(
+            selectedIndex: _index,
+            onSelected: _selectTab,
+            showDrama: kDramaEnabled,
+            onSearch: () => Navigator.push(
+              context,
+              SearchRoute(builder: (_) => const SearchPage()),
             ),
-            // 手环传书插在书架与我的之间：与 ShellDock 的 _items 同序
-            // （0 首页 / 1 短剧 / 2 书架 / 3 手环 / 4 我的），短剧保持下标 1，
-            // 状态栏亮度、悬浮听书条隐藏等 _index == 1 的判断都不用动。
-            const BandBookPage(),
-            const MinePage(),
-          ],
+            child: LazyIndexedStack(
+              index: _index,
+              children: [
+                HomePage(scrollController: _homeScroll),
+                // iOS 首版没有原生播放器实现：把短剧页换成「暂不支持」占位，
+                // 避免进入播放页时触发缺失的 fqapp/native_player 通道。
+                if (supportsVideoPlayback)
+                  const DramaPage()
+                else
+                  const UnsupportedFeaturePage(
+                    icon: Icons.movie_outlined,
+                    title: '短剧暂不支持',
+                    description: '当前平台没有内置视频播放器。搜书、书架和阅读可以正常使用。',
+                  ),
+                // 空书架上的「去书城找书」切回首页 tab；收藏空态的「找短剧」
+                // 切到短剧 tab。
+                LibraryPage(
+                  onBrowse: () => setState(() => _index = 0),
+                  onFindDrama: kDramaEnabled
+                      ? () => setState(() => _index = 1)
+                      : null,
+                ),
+                // 手环传书插在书架与我的之间：与 ShellDock 的 _items 同序
+                // （0 首页 / 1 短剧 / 2 书架 / 3 手环 / 4 我的），短剧保持下标 1，
+                // 状态栏亮度、悬浮听书条隐藏等 _index == 1 的判断都不用动。
+                const BandBookPage(),
+                const MinePage(),
+              ],
+            ),
+          ),
         ),
       ),
       // 上游 Wenku8 GlassDock：胶囊、拖动预览和液态玻璃选中区；短剧视频流
       // 与 OLED 纯黑下改用同色静态底板，不对每帧变化的画面做实时折射。
-      bottomNavigationBar: AdaptiveNavBar(
-        selectedIndex: _index,
-        onSelected: _selectTab,
-        showDrama: kDramaEnabled,
-        overVideo: dramaOnVideo,
-        staticMaterial: shellDockStaticMaterial(overVideo: dramaOnVideo),
-      ),
+      //
+      // 桌面画布不再用贴底标签栏：M3 要求导航收敛成左侧栏（248），
+      // 这里传 null，侧栏由上面的 body Row 承载。
+      bottomNavigationBar: wide
+          ? null
+          : AdaptiveNavBar(
+              selectedIndex: _index,
+              onSelected: _selectTab,
+              showDrama: kDramaEnabled,
+              overVideo: dramaOnVideo,
+              staticMaterial: shellDockStaticMaterial(overVideo: dramaOnVideo),
+              minimizeController: _tabMinimize,
+              onSearch: () => Navigator.push(
+                context,
+                SearchRoute(builder: (_) => const SearchPage()),
+              ),
+              onCategory: () => Navigator.push(
+                context,
+                appSharedAxisRoute(builder: (_) => const CategoryPage()),
+              ),
+            ),
     );
   }
 }

@@ -208,7 +208,10 @@ class _CachedDramasPageState extends State<CachedDramasPage> {
           FeatureError(error),
           Align(
             alignment: Alignment.centerLeft,
-            child: AdaptiveButton.text(onPressed: _reload, child: const AppText('重试')),
+            child: AdaptiveButton.text(
+              onPressed: _reload,
+              child: const AppText('重试'),
+            ),
           ),
         ],
       );
@@ -234,9 +237,9 @@ class _CachedDramasPageState extends State<CachedDramasPage> {
         AppText(
           '已下载的短剧可加密离线播放。「全部暂停/继续」只影响在途下载，'
           '清理缓存不会删除书架里的剧集。',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 22),
         if (_dramas.isEmpty && tasks.isEmpty)
@@ -267,9 +270,9 @@ class _CachedDramasPageState extends State<CachedDramasPage> {
           const SizedBox(height: 10),
           AppText(
             '播放页「更多 → 离线缓存」选择想下载的集；下载的内容不会被自动清理。',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ],
@@ -284,6 +287,9 @@ class _CachedDramasPageState extends State<CachedDramasPage> {
       key: const ValueKey('dramas-page'),
       title: '短剧离线缓存',
       code: 'ARCHIVE / LOCAL STORAGE',
+      // 「更多」菜单要贴着按钮弹出，必须拿到按钮自身的 context 作锚点。
+      // 官方数据项的 onTap 没有 context，且会被渲染两次（路由占位 + 壳内
+      // 真实），挂 GlobalKey 会崩——这类需要锚点的按钮只能保持 widget 形态。
       actions: [
         GlassMenuAnchor(
           child: Builder(

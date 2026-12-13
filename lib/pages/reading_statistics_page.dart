@@ -193,7 +193,9 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
       showBack: true,
       body: ListView(
         padding: EdgeInsets.only(
-          top: 4,
+          // 显式 padding 会顶掉 MediaQuery 的 contentInset，所以顶部内缩
+          // 必须自己给——否则整页从导航栏底下开始，返回键直接压在卡片上。
+          top: ApplePage.chromeTopOf(context) + 4,
           bottom: MediaQuery.paddingOf(context).bottom + 28,
         ),
         children: [
@@ -237,8 +239,20 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
                   color: scheme.outlineVariant,
                 ),
                 _glassMetricRow(scheme, [
-                  ('今日阅读', formatReadingDuration(stats.minutesOn(today)).replaceAll(' ', ''), ''),
-                  ('本周阅读', formatReadingDuration(stats.weekMinutes(today)).replaceAll(' ', ''), ''),
+                  (
+                    '今日阅读',
+                    formatReadingDuration(
+                      stats.minutesOn(today),
+                    ).replaceAll(' ', ''),
+                    '',
+                  ),
+                  (
+                    '本周阅读',
+                    formatReadingDuration(
+                      stats.weekMinutes(today),
+                    ).replaceAll(' ', ''),
+                    '',
+                  ),
                 ]),
               ],
             ),
@@ -261,7 +275,9 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
           _glassRhythm(today),
           const SizedBox(height: 22),
           const AppleSectionHeader('阅读日历'),
-          AppleCard(child: MineHeatmap(stats: stats, today: today)),
+          AppleCard(
+            child: MineHeatmap(stats: stats, today: today),
+          ),
           const SizedBox(height: 22),
           const AppleSectionHeader('读得最多'),
           MineTopBooks(rank: stats.rank, onOpen: _openEntry),
@@ -270,7 +286,10 @@ class _ReadingStatisticsPageState extends State<ReadingStatisticsPage> {
     );
   }
 
-  Widget _glassMetricRow(ColorScheme scheme, List<(String, String, String)> cells) {
+  Widget _glassMetricRow(
+    ColorScheme scheme,
+    List<(String, String, String)> cells,
+  ) {
     return Row(
       children: [
         for (final (label, value, unit) in cells)

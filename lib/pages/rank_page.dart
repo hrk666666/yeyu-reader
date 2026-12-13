@@ -1,3 +1,4 @@
+import '../widgets/adaptive/glass_bar_actions.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import '../services/api_client.dart';
 import '../services/rank_cache.dart';
 import '../services/user_facing_error.dart';
 import '../theme/md3.dart';
-import '../widgets/home/home_back_button.dart';
 import '../widgets/home/home_chip.dart';
 import '../widgets/home/home_design.dart';
 import '../widgets/home/home_media_card.dart' show StoryCover;
@@ -258,7 +258,11 @@ class _RankPageState extends State<RankPage> {
         // scrollUnder 行为（surfaceTint + scrolledUnderElevation）由官方
         // AppBarTheme 提供，见 AppTheme.createTheme。
         backgroundColor: palette.canvas,
-        leading: const HomeBackButton(),
+        barLeading: GlassBarAction(
+          icon: Icons.chevron_left,
+          label: '返回',
+          onTap: () => Navigator.maybePop(context),
+        ),
         title: Text(
           '排行榜',
           style: Theme.of(
@@ -500,7 +504,12 @@ class _RankPageState extends State<RankPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () => _openEntry(entry),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(GlassMetrics.pagePadding, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(
+          GlassMetrics.pagePadding,
+          12,
+          16,
+          12,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -1,3 +1,4 @@
+import '../../widgets/adaptive/glass_bar_actions.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -17,6 +18,7 @@ class ArchiveFeaturePage extends StatelessWidget {
     required this.code,
     required this.child,
     this.actions = const [],
+    this.barActions = const [],
     this.canPop = true,
   });
 
@@ -24,6 +26,13 @@ class ArchiveFeaturePage extends StatelessWidget {
   final String code;
   final Widget child;
   final List<Widget> actions;
+
+  /// 栏按钮的**数据**声明（官方数据项）。
+  ///
+  /// 优先于 [actions]：官方导航壳只托管数据项，任意 widget 进不了
+  /// iPhone Duo 的右侧竖栏。新代码一律用这个。
+  final List<GlassBarAction> barActions;
+
   final bool canPop;
 
   @override
@@ -35,6 +44,7 @@ class ArchiveFeaturePage extends StatelessWidget {
         title: title,
         body: child,
         actions: actions,
+        barActions: barActions,
         showBack: canPop,
       );
     }
@@ -55,9 +65,13 @@ class ArchiveFeaturePage extends StatelessWidget {
 
 EdgeInsets featurePadding(BuildContext context) => EdgeInsets.fromLTRB(
   md3ContentMargin(context), // 官方 M3 自适应内容边距（compact 16 / medium+ 24）
-  // 玻璃版的顶栏占位（状态栏 + 44 工具条 + 大标题）由 ApplePage 承担，
-  // 页面自身不再留 56+20 —— 否则大标题下方会出现一大块空白。
-  isGlassUi ? 0 : MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20,
+  // 玻璃版：这段是**滚动内容自己的内边距**（传给 ListView.padding），
+  // 所以首屏从栏下开始、滚动时内容又能穿过栏下方被渐进模糊吃掉——
+  // 全站沉浸式的统一来源。之前这里写 0（指望骨架在外面垫），一旦骨架
+  // 改成 contentInset 语义，内容就会顶到状态栏底下。
+  isGlassUi
+      ? MediaQuery.paddingOf(context).top + GlassMetrics.toolbarHeight
+      : MediaQuery.paddingOf(context).top + FrostedHeader.toolbarHeight + 20,
   md3ContentMargin(context),
   MediaQuery.paddingOf(context).bottom + 32,
 );
@@ -87,10 +101,7 @@ class FeatureEntry extends StatelessWidget {
           AppleRow(
             title: title,
             subtitle: subtitle,
-            leading: AppleIconBadge(
-              icon: icon,
-              color: glassIconColor(title),
-            ),
+            leading: AppleIconBadge(icon: icon, color: glassIconColor(title)),
             showChevron: true,
             onTap: onTap,
           ),
@@ -98,42 +109,42 @@ class FeatureEntry extends StatelessWidget {
       );
     }
     return ContentPanel(
-    onTap: onTap,
-    child: ArchivePart(
-      start: .18,
-      end: .84,
-      travel: const Offset(0, 6),
-      child: Row(
-        children: [
-          ArchiveIcon(icon, size: 21),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  title,
-                  // 官方 M3 typescale（titleMedium），去掉自研字号/字重。
-                  style: theme.textTheme.titleMedium,
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 5),
+      onTap: onTap,
+      child: ArchivePart(
+        start: .18,
+        end: .84,
+        travel: const Offset(0, 6),
+        child: Row(
+          children: [
+            ArchiveIcon(icon, size: 21),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   AppText(
-                    subtitle!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                    title,
+                    // 官方 M3 typescale（titleMedium），去掉自研字号/字重。
+                    style: theme.textTheme.titleMedium,
                   ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 5),
+                    AppText(
+                      subtitle!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          const ArchiveIcon(CupertinoIcons.chevron_right, size: 14),
-        ],
+            const SizedBox(width: 8),
+            const ArchiveIcon(CupertinoIcons.chevron_right, size: 14),
+          ],
+        ),
       ),
-    ),
-  );
+    );
   }
 }
 

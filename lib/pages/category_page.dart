@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import '../models/category_front.dart';
 import '../services/api_client.dart';
 import '../services/desktop_platform.dart';
@@ -323,11 +324,11 @@ class _CategoryPageState extends State<CategoryPage> {
       title: '分类',
       subtitle: '按频道浏览全部标签',
       showBack: true,
-      actions: [
-        AppleGlassIconButton(
+      barActions: [
+        GlassBarAction(
           icon: LucideIcons.search,
-          onPressed: _openSearch,
-          tooltip: '搜索',
+          label: '搜索',
+          onTap: _openSearch,
         ),
       ],
       pinnedHeader: front == null || front.tabs.isEmpty
@@ -339,9 +340,7 @@ class _CategoryPageState extends State<CategoryPage> {
           ? AppleEmptyState(
               icon: LucideIcons.cloud_off,
               title: _error!,
-              actions: [
-                AppleButton(label: '重试', onPressed: () => _load()),
-              ],
+              actions: [AppleButton(label: '重试', onPressed: () => _load())],
             )
           : ListView(
               padding: EdgeInsets.only(
@@ -362,8 +361,7 @@ class _CategoryPageState extends State<CategoryPage> {
       selectedIndex: tabs.indexWhere(
         (tab) => int.tryParse(tab.value) == _tabValue,
       ),
-      onSelected: (i) =>
-          _load(tab: int.tryParse(tabs[i].value) ?? 1),
+      onSelected: (i) => _load(tab: int.tryParse(tabs[i].value) ?? 1),
       keyBuilder: (i) => ValueKey('category_tab_${tabs[i].value}'),
     );
   }
@@ -459,87 +457,89 @@ class _TopBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Row(
-        children: [
-          // 桌面壳层顶栏已经有「← 页屿」，这里再放一个返回键就是两个
-          // 箭头上下叠着。手机上保留官方形态。
-          if (isWindowsDesktop)
-            const SizedBox(width: 16)
-          else
-            AdaptiveIconButton(
-              key: const Key('category_back'),
-              icon: Icon(
-                LucideIcons.chevron_left,
-                size: 24,
-                color: palette.ink,
+          children: [
+            // 桌面壳层顶栏已经有「← 页屿」，这里再放一个返回键就是两个
+            // 箭头上下叠着。手机上保留官方形态。
+            if (isWindowsDesktop)
+              const SizedBox(width: 16)
+            else
+              AdaptiveIconButton(
+                key: const Key('category_back'),
+                icon: Icon(
+                  LucideIcons.chevron_left,
+                  size: 24,
+                  color: palette.ink,
+                ),
+                onPressed: () => Navigator.maybePop(context),
               ),
-              onPressed: () => Navigator.maybePop(context),
-            ),
-          Expanded(
-            child: tabs.isEmpty
-                ? const SizedBox.shrink()
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.only(right: 8),
-                    itemCount: tabs.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 24),
-                    itemBuilder: (context, index) {
-                      final tab = tabs[index];
-                      final isSelected = int.tryParse(tab.value) == selected;
-                      final scheme = Theme.of(context).colorScheme;
-                      // M3 次级 tab：选中态胶囊 + state layer，字色/字重随选中
-                      // 切换走 short4 的隐式文字动画。
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: Center(
-                          child: Material(
-                            color: isSelected && !palette.eink
-                                ? scheme.secondaryContainer
-                                : Colors.transparent,
-                            shape: const StadiumBorder(),
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              key: ValueKey('category_tab_${tab.value}'),
-                              customBorder: const StadiumBorder(),
-                              onTap: () => onSelect(tab.value),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                child: AnimatedDefaultTextStyle(
-                                  duration: Md3Motion.short4,
-                                  curve: Md3Motion.standardOut,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: isSelected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: isSelected
-                                        ? palette.ink
-                                        : palette.muted,
+            Expanded(
+              child: tabs.isEmpty
+                  ? const SizedBox.shrink()
+                  : ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(right: 8),
+                      itemCount: tabs.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 24),
+                      itemBuilder: (context, index) {
+                        final tab = tabs[index];
+                        final isSelected = int.tryParse(tab.value) == selected;
+                        final scheme = Theme.of(context).colorScheme;
+                        // M3 次级 tab：选中态胶囊 + state layer，字色/字重随选中
+                        // 切换走 short4 的隐式文字动画。
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: Center(
+                            child: Material(
+                              color: isSelected && !palette.eink
+                                  ? scheme.secondaryContainer
+                                  : Colors.transparent,
+                              shape: const StadiumBorder(),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                key: ValueKey('category_tab_${tab.value}'),
+                                customBorder: const StadiumBorder(),
+                                onTap: () => onSelect(tab.value),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
                                   ),
-                                  child: Builder(
-                                    builder: (context) => Text(
-                                      tab.name,
-                                      style: DefaultTextStyle.of(context).style,
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: Md3Motion.short4,
+                                    curve: Md3Motion.standardOut,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: isSelected
+                                          ? palette.ink
+                                          : palette.muted,
+                                    ),
+                                    child: Builder(
+                                      builder: (context) => Text(
+                                        tab.name,
+                                        style: DefaultTextStyle.of(
+                                          context,
+                                        ).style,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          AdaptiveIconButton(
-            key: const Key('category_search'),
-            icon: Icon(LucideIcons.search, size: 20, color: palette.ink),
-            tooltip: '搜索',
-            onPressed: onSearch,
-          ),
-        ],
+                        );
+                      },
+                    ),
+            ),
+            AdaptiveIconButton(
+              key: const Key('category_search'),
+              icon: Icon(LucideIcons.search, size: 20, color: palette.ink),
+              tooltip: '搜索',
+              onPressed: onSearch,
+            ),
+          ],
         ),
       ),
     );

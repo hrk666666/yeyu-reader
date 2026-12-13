@@ -1,3 +1,4 @@
+import '../adaptive/glass_bar_actions.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -40,15 +41,15 @@ class ComicImageViewer extends StatelessWidget {
         elevation: Md3Elevation.level0,
         title: Text(
           '第 $pageNumber 页',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: palette.ink,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(color: palette.ink),
         ),
-        leading: IconButton(
-          tooltip: '关闭大图',
-          color: palette.ink,
-          icon: const Icon(LucideIcons.x, size: 22),
-          onPressed: () => Navigator.pop(context),
+        barLeading: GlassBarAction(
+          icon: LucideIcons.x,
+          iconSize: 22,
+          label: '关闭大图',
+          onTap: () => Navigator.pop(context),
         ),
       ),
       body: SafeArea(

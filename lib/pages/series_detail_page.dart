@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import '../models/media_item.dart';
 import '../models/playlet_comment.dart';
 import '../models/series_detail.dart' show SeriesDetail, SeriesRelateBook;
@@ -560,14 +561,15 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
       title: _titleText.isEmpty ? '短剧' : _titleText,
       subtitle: _statusLine().isEmpty ? null : _statusLine(),
       showBack: true,
-      actions: [
-        AppleGlassIconButton(
+      barActions: [
+        GlassBarAction(
           icon: ShelfStore.instance.contains('video', widget.seriesId)
               ? Icons.bookmark_rounded
               : Icons.bookmark_border_rounded,
-          onPressed: widget.seriesId.isEmpty ? null : _toggleShelf,
-          tooltip: '收藏',
-          color: ShelfStore.instance.contains('video', widget.seriesId)
+          onTap: _toggleShelf,
+          label: '收藏',
+          enabled: widget.seriesId.isNotEmpty,
+          tintColor: ShelfStore.instance.contains('video', widget.seriesId)
               ? scheme.primary
               : null,
         ),
@@ -659,7 +661,9 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                       children: [
                         Expanded(
                           child: GestureDetector(
-                            onTap: _playable ? () => _play(_currentIndex) : null,
+                            onTap: _playable
+                                ? () => _play(_currentIndex)
+                                : null,
                             child: Container(
                               height: 40,
                               alignment: Alignment.center,
@@ -898,9 +902,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
           Text(
             intro.isEmpty ? (_detailFailed ? '简介加载失败' : '暂无简介') : intro,
             style: GlassType.subhead.copyWith(
-              color: intro.isEmpty
-                  ? scheme.onSurfaceVariant
-                  : scheme.onSurface,
+              color: intro.isEmpty ? scheme.onSurfaceVariant : scheme.onSurface,
               height: 1.55,
             ),
           ),
@@ -976,9 +978,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
           AppleCard(
             child: Text(
               _commentsFailed ? '剧评加载失败' : '还没有剧评',
-              style: GlassType.subhead.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: GlassType.subhead.copyWith(color: scheme.onSurfaceVariant),
             ),
           )
         else
@@ -995,9 +995,7 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
                         radius: 16,
                         backgroundColor: scheme.surfaceContainerHighest,
                         child: Text(
-                          c.userName.isEmpty
-                              ? '读'
-                              : c.userName.substring(0, 1),
+                          c.userName.isEmpty ? '读' : c.userName.substring(0, 1),
                           style: GlassType.caption.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -1043,7 +1041,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
     if (_shelfBusy) return;
     final shelf = ShelfStore.instance;
     if (!shelf.isReady) {
-      adaptiveShowSnackBar(context, const SnackBar(content: Text('本地收藏暂不可用，请稍后重试')));
+      adaptiveShowSnackBar(
+        context,
+        const SnackBar(content: Text('本地收藏暂不可用，请稍后重试')),
+      );
       return;
     }
     setState(() => _shelfBusy = true);
@@ -1061,7 +1062,10 @@ class _SeriesDetailPageState extends State<SeriesDetailPage> {
         ),
       );
       if (!mounted) return;
-      adaptiveShowSnackBar(context, SnackBar(content: Text(added ? '已收藏到本机书架' : '已取消收藏')));
+      adaptiveShowSnackBar(
+        context,
+        SnackBar(content: Text(added ? '已收藏到本机书架' : '已取消收藏')),
+      );
     } catch (_) {
       if (!mounted) return;
       adaptiveShowSnackBar(context, const SnackBar(content: Text('收藏失败，请重试')));

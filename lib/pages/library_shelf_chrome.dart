@@ -28,9 +28,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
         tooltip: '手环传书',
         onPressed: () => Navigator.push(
           context,
-          appSharedAxisRoute<void>(
-            builder: (_) => const BandBookPage(),
-          ),
+          appSharedAxisRoute<void>(builder: (_) => const BandBookPage()),
         ),
       ),
       // 「更多」菜单用官方 `GlassPullDownButton`：菜单从按钮 morph 长出，
@@ -61,11 +59,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
     context,
     key: const Key('library-tabs'),
     groupValue: _tab,
-    children: const {
-      0: Text('书架'),
-      1: Text('浏览历史'),
-      2: Text('收藏'),
-    },
+    children: const {0: Text('书架'), 1: Text('浏览历史'), 2: Text('收藏')},
     onValueChanged: (v) {
       if (v != null) _selectTab(v);
     },
@@ -103,12 +97,15 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
     }
     // 360dp 下今日已读胶囊 + 分类 + 计数 + 筛选 + 视图放不进一行；把胶囊
     // 移到工具条上方，工具条本身仍保持上游的窄屏计数换行规则。
-    final narrow = MediaQuery.sizeOf(context).width < 420;
+    final narrow =
+        MediaQuery.sizeOf(context).width < GlassBreakpoints.narrowChrome;
     final toolbar = ShelfToolbar(
       category: category,
       count: count,
       activeFilters: active,
-      leading: _tab == 0 && !narrow
+      // 玻璃版不再单占一行放「今日已读」：它只是一个统计数字，却把顶部
+      // chrome 又抬高一行。挪进工具条右侧的计数里；MD3 保持原样。
+      leading: _tab == 0 && !narrow && !isGlassUi
           ? ShelfTodayReadingPill(minutes: _todayMinutes)
           : null,
       onCategory: _openCategorySheet,
@@ -131,11 +128,16 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: ShelfTodayReadingPill(minutes: _todayMinutes),
-        ),
-        const SizedBox(height: 8),
+        // 玻璃版不再把「今日已读」单独排一行：它只是一个统计数字，却把
+        // 顶部 chrome 又抬高一层，书要往下滚才看得见。窄屏下也如此，
+        // 这个数字退到工具条的计数里；MD3 保持原样。
+        if (!isGlassUi) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ShelfTodayReadingPill(minutes: _todayMinutes),
+          ),
+          const SizedBox(height: 8),
+        ],
         toolbar,
         _cacheStatus(),
       ],
@@ -224,9 +226,7 @@ mixin _LibraryShelfChrome on _LibraryPageActions {
             onPressed: _selected.isEmpty || _assigningCategory
                 ? null
                 : () {
-                    unawaited(
-                      removing ? _removeFromShelf() : _deleteHistory(),
-                    );
+                    unawaited(removing ? _removeFromShelf() : _deleteHistory());
                   },
             child: Row(
               mainAxisSize: MainAxisSize.min,

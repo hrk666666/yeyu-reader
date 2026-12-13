@@ -14,6 +14,7 @@
 // - The action sheet keeps `showHomeSheet` + `SettingsRow`: it is an
 //   fqapp-specific menu that other tests address by row type.
 
+import '../widgets/adaptive/glass_bar_actions.dart';
 import 'dart:async';
 import 'dart:collection';
 
@@ -441,7 +442,10 @@ class _LogViewerPageState extends State<LogViewerPage>
               : '${visible.length} 条 · 系统分享',
           enabled: visible.isNotEmpty,
         ),
-        AdaptiveDivider(height: 17, color: Theme.of(context).colorScheme.outlineVariant),
+        AdaptiveDivider(
+          height: 17,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
         _actionRow(
           _LogAction.clear,
           LucideIcons.trash,
@@ -551,11 +555,12 @@ class _LogViewerPageState extends State<LogViewerPage>
     return ArchiveFeaturePage(
       title: '日志',
       code: 'SYSTEM / LOGS',
-      actions: [
-        GlassIconButton(
+      barActions: [
+        GlassBarAction(
           icon: CupertinoIcons.ellipsis,
           label: '日志操作',
-          onPressed: _exporting ? null : _showActions,
+          onTap: _showActions,
+          enabled: !_exporting,
         ),
       ],
       child: Padding(

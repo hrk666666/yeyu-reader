@@ -12,6 +12,7 @@
 // - `formatCacheBytes`, `AppText`, `ContentPanel`, `ArchiveFeaturePage`,
 //   `ArchiveSection` and `GlassIconButton` are re-used as-is. E-ink delete
 //   colour still follows `HomePalette.eink`.
+import '../widgets/adaptive/glass_bar_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 
@@ -105,9 +106,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
       setState(() {
         _books = books;
         // 选中集合随数据回真：别处删掉的书不该继续占着「已选 N 本」。
-        _selected.removeWhere(
-          (id) => !books.any((item) => item.book.id == id),
-        );
+        _selected.removeWhere((id) => !books.any((item) => item.book.id == id));
         if (books.isEmpty) _selecting = false;
         _loading = false;
         _error = null;
@@ -130,15 +129,14 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
       final service = BookUpdateService();
       final infos = await service.checkAll([
         for (final item in _books)
-          (
-            id: item.book.id,
-            title: item.book.title,
-            cover: item.book.cover,
-          ),
+          (id: item.book.id, title: item.book.title, cover: item.book.cover),
       ]);
       if (!mounted) return;
       setState(() => _updates = infos);
-      final freshTotal = infos.values.fold<int>(0, (n, i) => n + i.fresh.length);
+      final freshTotal = infos.values.fold<int>(
+        0,
+        (n, i) => n + i.fresh.length,
+      );
       final gapTotal = infos.values.fold<int>(0, (n, i) => n + i.gaps.length);
       md3ShowSnackBar(
         context,
@@ -210,11 +208,11 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
     if (!confirmed || !mounted) return;
     try {
       await _store.clear(bookId: book?.id);
-      } catch (_) {
-        if (mounted) {
-          md3ShowSnackBar(context, '清理失败，请重试');
-        }
+    } catch (_) {
+      if (mounted) {
+        md3ShowSnackBar(context, '清理失败，请重试');
       }
+    }
   }
 
   /// 多选删除：一次确认后逐本清理。语义与单删一致（只删缓存、保留历史），
@@ -415,9 +413,7 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: ContentPanel(
-        onTap: () => _selecting
-            ? _toggleSelected(bookId)
-            : _open(item.book),
+        onTap: () => _selecting ? _toggleSelected(bookId) : _open(item.book),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -477,85 +473,85 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
                     onChanged: (_) => _toggleSelected(bookId),
                   )
                 else ...[
-                if (epubProgress != null)
-                  AdaptiveIconButton(
-                    key: Key('cached_book_epub_$bookId'),
-                    tooltip: '取消 EPUB 导出',
-                    onPressed: _cancelEpub,
-                    icon: SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        value: epubProgress.total == 0
-                            ? null
-                            : epubProgress.fraction,
-                        strokeWidth: 2,
+                  if (epubProgress != null)
+                    AdaptiveIconButton(
+                      key: Key('cached_book_epub_$bookId'),
+                      tooltip: '取消 EPUB 导出',
+                      onPressed: _cancelEpub,
+                      icon: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          value: epubProgress.total == 0
+                              ? null
+                              : epubProgress.fraction,
+                          strokeWidth: 2,
+                        ),
+                      ),
+                    )
+                  else
+                    AdaptiveIconButton(
+                      key: Key('cached_book_epub_$bookId'),
+                      tooltip: '导出 EPUB 到系统「下载」（含封面与完整元数据）',
+                      onPressed: _export == null && _epubExport == null
+                          ? () => _startEpub(item.book)
+                          : null,
+                      icon: Icon(
+                        LucideIcons.book_open,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  )
-                else
-                  AdaptiveIconButton(
-                    key: Key('cached_book_epub_$bookId'),
-                    tooltip: '导出 EPUB 到系统「下载」（含封面与完整元数据）',
-                    onPressed: _export == null && _epubExport == null
-                        ? () => _startEpub(item.book)
-                        : null,
-                    icon: Icon(
-                      LucideIcons.book_open,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                if (progress != null)
-                  AdaptiveIconButton(
-                    key: Key('cached_book_export_$bookId'),
-                    tooltip: '取消导出',
-                    onPressed: _cancelExport,
-                    icon: SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(
-                        value: progress.total == 0 ? null : progress.fraction,
-                        strokeWidth: 2,
+                  if (progress != null)
+                    AdaptiveIconButton(
+                      key: Key('cached_book_export_$bookId'),
+                      tooltip: '取消导出',
+                      onPressed: _cancelExport,
+                      icon: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          value: progress.total == 0 ? null : progress.fraction,
+                          strokeWidth: 2,
+                        ),
+                      ),
+                    )
+                  else
+                    AdaptiveIconButton(
+                      key: Key('cached_book_export_$bookId'),
+                      tooltip: '导出 TXT 到系统「下载」',
+                      onPressed: _export == null && _epubExport == null
+                          ? () => _startExport(item.book)
+                          : null,
+                      icon: Icon(
+                        LucideIcons.download,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
-                  )
-                else
-                  AdaptiveIconButton(
-                    key: Key('cached_book_export_$bookId'),
-                    tooltip: '导出 TXT 到系统「下载」',
-                    onPressed: _export == null && _epubExport == null
-                        ? () => _startExport(item.book)
-                        : null,
-                    icon: Icon(
-                      LucideIcons.download,
-                      size: 20,
-                      color: scheme.onSurfaceVariant,
+                  if (_updates[bookId] != null)
+                    AdaptiveIconButton(
+                      key: Key('cached_book_update_$bookId'),
+                      tooltip: _updatingBookId == bookId
+                          ? (_updateHint ?? '下载中')
+                          : '下载待补章节（更新 + 缺章）',
+                      onPressed: _updatingBookId == null
+                          ? () => _downloadUpdate(item.book)
+                          : null,
+                      icon: _updatingBookId == bookId
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              Icons.cloud_download_outlined,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
                     ),
-                  ),
-                if (_updates[bookId] != null)
                   AdaptiveIconButton(
-                    key: Key('cached_book_update_$bookId'),
-                    tooltip: _updatingBookId == bookId
-                        ? (_updateHint ?? '下载中')
-                        : '下载待补章节（更新 + 缺章）',
-                    onPressed: _updatingBookId == null
-                        ? () => _downloadUpdate(item.book)
-                        : null,
-                    icon: _updatingBookId == bookId
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            Icons.cloud_download_outlined,
-                            size: 20,
-                            color: scheme.primary,
-                          ),
+                    tooltip: '删除《${item.book.title}》缓存',
+                    onPressed: () => _clear(item.book),
+                    icon: Icon(LucideIcons.trash, size: 20, color: deleteColor),
                   ),
-                AdaptiveIconButton(
-                  tooltip: '删除《${item.book.title}》缓存',
-                  onPressed: () => _clear(item.book),
-                  icon: Icon(LucideIcons.trash, size: 20, color: deleteColor),
-                ),
                 ],
               ],
             ),
@@ -628,9 +624,9 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
         const SizedBox(height: 14),
         AppText(
           '已缓存正文与插图可离线阅读。清理缓存不会移出书架，也不会删除阅读进度。',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 22),
         if (_books.isEmpty)
@@ -647,9 +643,9 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
           const SizedBox(height: 10),
           AppText(
             '阅读小说后会自动保存，详情页「下载」会保存整本；下载的章节不会被自动清理。',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ],
@@ -662,57 +658,58 @@ class _CachedBooksPageState extends State<CachedBooksPage> {
     return ArchiveFeaturePage(
       title: '小说离线缓存',
       code: 'ARCHIVE / LOCAL STORAGE',
-      actions: [
+      barActions: [
         if (_selecting) ...[
-          AdaptiveIconButton(
+          GlassBarAction(
             key: const Key('cached-books-select-all'),
-            tooltip: _allSelected ? '取消全选' : '全选',
-            icon: Icon(_allSelected ? Icons.deselect : Icons.select_all),
-            onPressed: _books.isEmpty ? null : _toggleSelectAll,
+            label: _allSelected ? '取消全选' : '全选',
+            icon: _allSelected ? Icons.deselect : Icons.select_all,
+            onTap: _toggleSelectAll,
+            enabled: _books.isNotEmpty,
           ),
-          AdaptiveIconButton(
+          GlassBarAction(
             key: const Key('cached-books-delete-selected'),
-            tooltip: '删除选中的缓存（${_selected.length}）',
-            onPressed: _selected.isEmpty ? null : _deleteSelected,
-            icon: Icon(Icons.delete, color: _deleteColor(context)),
+            label: '删除选中的缓存（${_selected.length}）',
+            icon: Icons.delete,
+            iconColor: _deleteColor(context),
+            onTap: _deleteSelected,
+            enabled: _selected.isNotEmpty,
           ),
-          AdaptiveIconButton(
+          GlassBarAction(
             key: const Key('cached-books-select-done'),
-            tooltip: '完成',
-            icon: const Icon(Icons.check),
-            onPressed: _exitSelect,
+            label: '完成',
+            icon: Icons.check,
+            onTap: _exitSelect,
           ),
         ] else ...[
-          AdaptiveIconButton(
+          GlassBarAction(
             key: const Key('cached-books-check-updates'),
-            tooltip: '检查更新（对照网络目录补齐新章节）',
-            icon: _checkingUpdates
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.system_update_alt),
-            onPressed: _books.isEmpty || _checkingUpdates ? null : _checkUpdates,
+            label: '检查更新（对照网络目录补齐新章节）',
+            icon: Icons.system_update_alt,
+            onTap: _checkUpdates,
+            enabled: _books.isNotEmpty,
+            busy: _checkingUpdates,
           ),
           if (_updates.isNotEmpty)
-            AdaptiveIconButton(
+            GlassBarAction(
               key: const Key('cached-books-update-all'),
-              tooltip: '下载全部待补章节（${_updates.length} 本）',
-              onPressed: _updatingBookId == null ? _downloadAllUpdates : null,
-              icon: const Icon(Icons.download_for_offline_outlined),
+              label: '下载全部待补章节（${_updates.length} 本）',
+              icon: Icons.download_for_offline_outlined,
+              onTap: _downloadAllUpdates,
+              enabled: _updatingBookId == null,
             ),
-          AdaptiveIconButton(
+          GlassBarAction(
             key: const Key('cached-books-select'),
-            tooltip: '多选删除',
-            icon: const Icon(Icons.checklist),
-            onPressed: _books.isEmpty
-                ? null
-                : () => setState(() => _selecting = true),
+            label: '多选删除',
+            icon: Icons.checklist,
+            onTap: () => setState(() => _selecting = true),
+            enabled: _books.isNotEmpty,
           ),
-          AdaptiveIconButton(
-            icon: const Icon(Icons.delete),
-            tooltip: '清空全部缓存',
-            onPressed: _books.isEmpty ? null : () => _clear(),
+          GlassBarAction(
+            icon: Icons.delete,
+            label: '清空全部缓存',
+            onTap: _clear,
+            enabled: _books.isNotEmpty,
           ),
         ],
       ],
