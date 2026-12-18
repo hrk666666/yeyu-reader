@@ -1,21 +1,21 @@
 {
   "schema": 1,
   "app": "com.yeyu.reader",
-  "generatedAt": "2026-12-13T13:25:00+08:00",
+  "generatedAt": "2026-12-19T02:30:00+08:00",
   "latest": {
-    "versionName": "2.0.0",
-    "versionCode": 300,
+    "versionName": "2.0.1",
+    "versionCode": 301,
     "minVersionCode": 0,
     "url": "https://pan.quark.cn/s/10d1e8548b36",
-    "notes": "大版本更新：官方 GlassPageRoute 边缘手势返回、GlassNavigationShell 吸顶按钮不随返回移动、premium 相邻玻璃融合；单包同时支持 arm64-v8a 与 armeabi-v7a，覆盖 32/64 位真机（Android 7.0+）。签名不变，可直接覆盖安装。"
+    "notes": "小修订版：修复书架右上角「更多」三个点、设置页主题模式/深浅色/播放布局等选项点击后菜单不弹出的问题。界面与数据不变，签名相同可直接覆盖安装。注意：本包为 arm64（64 位）单架构，32 位设备请继续使用 2.0.0 双架构包。"
   },
   "announcement": {
-    "id": 16,
+    "id": 17,
     "enabled": true,
-    "title": "页屿 2.0.0：手势返回、吸顶玻璃与双架构支持",
-    "body": "## 页屿 2.0.0 · 手势返回、吸顶玻璃与双架构支持\n\n这是一个大版本（从 1.7.14 跨到 2.0.0）。界面继续保持玻璃风格，Material 3 仍是默认风格，设置 → 外观 里切换。本次把导航交互和架构兼容补齐。\n\n![社区主页](https://a7d60ba68b3c10744.app.workbuddy.host/home-2.0.0.png?sharecode=RTVR2WOGKA)\n\n### 导航交互对齐官方\n\n- **边缘手势返回**：页面路由改用官方 GlassPageRoute，继承系统侧滑返回，从屏幕边缘右滑即可返回上一层，转场动画和玻璃层一起移动。\n- **按钮吸顶不随返回乱跑**：顶栏按钮交给官方 GlassNavigationShell + GlassPinnedBarChrome 托管，属于导航栈而非页面内容，返回时不会跟着页面一起滑走。\n- **相邻玻璃融合**：premium 质量档下，彼此相邻的玻璃控件归入同一个 LiquidGlassBlendGroup，高光和折射连续过渡，不再出现两块玻璃分别描边。\n\n![书籍详情](https://a7d60ba68b3c10744.app.workbuddy.host/detail-2.0.0.png?sharecode=RTVR2WOGKA)\n\n### 架构与设备\n\n- 单个安装包同时支持 **arm64-v8a** 与 **armeabi-v7a**，覆盖 32 位和 64 位 ARM 真机；最小系统 Android 7.0（API 24）。\n- 剔除不完整的 x86 slice，避免装到模拟器/Intel 设备上因缺原生后端而闪退。\n\n### 不变的\n\n- 玻璃风格下所有页面的渐进模糊、实心白卡内容层、玻璃胶囊选项保持原样。\n- Material 3 界面完整保留，切换风格不影响任何数据。\n- 签名与之前相同（Shijinpu），可直接覆盖安装，不用卸载。版本号 2.0.0（300）。\n\n### 下载\n\n网盘 https://pan.quark.cn/s/10d1e8548b36 → 手机 / 2.0.0。\n",
-    "bodyUrl": "announcements/16.md",
+    "title": "页屿 2.0.1：修复菜单点击无响应",
+    "body": "## 页屿 2.0.1 · 修复菜单点击无响应\n\n这是一个小修订版，修复了 2.0.0 里几个按钮点了没反应的问题。界面和数据都不变，签名相同，可直接覆盖安装。\n\n![社区主页](https://a7d60ba68b3c10744.app.workbuddy.host/home-2.0.0.png?sharecode=RTVR2WOGKA)\n\n### 修了什么\n\n- **书架右上角「更多」（三个点）**：点击后菜单不弹出的问题。现在用官方导航栏的菜单项，点一下就展开下拉菜单（清空历史、排序等）。\n- **设置页选项菜单**：主题模式、深浅色、播放页布局等设置项，点击后没有弹出选项的问题。改用官方锚点托管，菜单能正常从该行展开。\n- 以上均为「点了没反应」的交互修复，不涉及任何数据或排版改动。\n\n![书籍详情](https://a7d60ba68b3c10744.app.workbuddy.host/detail-2.0.0.png?sharecode=RTVR2WOGKA)\n\n### 架构说明\n\n- 本版本安装包为 **arm64（64 位）单架构**，适用于 64 位 ARM 安卓设备（Android 7.0+）。\n- 32 位设备请继续使用 2.0.0 双架构包，不要安装本版本（会提示解析失败）。\n\n### 不变的\n\n- 玻璃风格与 Material 3 两套界面、所有数据、手环传书与进度同步保持原样。\n- 签名仍是 Shijinpu，可直接覆盖安装。版本号 2.0.1（301）。\n\n### 下载\n\n网盘 https://pan.quark.cn/s/10d1e8548b36 → 手机 / 2.0.1。\n",
+    "bodyUrl": "announcements/17.md",
     "url": "https://pan.quark.cn/s/10d1e8548b36",
-    "versionCode": 300
+    "versionCode": 301
   }
 }
